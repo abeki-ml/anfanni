@@ -48,7 +48,7 @@ function App() {
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-3">
         <span className="w-fit rounded-full bg-gold/25 px-3 py-1 text-sm font-semibold text-navy">
-          Phase 0 · Setup check
+          Phase 0 test
         </span>
         <h1 className="text-4xl font-bold tracking-tight text-primary">Àǹfààní</h1>
         <p className="text-lg text-navy/80">

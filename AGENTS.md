@@ -20,6 +20,14 @@ Owner: Faridat Akindele. Built for the Kwara AI Summit 2.0 AI Hackathon.
 - **English only** for all UI text, lessons, AI replies and messages.
 - **Ask when unsure.** Anything marked `FARIDAT TO DECIDE` in the brief needs her answer first.
 
+## Auto mode rules (set by Faridat, 2026-12-18)
+These apply in addition to everything else in this file while the agent runs in Auto mode:
+- **Still stop at the end of each phase** and wait for Faridat's confirmation before starting the next one.
+- **Never delete files or folders without asking Faridat first.**
+- **Never read, print or change `backend/.env`.** (`backend/.env.example` is fine.)
+- **Never run `git push` or anything that publishes the project** (deploys, uploads, publishing pages or packages).
+- **Log every step in `AGENT_LOG.md`** as before.
+
 ## Logging (mandatory)
 Record every step in `AGENT_LOG.md` using the template in that file:
 - every file created, changed or deleted, with a one-line reason;
@@ -56,4 +64,4 @@ Update this section as each phase adds them, so any agent or person can run the 
   - first time: `python3 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`
   - every new terminal: `source .venv/bin/activate`
   - run: `uvicorn app.main:app --reload --port 8000` (health check: http://localhost:8000/api/health, docs: http://localhost:8000/docs)
-- Tests (from `backend/`, environment activated): `python -m pytest`
+- Tests (from `backend/`, environment activated): `pytest` (`python -m pytest` also works; `backend/pytest.ini` sets the import path)

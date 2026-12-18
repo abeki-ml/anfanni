@@ -118,6 +118,52 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 **Errors and fixes:** the two problems found in the pre-check are recorded in Step 0.2 (lint warning) and Step 0.3 (httpx deprecation warning).
 **How Faridat checked it:** _(left empty for Faridat)_
 
+### Step 0.6 — 2026-12-18 13:28
+**Faridat asked:** "The test page in the browser shows a gold badge saying 'Phase 2 test'. That text is from my earlier practice project, not from Phase 0. Did you reuse files that already existed in this folder? List which files already existed and which ones you created. The change summary shows 548 lines added and 217 lines removed. Tell me which files lost lines and why. Change the badge text to 'Phase 0 test'. Add a step entry for this to AGENT_LOG.md, including what I found."
+**What Faridat found:** (1) a badge reading "Phase 2 test" on the page she opened at localhost:5173; (2) a change summary of +548 / −217 lines.
+**What I found when I investigated:**
+- Files that already existed in `/home/abeki/Documents/anfanni` before Phase 0 started (from my first `ls`): `AGENTS.md`, `AGENT_BRIEF.md`, `AGENT_LOG.md`. Nothing else. I created every other file. I changed two of the existing ones: `AGENTS.md` (Commands section: 3 lines replaced by 6) and `AGENT_LOG.md` (1 placeholder comment line replaced by the Phase 0 entries). `AGENT_BRIEF.md` was not touched (its timestamp is still 12:51).
+- I did not reuse any practice-project files. The text "Phase 2 test" does not appear anywhere in this folder (searched all files except `node_modules` and `.venv`). My badge said "Phase 0 · Setup check".
+- When I checked the machine, port 5173 was served by a different Vite server whose folder is `/home/abeki/projects/anfaani/frontend` (note the spelling "anfaani"). It serves a page with `Phase 2 test` and the title "Àǹfààní | Opportunity & Digital Career Agent". My Phase 0 page has the title "Àǹfààní" only. So the page with the "Phase 2 test" badge was served from the other project, not from this folder. (The reason you saw it is my inference: that older server was holding port 5173. I did not see your screen.)
+- The +548 / −217 figure: I could not reproduce it. This folder's Git history has 1 commit ("Phase 0: project setup by AI agent, reviewed by Faridat") with 3891 insertions and 0 deletions, and the working tree had no uncommitted changes. The other folder is not a Git repository. So I do not know which comparison produced 548/217 and I did not guess.
+**What I did:**
+- Files changed: `frontend/src/App.tsx` — badge text changed from "Phase 0 · Setup check" to "Phase 0 test", as Faridat asked.
+- Files changed: `AGENT_LOG.md` — this entry.
+**Commands Faridat needs to run:**
+- Stop the other project's dev server (press Ctrl+C in the terminal where it is running; its folder is `/home/abeki/projects/anfaani/frontend`), then run `npm run dev` (in folder: `frontend/` of this project). Check the browser tab title says "Àǹfààní" and the badge says "Phase 0 test".
+- Backend health check: see the hand-over message (start `uvicorn` in `backend/`, open http://localhost:8000/api/health).
+**Decisions:** I did not stop the other server myself — it belongs to Faridat's other project, so I left that to her. I did not touch anything in `/home/abeki/projects/anfaani` (I only read its folder list and checked git there).
+**Errors and fixes:** the wrong page was being viewed → another project's dev server was on port 5173 → stop it and start this project's server. (Cause is inferred, not confirmed.) The 548/217 figure: unexplained, waiting for Faridat to say which tool and comparison showed it.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 0.7 — 2026-12-18 13:43
+**Faridat asked:** "I'm switching you to Auto mode. Keep following AGENTS.md, plus these rules: still STOP at the end of each phase and wait for my confirmation; never delete files or folders without asking me first; never read, print or change backend/.env; never run git push or anything that publishes the project; log every step in AGENT_LOG.md as before. Add these rules to AGENTS.md and log this step."
+**What I did:**
+- Files changed: `AGENTS.md` — added a new section "Auto mode rules" with the five rules above, placed just before "Logging (mandatory)".
+- Files changed: `AGENT_LOG.md` — this entry.
+- Files created / deleted: none. I did not open `backend/.env` (it does not exist yet; I only read `.env.example` earlier).
+**Commands Faridat needs to run:** none.
+**Decisions:**
+- Put the rules in their own section in `AGENTS.md` — alternative: spread them across the existing sections — one section is easy to find and to remove later if Auto mode is switched off.
+- Logged under Phase 0 as Step 0.7 — this is a process change made before Phase 1 starts, and the log is organised by phase.
+- Read "publishes the project" broadly: besides `git push`, it covers deploys and uploads (for example the artifact-publishing tools) — I will ask before doing any of those.
+**Errors and fixes:** none
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 0.8 — 2026-12-18 13:47
+**Faridat asked:** "I ran `pytest` in backend/ and got: ModuleNotFoundError: No module named 'app' (from tests/test_health.py). Fix this so plain `pytest` works from backend/, using the smallest change (for example a pytest.ini with pythonpath = .). Explain the cause and the fix simply. Then update the test command in AGENTS.md and README.md, and log this step."
+**What I did:**
+- Files created: `backend/pytest.ini` — three lines of pytest settings: `pythonpath = .` (puts `backend/` on Python's search path) and `testpaths = tests` (look for tests only in `tests/`).
+- Files changed: `AGENTS.md` — Commands section: test command is now `pytest` (and says `python -m pytest` also works).
+- Files changed: `README.md` — "Run the backend tests" now shows `pytest`, with a note that `python -m pytest` works too.
+- Files changed: `AGENT_LOG.md` — this entry.
+**Commands Faridat needs to run:** `pytest` (in folder: `backend/`, with the environment switched on by `source .venv/bin/activate`).
+**Decisions:**
+- `pytest.ini` with `pythonpath = .` — alternatives: add `conftest.py` that edits `sys.path`; make the project an installable package (`pip install -e .`); keep telling people to type `python -m pytest` — `pytest.ini` is the smallest change, is a built-in pytest feature and fixes the problem for everyone (and for tools that run plain `pytest`).
+- Added `testpaths = tests` too — it is one extra line and stops pytest searching `.venv/` and other folders for tests.
+**Errors and fixes:** `ModuleNotFoundError: No module named 'app'` when running plain `pytest` → the cause is how Python builds its search path. `python -m pytest` adds the current folder (`backend/`) to the search path, so `from app.config import ...` finds `backend/app/`. Plain `pytest` does not; it only adds the test file's own folder (`backend/tests/`), where there is no `app` → `pytest.ini` tells pytest to add `backend/` itself. My own Step 0.3 instructions only used `python -m pytest`, which is why the problem was not visible to me earlier. Note: the "works / doesn't work" part of Faridat's message was left unfilled; I ran both commands myself before the fix (plain `pytest` gave the same error, `python -m pytest` ran) and after it (both ran). This is my own check, not Faridat's.
+**How Faridat checked it:** _(left empty for Faridat)_
+
 ---
 
 ## Template (copy for each new entry)

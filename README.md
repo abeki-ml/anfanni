@@ -55,8 +55,10 @@ Open <http://localhost:5173>. You should see the styled Àǹfààní test page w
 **Run the backend tests** (from the `backend/` folder, environment switched on)
 
 ```bash
-python -m pytest
+pytest
 ```
+
+(`python -m pytest` works too.)
 
 ## Secrets
 
