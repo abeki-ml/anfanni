@@ -1,0 +1,11 @@
+# Backend packages for Àǹfààní (Phase 0).
+# "~=" means: accept bug-fix updates, but not a new minor version that could break things.
+# More packages (SQLAlchemy, Groq, ...) are added in the phase that first needs them.
+
+fastapi~=0.168.3              # the web framework
+uvicorn[standard]~=0.58.0     # the server that runs the FastAPI app
+pydantic-settings~=2.16.4     # reads settings from backend/.env
+
+# Only for running tests (safe to leave installed everywhere):
+pytest~=9.2.0
+httpx2~=2.18.1                # FastAPI's TestClient needs it (replaces the older "httpx")

@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/*
+  Brand colours (AGENT_BRIEF.md Section 19). Tailwind v4 turns each
+  --color-* name below into ready-made classes, e.g. --color-primary gives
+  bg-primary, text-primary, border-primary.
+*/
+@theme {
+  --color-primary: #087f5b;
+  --color-navy: #102a43;
+  --color-gold: #f4b942;
+  --color-background: #f8fafc;
+
+  /* Inter first if the device has it, otherwise the phone/laptop's own font. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    /* 16px body text on mobile (accessibility rule, Section 19). */
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-navy);
+    font-family: var(--font-sans);
+  }
+
+  /* Visible keyboard focus on every interactive element (accessibility). */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

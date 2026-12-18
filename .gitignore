@@ -1,0 +1,23 @@
+# --- Secrets: never commit these ---
+.env
+.env.*
+!.env.example
+*.local
+
+# --- Python (backend) ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Node (frontend) ---
+node_modules/
+dist/
+dist-ssr/
+
+# --- Logs, editor and system files ---
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store

@@ -1,0 +1,59 @@
+# AGENTS.md: Instructions for AI coding agents
+
+## Project
+**Àǹfààní** is an AI-powered opportunity and digital career platform for young people in Kwara State, Nigeria. It has learning tracks (AI Engineering, ML Engineering, Data Analysis), an AI Career Guide, AI project reviews, auto-generated portfolios, a verified Opportunities Hub (including tech events), and WhatsApp alerts for matching opportunities.
+Owner: Faridat Akindele. Built for the Kwara AI Summit 2.0 AI Hackathon.
+
+## Before you do anything
+1. Read `AGENT_BRIEF.md` in full. It is the complete specification: features, data model, API, AI design, seed data, build phases and decisions.
+2. Read `AGENT_LOG.md` to see what has already been built.
+3. Work on the next phase in `AGENT_BRIEF.md` Section 16 only.
+
+## Working rules
+- **One phase at a time.** At the end of a phase, list the files you created or changed, explain them, give run and test steps, then STOP and wait for Faridat to confirm.
+- **Explain like a tutor.** Faridat wants to understand every part of her code. For each file: where it lives, what it does in simple English, and what important lines do and why. Use everyday analogies.
+- **Terminal commands:** say which folder to run each one in, what each part means, the expected output and what to do if it fails.
+- **Complete, working code only.** No placeholders like "add the rest here".
+- **Keep the number of files small.** No libraries that aren't needed.
+- **Professional quality:** input validation, error handling, loading/empty/error states, tests for important logic.
+- **Never replace working code without saying why** and showing what changed.
+- **English only** for all UI text, lessons, AI replies and messages.
+- **Ask when unsure.** Anything marked `FARIDAT TO DECIDE` in the brief needs her answer first.
+
+## Logging (mandatory)
+Record every step in `AGENT_LOG.md` using the template in that file:
+- every file created, changed or deleted, with a one-line reason;
+- every command Faridat must run;
+- every technical decision, the alternatives and why;
+- every error, its cause and the fix.
+
+If you can edit files, write the entries yourself. If you can't (chat only), output each entry as a markdown block for Faridat to paste.
+**Never fill in "How Faridat checked it"**, and never claim something works or passed tests unless Faridat reported it.
+
+## Data honesty (never break these)
+- Never invent opportunities, events, deadlines, dates, eligibility rules, statistics, prices or video links.
+- Only opportunities and events with `is_verified = true` are shown publicly. Seed data starts as `is_verified = false`.
+- If information is missing, leave the field empty and flag it.
+
+## Tech stack
+- **Frontend:** React + Vite + TypeScript + Tailwind CSS (v4, brand colours in `src/index.css`), React Router, Lucide React, React Markdown
+- **Backend:** Python + FastAPI + Pydantic + SQLAlchemy, tests with pytest
+- **Database/Auth/Storage:** Supabase (PostgreSQL + pgvector)
+- **AI:** Groq API (model name from `GROQ_MODEL` in `.env`, never hard-coded); embeddings as described in the brief
+- **WhatsApp:** Meta WhatsApp Cloud API (templates + opt-in only)
+
+## Security
+- Secrets live only in `backend/.env` (in `.gitignore`). Keep `backend/.env.example` with empty values.
+- The frontend only has the Supabase URL and anon key.
+- Admin routes check `role = 'admin'` on the backend.
+- The mentor's WhatsApp number comes from `MENTOR_WHATSAPP_NUMBER` in `backend/.env`. It is served only to logged-in users and never hard-coded in frontend code.
+- Learners' phone numbers are never shown to anyone.
+
+## Commands
+Update this section as each phase adds them, so any agent or person can run the project.
+- Frontend (from `frontend/`): `npm install`, then `npm run dev` (opens on http://localhost:5173). Also `npm run build` (type-check + production build) and `npm run lint`.
+- Backend (from `backend/`):
+  - first time: `python3 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`
+  - every new terminal: `source .venv/bin/activate`
+  - run: `uvicorn app.main:app --reload --port 8000` (health check: http://localhost:8000/api/health, docs: http://localhost:8000/docs)
+- Tests (from `backend/`, environment activated): `python -m pytest`
