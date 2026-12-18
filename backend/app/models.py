@@ -73,8 +73,10 @@ def user_fk() -> Mapped[uuid.UUID]:
 class Track(Timestamps, Base):
     __tablename__ = "tracks"
     id: Mapped[uuid.UUID] = uuid_pk()
-    slug: Mapped[str] = mapped_column(String(50), unique=True)  # ai-engineering / ml-engineering / data-analysis
+    slug: Mapped[str] = mapped_column(String(50), unique=True)  # e.g. data-analysis, ai-engineering (see seed/tracks.json)
     title: Mapped[str] = mapped_column(String(150))
+    level: Mapped[str | None] = mapped_column(String(20))  # Beginner / Intermediate / Advanced
+    position: Mapped[int | None] = mapped_column(Integer)  # 1 = start here; lists show tracks from beginner to advanced
     summary: Mapped[str | None] = mapped_column(Text)
     who_its_for: Mapped[str | None] = mapped_column(Text)
     device_needed: Mapped[str | None] = mapped_column(String(200))

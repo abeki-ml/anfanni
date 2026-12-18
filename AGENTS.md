@@ -1,7 +1,7 @@
 # AGENTS.md: Instructions for AI coding agents
 
 ## Project
-**Àǹfààní** is an AI-powered opportunity and digital career platform for young people in Kwara State, Nigeria. It has learning tracks (AI Engineering, ML Engineering, Data Analysis), an AI Career Guide, AI project reviews, auto-generated portfolios, a verified Opportunities Hub (including tech events), and WhatsApp alerts for matching opportunities.
+**Àǹfààní** is an AI-powered opportunity and digital career platform for young people in Kwara State, Nigeria. It has learning tracks (Digital Marketing with AI, Data Analysis, AI Automation & Agents, AI Engineering, ML Engineering; beginner to advanced), an AI Career Guide, AI project reviews, auto-generated portfolios, a verified Opportunities Hub (including tech events), and WhatsApp alerts for matching opportunities.
 Owner: Faridat Akindele. Built for the Kwara AI Summit 2.0 AI Hackathon.
 
 ## Before you do anything

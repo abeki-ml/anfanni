@@ -2,8 +2,666 @@
   "_note": "AI-drafted lesson notes and quizzes. Faridat reviews them before launch. Video IDs are only those verified in AGENT_BRIEF.md Section 18.",
   "tracks": [
     {
+      "slug": "digital-marketing-ai",
+      "title": "Digital Marketing with AI",
+      "level": "Beginner",
+      "position": 1,
+      "summary": "Learn to find customers and sell online with social media, WhatsApp and free design tools, using an AI assistant to plan and write faster. It all works on a phone. Module 1 is ready; the other modules are outlined and are being added.",
+      "who_its_for": "Beginners, including phone-only learners. Good if you want to grow a small business, do social media work for others as freelance work, or start a marketing job. No coding and no maths needed.",
+      "device_needed": "A phone is enough",
+      "skills_taught": [
+        "marketing basics",
+        "audience research",
+        "ai for marketing",
+        "content writing",
+        "social media",
+        "whatsapp business",
+        "canva design",
+        "seo basics",
+        "email marketing",
+        "analytics",
+        "ethics and honesty in ads"
+      ],
+      "tools": [
+        {
+          "label": "Tools",
+          "items": [
+            "WhatsApp Business app",
+            "Facebook, Instagram and TikTok",
+            "Canva (design)",
+            "Google Business Profile",
+            "Google Sheets (tracking results)",
+            "A free AI chat assistant (ideas and first drafts)"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "Your phone, with a real small business near you (ask their permission)"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "Marketing basics with an AI assistant",
+          "summary": "What digital marketing is, how to understand a customer, and how to use an AI assistant well and honestly.",
+          "skills": [
+            "marketing basics",
+            "audience research",
+            "ai for marketing"
+          ],
+          "lessons": [
+            {
+              "title": "What digital marketing is",
+              "est_minutes": 15,
+              "video": null,
+              "resource": null,
+              "notes_md": "## Marketing is helping the right people find you\n\nDigital marketing means using the internet and your phone to get a customer's attention and earn their trust. It happens in places you already use: WhatsApp status, Facebook, Instagram, TikTok, Google search and Google Maps, and email.\n\nEvery sale follows a simple loop:\n\n1. **Attract:** people see you (a post, a status, a search result).\n2. **Talk:** they message you or ask a question.\n3. **Sell:** they order and pay.\n4. **Keep:** they come back and tell other people.\n\n## An example\n\nA tailor posts clear photos of finished outfits, answers every WhatsApp message quickly, and asks happy customers to share a photo. No big budget is needed. The tailor is being **useful to a specific person at the moment they need it**.\n\nMarketing is not shouting the loudest, and it is not buying followers. A small number of the *right* people who trust you is worth more than a big number who never buy.",
+              "practice_task_md": "List three small businesses near you. For each one, write down where a customer can find it online today (WhatsApp, Instagram, Google Maps, nowhere).",
+              "quiz": [
+                {
+                  "question": "Which best describes digital marketing?",
+                  "options": [
+                    "Using the internet and your phone to reach customers and earn their trust",
+                    "Buying as many followers as possible",
+                    "Only paying for adverts"
+                  ],
+                  "correct": 0,
+                  "explanation": "It is about reaching the right people and earning trust, not about follower numbers."
+                },
+                {
+                  "question": "In the loop Attract, Talk, Sell, Keep, what comes right after Attract?",
+                  "options": [
+                    "Sell",
+                    "Keep",
+                    "Talk"
+                  ],
+                  "correct": 2,
+                  "explanation": "People usually talk to you (a message or a question) before they buy."
+                },
+                {
+                  "question": "Which of these is a place where digital marketing happens?",
+                  "options": [
+                    "Only on television",
+                    "WhatsApp status, social media and Google search",
+                    "Only in newspapers"
+                  ],
+                  "correct": 1,
+                  "explanation": "Digital marketing happens online, including on the phone apps people already use."
+                }
+              ]
+            },
+            {
+              "title": "Know your customer and your offer",
+              "est_minutes": 20,
+              "video": null,
+              "resource": null,
+              "notes_md": "## One customer, one problem\n\nPosts that try to speak to everyone usually speak to no one. Start by describing **one** typical customer:\n\n- **Who:** age, area, what they do each day.\n- **Problem:** what they want fixed or achieved.\n- **Where they are online:** WhatsApp, Instagram, TikTok, Facebook, Google.\n- **What stops them buying:** price, trust, delivery, not knowing you.\n\n## Do not guess: ask\n\nTalk to five real customers. Two short questions are enough: *\"Why did you choose us?\"* and *\"What almost stopped you?\"* Write their answers in their own words. Those words make the best posts.\n\n## A clear offer\n\nYour offer is what you sell, who it is for, why someone should choose you, the price the business has set, and **how to order**. If a customer cannot tell how to order within a few seconds, they leave.",
+              "practice_task_md": "Choose a real small business (ask permission). Ask three of its customers the two questions, then write a four-line customer profile: who, problem, where they are online, what stops them buying.",
+              "quiz": [
+                {
+                  "question": "Why is it better to aim your message at one specific customer?",
+                  "options": [
+                    "It speaks to their exact problem",
+                    "It costs more",
+                    "Fewer people are allowed to see it"
+                  ],
+                  "correct": 0,
+                  "explanation": "A specific message feels like it was written for the reader."
+                },
+                {
+                  "question": "What is the best way to learn what customers want?",
+                  "options": [
+                    "Guess",
+                    "Ask real customers short questions",
+                    "Copy a big brand exactly"
+                  ],
+                  "correct": 1,
+                  "explanation": "Real answers beat guesses, and customers' own words make good posts."
+                },
+                {
+                  "question": "Which is part of a clear offer?",
+                  "options": [
+                    "Only a logo",
+                    "A secret price",
+                    "What you sell, who it is for and how to order"
+                  ],
+                  "correct": 2,
+                  "explanation": "People must understand the offer and how to act on it quickly."
+                }
+              ]
+            },
+            {
+              "title": "Using an AI assistant for marketing",
+              "est_minutes": 20,
+              "video": null,
+              "resource": null,
+              "notes_md": "## A fast first draft, not a finished post\n\nA free AI chat assistant can brainstorm ideas, draft captions, suggest a two-week content plan and rewrite a message in a friendlier tone. It saves time. It does **not** know your business.\n\n## How to ask well\n\nA good prompt says: **who you are, who the customer is, what you want, the tone, and the format.**\n\n> I sell hand-made shea butter in Ilorin. My customers are women aged 25 to 40 who buy on WhatsApp. Write 3 short Instagram captions, friendly and simple, each under 40 words, ending with how to order on WhatsApp.\n\n## Its limits\n\n- It can **invent facts**: prices, results, reviews, \"award-winning\". Check every claim, and delete what you cannot prove.\n- It sounds generic. Add what only you have: your real photos, your real customers' words (with permission).\n- Never paste private data (customers' phone numbers, addresses, payment details).\n- Translations into Yoruba or Hausa may sound wrong. Ask someone who speaks the language to read it.\n\nYou stay responsible for everything you post.",
+              "practice_task_md": "Use an AI assistant to draft three captions for the business you chose. Mark every claim you would have to prove. Rewrite one caption in the business owner's own voice.",
+              "quiz": [
+                {
+                  "question": "What should you do with an AI-written caption before posting it?",
+                  "options": [
+                    "Post it unchanged",
+                    "Check every fact and make it sound like the business",
+                    "Add extra claims to sound exciting"
+                  ],
+                  "correct": 1,
+                  "explanation": "You are responsible for what you post, so check facts and add your own voice."
+                },
+                {
+                  "question": "What makes a prompt better?",
+                  "options": [
+                    "Using capital letters",
+                    "Keeping it as short as possible",
+                    "Saying who the customer is, the goal, the tone and the format"
+                  ],
+                  "correct": 2,
+                  "explanation": "More useful detail gives a more useful draft."
+                },
+                {
+                  "question": "Which of these should you NOT paste into an AI assistant?",
+                  "options": [
+                    "A customer's phone number and address",
+                    "A draft caption about your product",
+                    "A question about good posting times"
+                  ],
+                  "correct": 0,
+                  "explanation": "Private customer data should never be pasted into an AI tool."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Content and social media",
+          "summary": "Plan two weeks of posts, write captions that sound like the business, and show real customers and real work.",
+          "skills": [
+            "content writing",
+            "social media"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "WhatsApp Business and online selling",
+          "summary": "Set up a business profile and catalogue, reply fast, and turn chats into orders.",
+          "skills": [
+            "whatsapp business"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Design and video with free tools",
+          "summary": "Make clear photos, posters and short videos on a phone with Canva and AI helpers.",
+          "skills": [
+            "canva design"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Search, email and Google Business Profile",
+          "summary": "Be found on Google and Maps, and keep customers with simple messages.",
+          "skills": [
+            "seo basics",
+            "email marketing"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Measuring results and staying honest",
+          "summary": "Track what works in a spreadsheet, and market without false claims.",
+          "skills": [
+            "analytics",
+            "ethics and honesty in ads"
+          ],
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "slug": "data-analysis",
+      "title": "Data Analysis",
+      "level": "Beginner",
+      "position": 2,
+      "summary": "Learn to turn messy data into clear answers: spreadsheets, SQL and dashboards. You can start on a phone. Module 1 is ready; the other modules are outlined and are being added.",
+      "who_its_for": "Beginners, including phone-only learners (Google Sheets works on a phone). A laptop helps from the SQL and Python modules.",
+      "device_needed": "A phone is enough to start; a laptop is helpful from Module 4",
+      "skills_taught": [
+        "spreadsheets",
+        "data cleaning",
+        "pivot tables",
+        "charts",
+        "sql",
+        "pandas",
+        "dashboards",
+        "data storytelling"
+      ],
+      "tools": [
+        {
+          "label": "Languages",
+          "items": [
+            "SQL",
+            "Python (later modules)"
+          ]
+        },
+        {
+          "label": "Tools and libraries",
+          "items": [
+            "Google Sheets or Excel (cleaning, formulas, pivot tables, charts)",
+            "SQL (SQLite or PostgreSQL)",
+            "pandas",
+            "Looker Studio (free dashboards, web-based)",
+            "Optional: Power BI Desktop (free, Windows only) or Tableau Public (free)"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "Google Sheets app on a phone for Modules 1 to 3",
+            "Kaggle and Colab for SQL and Python"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "Thinking like a data analyst",
+          "summary": "What analysts do, first steps in Google Sheets on your phone, and sorting and filtering to answer a question.",
+          "skills": [
+            "spreadsheets"
+          ],
+          "lessons": [
+            {
+              "title": "What data analysts do",
+              "est_minutes": 15,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## From a question to an answer\n\nA data analyst helps people decide using facts. The work follows a loop:\n\n1. **Ask:** what do we need to know? (\"Which drink sells best on Fridays?\")\n2. **Collect:** get the data (sales book, form responses, a downloaded file).\n3. **Clean:** fix mistakes, blanks and duplicates.\n4. **Analyse:** sort, filter, group and calculate.\n5. **Share:** show the answer in a clear chart or short report, with a recommendation.\n\n## Who needs analysts?\n\nShops, schools, clinics, NGOs, banks and government offices all keep records. Someone who can turn records into answers is useful, and much of this work can be done remotely.\n\nYou do not start with big tools. You start with **a good question** and a spreadsheet.",
+              "practice_task_md": "Write one question a small business near you could answer with its own sales records.",
+              "quiz": [
+                {
+                  "question": "What is the first step of the analysis loop?",
+                  "options": [
+                    "Buy software",
+                    "Ask a clear question",
+                    "Make a chart"
+                  ],
+                  "correct": 1,
+                  "explanation": "A good question guides everything else."
+                },
+                {
+                  "question": "What does 'clean' mean?",
+                  "options": [
+                    "Fix mistakes, blanks and duplicates",
+                    "Print the data",
+                    "Delete the whole file"
+                  ],
+                  "correct": 0,
+                  "explanation": "Cleaning makes the data reliable."
+                },
+                {
+                  "question": "Which tool can you start with?",
+                  "options": [
+                    "A spreadsheet",
+                    "Only a supercomputer",
+                    "None of these"
+                  ],
+                  "correct": 0,
+                  "explanation": "Spreadsheets are enough to start."
+                }
+              ]
+            },
+            {
+              "title": "Spreadsheet basics in Google Sheets on a phone",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## Rows, columns and cells\n\nA spreadsheet is a grid. **Columns** have letters (A, B, C), **rows** have numbers (1, 2, 3), and a **cell** is where they meet, such as B2.\n\nGood habits from day one:\n\n- Put **one kind of thing per column** (Date, Item, Quantity, Price).\n- Put the names in **row 1** (the header).\n- Keep **one record per row**.\n- No blank rows or merged cells inside your data.\n\n## Your first formulas\n\nType `=` to start a formula.\n\n- `=B2*C2` multiplies quantity by price.\n- `=SUM(D2:D20)` adds a range.\n- `=AVERAGE(D2:D20)` finds the average.\n\nOn the **Google Sheets** phone app, tap a cell, tap the pencil icon to edit, and tap the cell again to type a formula. You can do real analysis on a phone.",
+              "practice_task_md": "In Google Sheets, make a 5-row table with the columns Item, Quantity and Price. Add a Total column with `=B2*C2` and a SUM at the bottom.",
+              "quiz": [
+                {
+                  "question": "What does a formula start with?",
+                  "options": [
+                    "#",
+                    "@",
+                    "="
+                  ],
+                  "correct": 2,
+                  "explanation": "Every formula begins with an equals sign."
+                },
+                {
+                  "question": "Which is the best layout for data?",
+                  "options": [
+                    "Everything in one cell",
+                    "One record per row with a header in row 1",
+                    "Merged cells and blank rows"
+                  ],
+                  "correct": 1,
+                  "explanation": "A tidy table is easy to sort, filter and analyse."
+                },
+                {
+                  "question": "What does =SUM(D2:D20) do?",
+                  "options": [
+                    "Deletes column D",
+                    "Adds the numbers from D2 to D20",
+                    "Counts the letters"
+                  ],
+                  "correct": 1,
+                  "explanation": "SUM adds a range of cells."
+                }
+              ]
+            },
+            {
+              "title": "Sorting and filtering",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## Practice data (made up for learning)\n\nThis is an **example table for practice**, not real sales figures.\n\n| Date | Drink | Cups sold |\n|---|---|---|\n| Fri | Zobo | 40 |\n| Fri | Kunu | 25 |\n| Sat | Zobo | 55 |\n| Sat | Tiger-nut drink | 30 |\n\n## Sort\n\nSorting puts rows in order, such as largest to smallest. Select the table, then choose **Sort range**. Sort by *Cups sold*, Z to A, to see the biggest number first.\n\n## Filter\n\nA filter hides rows that do not match, without deleting them. Turn on a filter and choose *Drink = Zobo* to see only zobo rows.\n\n## Answering a question\n\n\"Which drink sold the most on Saturday?\" Filter *Date = Sat*, then sort *Cups sold* from largest to smallest. The first row is the answer. Always say what you filtered on, so someone can check you.",
+              "practice_task_md": "Copy the practice table into Google Sheets, then answer: which drink sold the most on Friday?",
+              "quiz": [
+                {
+                  "question": "What does a filter do?",
+                  "options": [
+                    "Hides rows that do not match",
+                    "Adds up the rows",
+                    "Deletes rows that do not match"
+                  ],
+                  "correct": 0,
+                  "explanation": "A filter only hides rows. The data stays."
+                },
+                {
+                  "question": "To see the biggest number first, you...",
+                  "options": [
+                    "Sort the column from largest to smallest",
+                    "Merge the cells",
+                    "Add a formula"
+                  ],
+                  "correct": 0,
+                  "explanation": "Sorting orders the rows."
+                },
+                {
+                  "question": "Why say what you filtered on?",
+                  "options": [
+                    "It is not needed",
+                    "To make the file bigger",
+                    "So someone can check your answer"
+                  ],
+                  "correct": 2,
+                  "explanation": "Being clear about steps lets others check your work."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Cleaning data",
+          "summary": "Duplicates, blanks and consistent formats. Suggested free resources: Alex The Analyst playlist, Kaggle Learn (Data Cleaning).",
+          "skills": [
+            "data cleaning"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Pivot tables and charts",
+          "summary": "Summaries, and choosing the right chart for the question. Suggested free resource: Alex The Analyst playlist.",
+          "skills": [
+            "pivot tables",
+            "charts"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "SQL basics",
+          "summary": "SELECT, WHERE, GROUP BY and JOIN. Suggested free resources: Kaggle Learn (Intro to SQL), Alex The Analyst SQL videos.",
+          "skills": [
+            "sql"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Python and pandas for analysis",
+          "summary": "Loading CSVs, grouping and plotting. Suggested free resources: Kaggle Learn (Pandas), freeCodeCamp Data Analysis with Python.",
+          "skills": [
+            "pandas"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Dashboards and storytelling",
+          "summary": "Building a simple dashboard and presenting insights. Suggested free resource: the portfolio-project videos on the Alex The Analyst channel.",
+          "skills": [
+            "dashboards",
+            "data storytelling"
+          ],
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "slug": "ai-automation-agents",
+      "title": "AI Automation & Agents",
+      "level": "Intermediate",
+      "position": 3,
+      "summary": "Learn to make repetitive work run by itself: map a workflow, connect apps with no-code tools, add AI to the steps that need judgement, and build simple AI agents that use tools safely. No coding is needed to start. Module 1 is ready; the other modules are outlined and are being added.",
+      "who_its_for": "Learners who are comfortable with the internet and spreadsheets and want to build automations for businesses, freelance clients or their own work. No coding needed to start; basic Python helps in the later modules.",
+      "device_needed": "A laptop is best; a phone is fine for reading the lessons",
+      "skills_taught": [
+        "workflow thinking",
+        "no-code automation",
+        "apis and webhooks",
+        "ai in workflows",
+        "ai agents",
+        "automation testing",
+        "data privacy"
+      ],
+      "tools": [
+        {
+          "label": "Tools",
+          "items": [
+            "A no-code automation platform (such as Zapier, Make or n8n)",
+            "Google Sheets and Google Forms",
+            "An AI assistant or an LLM API",
+            "Webhooks and simple APIs",
+            "Optional: Python for custom steps"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "A laptop with a web browser",
+            "Your own small automations for a real task (with permission)"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "Thinking in workflows",
+          "summary": "What automation is, when not to use it, how triggers, actions and data fit together, and how to map a workflow before building.",
+          "skills": [
+            "workflow thinking"
+          ],
+          "lessons": [
+            {
+              "title": "What automation is, and when not to automate",
+              "est_minutes": 15,
+              "video": null,
+              "resource": null,
+              "notes_md": "## Let software do the boring, repeatable part\n\nAn **automation** is a set of steps that software runs by itself whenever something happens, so nobody has to do each step by hand. Example: when a customer fills in an order form, add a row to a spreadsheet and send a confirmation message.\n\n## Good things to automate\n\n- The **same steps** every time.\n- It happens **often** (a quick sum: how many times a week x how many minutes each time).\n- The rules are **clear** enough to write down.\n- Doing it by hand is slow, boring or easy to get wrong.\n\n## Things not to automate (yet)\n\n- Rare tasks. Building it takes longer than doing it.\n- Tasks that need judgement or kindness, such as replying to an upset customer.\n- A messy process nobody understands. Automating a mess gives you the same mess, faster.\n- High-risk decisions with no human check (refunds, hiring, medical advice).\n\n**Do it by hand first**, notice the pattern, then automate it.",
+              "practice_task_md": "List five tasks a small business repeats every week. For each one write: how often, how many minutes, and whether the rules are clear. Pick the best one to automate.",
+              "quiz": [
+                {
+                  "question": "Which task is the best one to automate?",
+                  "options": [
+                    "A once-a-year decision about opening a new shop",
+                    "The same three steps done 40 times a week",
+                    "Comforting an upset customer"
+                  ],
+                  "correct": 1,
+                  "explanation": "Frequent, clear, repeatable work gives the biggest saving."
+                },
+                {
+                  "question": "Why should you do a task by hand before automating it?",
+                  "options": [
+                    "To be sure you understand the steps and the rules",
+                    "Because automation tools cannot be learned any other way",
+                    "To make it slower"
+                  ],
+                  "correct": 0,
+                  "explanation": "You cannot automate what you do not understand."
+                },
+                {
+                  "question": "What happens if you automate a messy process?",
+                  "options": [
+                    "It becomes tidy automatically",
+                    "The tool fixes it",
+                    "You get the same mess, faster"
+                  ],
+                  "correct": 2,
+                  "explanation": "Automation repeats a process exactly, mistakes included."
+                }
+              ]
+            },
+            {
+              "title": "Triggers, actions and data",
+              "est_minutes": 20,
+              "video": null,
+              "resource": null,
+              "notes_md": "## The three parts of every automation\n\n1. **Trigger:** what starts it. For example, *a new response arrives in a Google Form*, or *an email with an attachment arrives*, or *every Monday at 8 am*.\n2. **Actions:** what happens next, in order. For example, *add a row to Google Sheets*, then *send a thank-you message*.\n3. **Data:** the pieces of information passed from step to step. They are called **fields**: the customer's name, phone number, what they ordered.\n\n## Conditions\n\nA **condition** makes a step run only when a rule is true: *only if the order is for delivery*, *only if the amount is above a limit*. Conditions are how one automation handles different cases.\n\n## Test with a sample\n\nBefore you trust an automation, run it once with a made-up example and check every field arrived in the right place. Most mistakes are a field in the wrong box.",
+              "practice_task_md": "Write the trigger, the actions and the data fields for this job: \"When a customer orders on a form, put the order in my sheet and send them a thank-you.\" Add one condition.",
+              "quiz": [
+                {
+                  "question": "What starts an automation?",
+                  "options": [
+                    "An action",
+                    "A trigger",
+                    "A password"
+                  ],
+                  "correct": 1,
+                  "explanation": "A trigger is the event that starts the steps."
+                },
+                {
+                  "question": "What do we call the pieces of information (like a customer's name) passed between steps?",
+                  "options": [
+                    "Fields",
+                    "Triggers",
+                    "Folders"
+                  ],
+                  "correct": 0,
+                  "explanation": "Each piece of data passed along is a field."
+                },
+                {
+                  "question": "What does a condition do?",
+                  "options": [
+                    "Deletes data",
+                    "Speeds up the internet",
+                    "Makes a step run only when a rule is true"
+                  ],
+                  "correct": 2,
+                  "explanation": "A condition lets an automation behave differently in different cases."
+                }
+              ]
+            },
+            {
+              "title": "Map a workflow before you build it",
+              "est_minutes": 20,
+              "video": null,
+              "resource": null,
+              "notes_md": "## Draw it first\n\nTake a pen and paper (or a drawing app) and draw the job as **boxes and arrows**. For each step write:\n\n- who or what starts it,\n- what happens,\n- who does it today,\n- what can go wrong.\n\n## The happy path and the \"what ifs\"\n\nThe **happy path** is what happens when everything goes right. Then add the \"what ifs\": the phone number is missing, the same person orders twice, the amount is in the wrong format. Decide what the automation should do in each case.\n\n## Mark the human checks\n\nCircle every step where a person must look before something important happens, for example before money is sent or a message goes to a customer.\n\n## Rules or AI?\n\nSteps with clear rules need no AI. Steps that read or write ordinary language (sort a message, draft a reply, summarise a note) are where AI can help, and you will meet that in Module 3.\n\nShow your map to the person who does the job today and ask: *\"Is this how it really works?\"* Half of the build is getting this right.",
+              "practice_task_md": "Map the task you chose in lesson 1.1: at least five boxes, two \"what if\" cases and one human check. Show it to the person who does the task today.",
+              "quiz": [
+                {
+                  "question": "Why draw the workflow before building it?",
+                  "options": [
+                    "It shows the steps, problems and human checks before you build",
+                    "It is required by law",
+                    "Automation tools cannot start without a drawing"
+                  ],
+                  "correct": 0,
+                  "explanation": "A map finds problems while they are still cheap to fix."
+                },
+                {
+                  "question": "What is the \"happy path\"?",
+                  "options": [
+                    "A shortcut around testing",
+                    "The steps when everything goes right",
+                    "The fastest internet connection"
+                  ],
+                  "correct": 1,
+                  "explanation": "It is the normal route; the \"what ifs\" cover when things go wrong."
+                },
+                {
+                  "question": "Who should check your workflow map?",
+                  "options": [
+                    "No one",
+                    "Only another developer",
+                    "The person who does the task today"
+                  ],
+                  "correct": 2,
+                  "explanation": "They know how the job really works, including the awkward cases."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "No-code automation tools",
+          "summary": "Build your first automations by connecting forms, sheets, email and messages.",
+          "skills": [
+            "no-code automation"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Adding AI to a workflow",
+          "summary": "Use an AI step to read, sort and draft text, with clear prompts and checked answers.",
+          "skills": [
+            "ai in workflows"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "APIs and webhooks",
+          "summary": "How apps talk to each other, and how to connect one that has no ready-made button.",
+          "skills": [
+            "apis and webhooks"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "AI agents and tools",
+          "summary": "What an agent is, how it chooses and uses tools, and why you keep a human in charge.",
+          "skills": [
+            "ai agents"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Testing, safety and client handover",
+          "summary": "Test with sample data, handle errors, protect private data and hand the work over with simple notes.",
+          "skills": [
+            "automation testing",
+            "data privacy"
+          ],
+          "lessons": []
+        }
+      ]
+    },
+    {
       "slug": "ai-engineering",
       "title": "AI Engineering",
+      "level": "Intermediate",
+      "position": 4,
       "summary": "Learn to build apps powered by large language models: call an LLM, get reliable structured answers, search your own documents with RAG, and ship it with FastAPI.",
       "who_its_for": "Learners with basic Python, or willing to learn it first, who want to build AI-powered apps. A laptop is needed for coding. A phone is fine for videos and notes.",
       "device_needed": "Laptop needed for building",
@@ -1037,6 +1695,8 @@
     {
       "slug": "ml-engineering",
       "title": "Machine Learning Engineering",
+      "level": "Advanced",
+      "position": 5,
       "summary": "Learn to build, test and serve models that make predictions from data. Module 1 is ready; the other modules are outlined and are being added.",
       "who_its_for": "Learners with Python basics and some maths or statistics who want to build predictive models. A laptop is needed.",
       "device_needed": "Laptop needed",
@@ -1284,234 +1944,6 @@
           "lessons": []
         }
       ]
-    },
-    {
-      "slug": "data-analysis",
-      "title": "Data Analysis",
-      "summary": "Learn to turn messy data into clear answers: spreadsheets, SQL and dashboards. You can start on a phone. Module 1 is ready; the other modules are outlined and are being added.",
-      "who_its_for": "Beginners, including phone-only learners (Google Sheets works on a phone). A laptop helps from the SQL and Python modules.",
-      "device_needed": "A phone is enough to start; a laptop is helpful from Module 4",
-      "skills_taught": [
-        "spreadsheets",
-        "data cleaning",
-        "pivot tables",
-        "charts",
-        "sql",
-        "pandas",
-        "dashboards",
-        "data storytelling"
-      ],
-      "tools": [
-        {
-          "label": "Languages",
-          "items": [
-            "SQL",
-            "Python (later modules)"
-          ]
-        },
-        {
-          "label": "Tools and libraries",
-          "items": [
-            "Google Sheets or Excel (cleaning, formulas, pivot tables, charts)",
-            "SQL (SQLite or PostgreSQL)",
-            "pandas",
-            "Looker Studio (free dashboards, web-based)",
-            "Optional: Power BI Desktop (free, Windows only) or Tableau Public (free)"
-          ]
-        },
-        {
-          "label": "Where you practise",
-          "items": [
-            "Google Sheets app on a phone for Modules 1 to 3",
-            "Kaggle and Colab for SQL and Python"
-          ]
-        }
-      ],
-      "modules": [
-        {
-          "title": "Thinking like a data analyst",
-          "summary": "What analysts do, first steps in Google Sheets on your phone, and sorting and filtering to answer a question.",
-          "skills": [
-            "spreadsheets"
-          ],
-          "lessons": [
-            {
-              "title": "What data analysts do",
-              "est_minutes": 15,
-              "video": null,
-              "resource": {
-                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
-                "creator": "Alex The Analyst",
-                "url": "https://www.youtube.com/@AlexTheAnalyst"
-              },
-              "notes_md": "## From a question to an answer\n\nA data analyst helps people decide using facts. The work follows a loop:\n\n1. **Ask:** what do we need to know? (\"Which drink sells best on Fridays?\")\n2. **Collect:** get the data (sales book, form responses, a downloaded file).\n3. **Clean:** fix mistakes, blanks and duplicates.\n4. **Analyse:** sort, filter, group and calculate.\n5. **Share:** show the answer in a clear chart or short report, with a recommendation.\n\n## Who needs analysts?\n\nShops, schools, clinics, NGOs, banks and government offices all keep records. Someone who can turn records into answers is useful, and much of this work can be done remotely.\n\nYou do not start with big tools. You start with **a good question** and a spreadsheet.",
-              "practice_task_md": "Write one question a small business near you could answer with its own sales records.",
-              "quiz": [
-                {
-                  "question": "What is the first step of the analysis loop?",
-                  "options": [
-                    "Buy software",
-                    "Ask a clear question",
-                    "Make a chart"
-                  ],
-                  "correct": 1,
-                  "explanation": "A good question guides everything else."
-                },
-                {
-                  "question": "What does 'clean' mean?",
-                  "options": [
-                    "Fix mistakes, blanks and duplicates",
-                    "Print the data",
-                    "Delete the whole file"
-                  ],
-                  "correct": 0,
-                  "explanation": "Cleaning makes the data reliable."
-                },
-                {
-                  "question": "Which tool can you start with?",
-                  "options": [
-                    "A spreadsheet",
-                    "Only a supercomputer",
-                    "None of these"
-                  ],
-                  "correct": 0,
-                  "explanation": "Spreadsheets are enough to start."
-                }
-              ]
-            },
-            {
-              "title": "Spreadsheet basics in Google Sheets on a phone",
-              "est_minutes": 25,
-              "video": null,
-              "resource": {
-                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
-                "creator": "Alex The Analyst",
-                "url": "https://www.youtube.com/@AlexTheAnalyst"
-              },
-              "notes_md": "## Rows, columns and cells\n\nA spreadsheet is a grid. **Columns** have letters (A, B, C), **rows** have numbers (1, 2, 3), and a **cell** is where they meet, such as B2.\n\nGood habits from day one:\n\n- Put **one kind of thing per column** (Date, Item, Quantity, Price).\n- Put the names in **row 1** (the header).\n- Keep **one record per row**.\n- No blank rows or merged cells inside your data.\n\n## Your first formulas\n\nType `=` to start a formula.\n\n- `=B2*C2` multiplies quantity by price.\n- `=SUM(D2:D20)` adds a range.\n- `=AVERAGE(D2:D20)` finds the average.\n\nOn the **Google Sheets** phone app, tap a cell, tap the pencil icon to edit, and tap the cell again to type a formula. You can do real analysis on a phone.",
-              "practice_task_md": "In Google Sheets, make a 5-row table with the columns Item, Quantity and Price. Add a Total column with `=B2*C2` and a SUM at the bottom.",
-              "quiz": [
-                {
-                  "question": "What does a formula start with?",
-                  "options": [
-                    "#",
-                    "@",
-                    "="
-                  ],
-                  "correct": 2,
-                  "explanation": "Every formula begins with an equals sign."
-                },
-                {
-                  "question": "Which is the best layout for data?",
-                  "options": [
-                    "Everything in one cell",
-                    "One record per row with a header in row 1",
-                    "Merged cells and blank rows"
-                  ],
-                  "correct": 1,
-                  "explanation": "A tidy table is easy to sort, filter and analyse."
-                },
-                {
-                  "question": "What does =SUM(D2:D20) do?",
-                  "options": [
-                    "Deletes column D",
-                    "Adds the numbers from D2 to D20",
-                    "Counts the letters"
-                  ],
-                  "correct": 1,
-                  "explanation": "SUM adds a range of cells."
-                }
-              ]
-            },
-            {
-              "title": "Sorting and filtering",
-              "est_minutes": 25,
-              "video": null,
-              "resource": {
-                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
-                "creator": "Alex The Analyst",
-                "url": "https://www.youtube.com/@AlexTheAnalyst"
-              },
-              "notes_md": "## Practice data (made up for learning)\n\nThis is an **example table for practice**, not real sales figures.\n\n| Date | Drink | Cups sold |\n|---|---|---|\n| Fri | Zobo | 40 |\n| Fri | Kunu | 25 |\n| Sat | Zobo | 55 |\n| Sat | Tiger-nut drink | 30 |\n\n## Sort\n\nSorting puts rows in order, such as largest to smallest. Select the table, then choose **Sort range**. Sort by *Cups sold*, Z to A, to see the biggest number first.\n\n## Filter\n\nA filter hides rows that do not match, without deleting them. Turn on a filter and choose *Drink = Zobo* to see only zobo rows.\n\n## Answering a question\n\n\"Which drink sold the most on Saturday?\" Filter *Date = Sat*, then sort *Cups sold* from largest to smallest. The first row is the answer. Always say what you filtered on, so someone can check you.",
-              "practice_task_md": "Copy the practice table into Google Sheets, then answer: which drink sold the most on Friday?",
-              "quiz": [
-                {
-                  "question": "What does a filter do?",
-                  "options": [
-                    "Hides rows that do not match",
-                    "Adds up the rows",
-                    "Deletes rows that do not match"
-                  ],
-                  "correct": 0,
-                  "explanation": "A filter only hides rows. The data stays."
-                },
-                {
-                  "question": "To see the biggest number first, you...",
-                  "options": [
-                    "Sort the column from largest to smallest",
-                    "Merge the cells",
-                    "Add a formula"
-                  ],
-                  "correct": 0,
-                  "explanation": "Sorting orders the rows."
-                },
-                {
-                  "question": "Why say what you filtered on?",
-                  "options": [
-                    "It is not needed",
-                    "To make the file bigger",
-                    "So someone can check your answer"
-                  ],
-                  "correct": 2,
-                  "explanation": "Being clear about steps lets others check your work."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "title": "Cleaning data",
-          "summary": "Duplicates, blanks and consistent formats. Suggested free resources: Alex The Analyst playlist, Kaggle Learn (Data Cleaning).",
-          "skills": [
-            "data cleaning"
-          ],
-          "lessons": []
-        },
-        {
-          "title": "Pivot tables and charts",
-          "summary": "Summaries, and choosing the right chart for the question. Suggested free resource: Alex The Analyst playlist.",
-          "skills": [
-            "pivot tables",
-            "charts"
-          ],
-          "lessons": []
-        },
-        {
-          "title": "SQL basics",
-          "summary": "SELECT, WHERE, GROUP BY and JOIN. Suggested free resources: Kaggle Learn (Intro to SQL), Alex The Analyst SQL videos.",
-          "skills": [
-            "sql"
-          ],
-          "lessons": []
-        },
-        {
-          "title": "Python and pandas for analysis",
-          "summary": "Loading CSVs, grouping and plotting. Suggested free resources: Kaggle Learn (Pandas), freeCodeCamp Data Analysis with Python.",
-          "skills": [
-            "pandas"
-          ],
-          "lessons": []
-        },
-        {
-          "title": "Dashboards and storytelling",
-          "summary": "Building a simple dashboard and presenting insights. Suggested free resource: the portfolio-project videos on the Alex The Analyst channel.",
-          "skills": [
-            "dashboards",
-            "data storytelling"
-          ],
-          "lessons": []
-        }
-      ]
     }
   ],
   "projects": [
@@ -1646,6 +2078,94 @@
         "pivot tables",
         "charts",
         "data storytelling"
+      ]
+    },
+    {
+      "track_slug": "digital-marketing-ai",
+      "title": "Marketing plan and two weeks of content for a real small business",
+      "brief_md": "Help a **real small business** (with the owner's permission) get found and chosen online.\n\n**It must include**\n\n- A one-page customer profile and offer, based on what real customers told you\n- A 14-day content plan with at least 8 ready posts (caption plus image or video idea)\n- A WhatsApp or Instagram message template for answering new enquiries\n- A note saying where you used an AI assistant and what you checked or changed\n- How you will measure results (what you will count, and where you will write it down)\n\n**What to submit:** a link to your plan (Google Docs, Sheets or Canva) and your write-up in the box below.",
+      "rubric": [
+        {
+          "criterion": "Customer and offer",
+          "max_points": 20,
+          "description": "A specific customer, their problem, and a clear offer with how to order, based on real conversations."
+        },
+        {
+          "criterion": "Content plan",
+          "max_points": 20,
+          "description": "A realistic 14-day plan with at least 8 ready posts that fit the customer and the channel."
+        },
+        {
+          "criterion": "Quality and honesty of the content",
+          "max_points": 20,
+          "description": "Clear, useful posts with no claims the business cannot prove."
+        },
+        {
+          "criterion": "Use of AI",
+          "max_points": 15,
+          "description": "AI used for drafts, and the write-up says what was checked, fixed or rewritten."
+        },
+        {
+          "criterion": "Measuring results",
+          "max_points": 15,
+          "description": "A simple way to count enquiries, orders or reach, and what would count as success."
+        },
+        {
+          "criterion": "Presentation",
+          "max_points": 10,
+          "description": "Easy to read and follow."
+        }
+      ],
+      "skills_verified": [
+        "marketing basics",
+        "audience research",
+        "content writing",
+        "social media",
+        "ai for marketing"
+      ]
+    },
+    {
+      "track_slug": "ai-automation-agents",
+      "title": "Automate one real task for a small business",
+      "brief_md": "Find one repeated task in a **real small business** (with the owner's permission) and automate part of it.\n\n**It must include**\n\n- A workflow map: the happy path, at least three \"what if\" cases and where a human checks\n- A working automation (a screen recording or screenshots of it running with sample data)\n- If you use AI in a step: the exact prompt, and what you do when the answer is wrong or empty\n- A test log: at least five test cases and what happened\n- A note on private data: what you collect, where it goes and who can see it\n- A one-page handover note the owner can follow\n\n**What to submit:** a link to your map and recording, and your write-up in the box below.",
+      "rubric": [
+        {
+          "criterion": "Problem and workflow map",
+          "max_points": 20,
+          "description": "A real repeated task, a clear map with what-ifs and human checks."
+        },
+        {
+          "criterion": "Working automation",
+          "max_points": 25,
+          "description": "It runs from trigger to result with sample data."
+        },
+        {
+          "criterion": "Use of AI",
+          "max_points": 15,
+          "description": "AI is used only where it helps, with a clear prompt and a plan for wrong or empty answers."
+        },
+        {
+          "criterion": "Testing and error handling",
+          "max_points": 20,
+          "description": "At least five test cases, including problems, and what the automation does about them."
+        },
+        {
+          "criterion": "Privacy and human checks",
+          "max_points": 10,
+          "description": "Private data is handled carefully and risky steps have a person checking."
+        },
+        {
+          "criterion": "Handover",
+          "max_points": 10,
+          "description": "A short note the owner can follow."
+        }
+      ],
+      "skills_verified": [
+        "workflow thinking",
+        "no-code automation",
+        "ai in workflows",
+        "automation testing",
+        "data privacy"
       ]
     }
   ]

@@ -13,8 +13,8 @@ reach the AI, exactly as it can never reach the public page.
 Two guards are code, not prompts (a prompt is a request; code is a rule):
   * `clean_links` removes any web address the AI writes that did not come from a tool result or from the verified
     resources list below. It also removes links to lessons or opportunities that do not exist.
-  * `wants_a_lookup` spots questions about internships, grants, events and so on, so the first AI step is FORCED to
-    call a tool instead of answering from memory.
+  * `required_tool` spots questions about internships, grants, events and so on, and "what can I learn?" questions, so the
+    first AI step is FORCED to call a tool instead of answering from memory.
 """
 
 import json
@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Lesson, Module, Opportunity, Track
+from app.routes_learning import ordered_tracks
 from app.routes_opps import expire_stale, iso, select_events, time_is_known, visible
 
 # ---------------------------------------------------------------- the verified resources list (brief Section 18)
@@ -104,8 +105,8 @@ TOOLS: list[dict] = [
         "function": {
             "name": "get_lessons",
             "description": (
-                "List Àǹfààní's own learning tracks, modules and lessons, each with its id. Use it to point the learner to one of "
-                "our lessons or to say what we teach. Link a lesson as [title](/lessons/<id>)."
+                "List ALL the learning tracks Àǹfààní offers right now (name, level, device needed, who it is for), with their modules and lessons "
+                "and each lesson's id. Use it when someone asks what they can learn, to recommend a track, or to point to one of our lessons."
             ),
             "parameters": {"type": "object", "properties": {}},
         },
@@ -253,21 +254,38 @@ def search_events(db: Session, *, topic: str | None = None, when: str | None = N
 
 
 def get_lessons(db: Session, **_: object) -> ToolOutcome:
+    """Every track we offer RIGHT NOW (read from the database, beginner to advanced) with its modules and lessons."""
     tracks = []
     total = 0
-    for track in db.scalars(select(Track).order_by(Track.created_at, Track.title)):
-        modules = []
+    for track in db.scalars(ordered_tracks()):
+        modules, ready = [], 0
         for module in db.scalars(select(Module).where(Module.track_id == track.id).order_by(Module.order)):
             lessons = list(db.scalars(select(Lesson).where(Lesson.module_id == module.id).order_by(Lesson.order)))
-            total += len(lessons)
-            modules.append(
-                {
-                    "module": f"{module.order}. {module.title}",
-                    "lessons": [{"id": str(l.id), "title": l.title, "minutes": l.est_minutes} for l in lessons],
-                }
-            )
-        tracks.append({"track": track.title, "summary": short(track.summary, 200), "modules": modules})
-    note = "These are all our lessons. Link one as [title](/lessons/<id>) when it covers the learner's question. Do not mention lessons that are not listed."
+            ready += len(lessons)
+            entry: dict = {"module": f"{module.order}. {module.title}"}
+            if lessons:
+                entry["lessons"] = [{"id": str(l.id), "title": l.title, "minutes": l.est_minutes} for l in lessons]
+            else:
+                entry["status"] = "outlined, lessons coming soon"
+            modules.append(entry)
+        total += ready
+        tracks.append(
+            {
+                "track": track.title,
+                "level": track.level or NOT_STATED,
+                "device_needed": track.device_needed or NOT_STATED,
+                "who_its_for": short(track.who_its_for, 250),
+                "summary": short(track.summary, 250),
+                "lessons_ready": ready,
+                "page_on_our_site": f"/tracks/{track.slug}",
+                "modules": modules,
+            }
+        )
+    note = (
+        "These are ALL the tracks we offer today, from beginner to advanced. Recommend only these. If the learner asks for a subject that is "
+        "not listed, say it is not available yet and suggest the closest track from this list. Do not mention lessons that are not listed. "
+        "Link a lesson as [title](/lessons/<id>); modules marked 'coming soon' have no lessons yet."
+    )
     return ToolOutcome({"tracks": tracks, "note": note}, total)
 
 
@@ -305,6 +323,31 @@ LOOKUP_WORDS = re.compile(
 def wants_a_lookup(message: str) -> bool:
     """True when the question is about listings. The first AI step then MUST call a tool (tool_choice = required)."""
     return bool(LOOKUP_WORDS.search(message))
+
+
+# "What can I learn?" questions. The first AI step must call get_lessons, so the answer lists the tracks we really have.
+LEARN_WORDS = re.compile(
+    r"\b(what|which)\b[^.?!]{0,40}\b(can|could|should|do|would)\b[^.?!]{0,10}\b(i|we)\b[^.?!]{0,15}\b(learn|study|start with|begin with)\b"
+    r"|\b(want|like|love|wish|hope) to (learn|study)\b"
+    r"|\bhow (do|can|should) i (start|begin|get started|get into|learn)\b"
+    r"|\bwhere (do|should|can) i (start|begin)\b"
+    r"|\bwhat (do|can) you (teach|offer)\b"
+    r"|\b(which|what|your|the|available) (tracks?|courses?)\b",
+    re.IGNORECASE,
+)
+
+
+def required_tool(message: str) -> str | dict | None:
+    """What the FIRST AI step is forced to do: None (free choice), "required" (any tool) or one named tool.
+
+    Listing questions need some lookup tool. "What can I learn?" questions must call get_lessons specifically, because
+    that is the only place that knows which tracks exist (the AI must never recommend a track from memory).
+    """
+    if wants_a_lookup(message):
+        return "required"
+    if LEARN_WORDS.search(message):
+        return {"type": "function", "function": {"name": "get_lessons"}}
+    return None
 
 
 # ---------------------------------------------------------------- the link guard

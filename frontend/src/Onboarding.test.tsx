@@ -79,6 +79,19 @@ describe('onboarding', () => {
   })
 })
 
+describe('the two newer tracks in onboarding', () => {
+  it('offers marketing and automation interests and the social media skill, and sends them', async () => {
+    renderApp('/onboarding', loggedInAs(learner))
+    fireEvent.click(await screen.findByLabelText('Social media (posting or selling online)'))
+    fireEvent.click(screen.getByLabelText('Marketing and selling online'))
+    fireEvent.click(screen.getByLabelText('Automating work with AI'))
+    fireEvent.change(screen.getByLabelText('What device do you use most?'), { target: { value: 'phone_only' } })
+    fireEvent.click(screen.getByRole('button', { name: /find my track/i }))
+    await screen.findByRole('heading', { level: 1 })
+    expect(posted).toMatchObject({ skills: [{ name: 'Social media', level: 'beginner' }], interests: ['marketing', 'automation'] })
+  })
+})
+
 describe('mentor handover', () => {
   it('shows the mentor card without any phone number, then opens WhatsApp with the note', async () => {
     renderApp('/guide', loggedInAs(learner))

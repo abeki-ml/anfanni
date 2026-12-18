@@ -21,6 +21,11 @@ router = APIRouter(prefix="/api")
 # ---------------------------------------------------------------- helpers
 
 
+def ordered_tracks():
+    """A query for every track from beginner to advanced (the `position` set in seed/tracks.json). Use this everywhere."""
+    return select(Track).order_by(Track.position, Track.title)
+
+
 def ordered_lessons(db: Session, track_id: uuid.UUID) -> list[tuple[Module, Lesson]]:
     """Every lesson of a track in teaching order (module 1 lesson 1, 1.2, ... module 2 lesson 1, ...)."""
     rows = db.execute(
@@ -54,13 +59,14 @@ def lesson_has_video(lesson: Lesson) -> bool:
 def list_tracks(db: Session = Depends(get_db)) -> list[dict]:
     """Public. The learning tracks with how much is built so far."""
     result = []
-    for track in db.scalars(select(Track).order_by(Track.created_at, Track.title)):
+    for track in db.scalars(ordered_tracks()):
         modules = db.scalar(select(func.count()).select_from(Module).where(Module.track_id == track.id)) or 0
         lessons = len(ordered_lessons(db, track.id))
         result.append(
             {
                 "slug": track.slug,
                 "title": track.title,
+                "level": track.level,
                 "summary": track.summary,
                 "device_needed": track.device_needed,
                 "skills_taught": track.skills_taught or [],
@@ -106,6 +112,7 @@ def get_track(slug: str, user: AuthUser | None = Depends(get_optional_user), db:
     return {
         "slug": track.slug,
         "title": track.title,
+        "level": track.level,
         "summary": track.summary,
         "who_its_for": track.who_its_for,
         "device_needed": track.device_needed,
@@ -245,7 +252,7 @@ def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(
     tracks = []
     next_lesson = None
     candidates: list[tuple[int, Track, list[tuple[Module, Lesson]]]] = []
-    for track in db.scalars(select(Track).order_by(Track.created_at, Track.title)):
+    for track in db.scalars(ordered_tracks()):
         pairs = ordered_lessons(db, track.id)
         finished = sum(1 for _, lesson in pairs if lesson.id in done)
         tracks.append(

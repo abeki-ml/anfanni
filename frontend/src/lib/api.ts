@@ -147,6 +147,7 @@ export async function checkAdmin(): Promise<boolean> {
 export type TrackSummary = {
   slug: string
   title: string
+  level?: string | null // Beginner / Intermediate / Advanced
   summary: string | null
   device_needed: string | null
   skills_taught: string[]
@@ -160,6 +161,7 @@ export type ModuleOut = { id: string; order: number; title: string; summary: str
 export type TrackDetail = {
   slug: string
   title: string
+  level?: string | null
   summary: string | null
   who_its_for: string | null
   device_needed: string | null

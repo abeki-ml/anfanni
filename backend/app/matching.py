@@ -42,6 +42,8 @@ TRACK_TOPICS: dict[str, set[str]] = {
     "ai-engineering": {"ai", "cloud", "web", "google"},
     "ml-engineering": {"machine learning", "ai", "data"},
     "data-analysis": {"data", "careers"},
+    "digital-marketing-ai": {"startups", "careers", "web"},
+    "ai-automation-agents": {"ai", "web", "cloud"},
 }
 INTEREST_TOPICS: dict[str, set[str]] = {"data": {"data"}, "ai apps": {"ai", "web", "cloud"}, "prediction": {"machine learning", "data", "ai"}}
 GOAL_TOPICS: dict[str, set[str]] = {"business": {"startups"}, "job": {"careers"}, "remote": {"careers"}, "freelance": {"careers", "web"}}

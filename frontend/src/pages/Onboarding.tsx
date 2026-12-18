@@ -23,6 +23,7 @@ import { ApiError, getOnboarding, postOnboarding, type OnboardingInput, type Onb
 import { useLoad } from '../lib/useLoad'
 
 const SKILL_OPTIONS = [
+  { name: 'Social media', label: 'Social media (posting or selling online)', key: 'social media' },
   { name: 'Spreadsheets', label: 'Spreadsheets (Excel or Google Sheets)', key: 'spreadsheets' },
   { name: 'Python', label: 'Python programming', key: 'python' },
   { name: 'SQL', label: 'SQL (databases)', key: 'sql' },
@@ -35,7 +36,9 @@ const GOAL_OPTIONS = [
   { value: 'business', label: 'Start or grow a business' },
 ]
 const INTEREST_OPTIONS = [
+  { value: 'marketing', label: 'Marketing and selling online' },
   { value: 'data', label: 'Working with data and numbers' },
+  { value: 'automation', label: 'Automating work with AI' },
   { value: 'ai apps', label: 'Building AI apps and chatbots' },
   { value: 'prediction', label: 'Predicting things with models' },
 ]

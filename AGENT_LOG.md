@@ -669,6 +669,47 @@ This replaces the Section 12 rule "only answer from CONTEXT" and the lesson-sear
 
 ---
 
+## Phase 11: Two new tracks, beginner-to-advanced order, and "what can I learn?" in the Career Guide — requested by Faridat, 18 Dec 2026
+
+### Step 11.1 (two new tracks, order and recommendation rules)
+**Faridat asked:** "Add two new tracks: 'AI Automation & Agents' and 'Digital Marketing with AI'. For each: a track overview, a module outline, Module 1 fully built (notes + quiz). Order the track list from beginner to advanced. Make the recommendation rules and the Career Guide include the new tracks. Run the seed, tests, commit, and log this step."
+**What I did:**
+- `backend/seed/tracks.json`: two new tracks, each with overview (summary, who it is for, device needed, skills, tools), six modules (module 1 fully built with 3 lessons, each with notes, a practice task and a 3-question quiz with explanations; modules 2–6 are outlines with no lessons yet) and one capstone project each (rubrics add up to 100). The existing tracks got `level` and `position`. The track order is now: Digital Marketing with AI (Beginner), Data Analysis (Beginner), AI Automation & Agents (Intermediate), AI Engineering (Intermediate), Machine Learning Engineering (Advanced). 33 lessons in total (was 27).
+- `backend/app/models.py` and `backend/app/init_db.py`: new `Track.level` and `Track.position` columns; `init_db` adds them to an existing database safely (`ADD COLUMN IF NOT EXISTS`).
+- `backend/app/seed.py`: saves `level` and `position`.
+- `backend/app/routes_learning.py`: one helper `ordered_tracks()` (sorted by `position`) used by the track list and the dashboard; the track pages now return `level`. `routes_roadmap.py` uses the same order.
+- `backend/app/recommend.py`: the rules now cover five tracks (see AGENT_BRIEF.md Section 7.2). New interests `marketing` and `automation` and a new skill `social media` (Facebook, Instagram, TikTok, WhatsApp, Snapchat and Twitter all count as it). `routes_guide.py` accepts the new interests and track names. `matching.py` maps the new tracks to event topics.
+- `frontend/src/pages/Onboarding.tsx`: new skill "Social media" and new interests "Marketing and selling online" and "Automating work with AI". `Tracks.tsx` shows the level on each card and on the track page. `Landing.tsx` says five tracks. `api.ts` has the `level` type.
+- `AGENT_BRIEF.md` (Sections 1/4, 5, 7.2, 12.3, 15, 18, and the mentor "Areas" row), `AGENTS.md` (project line) and `README.md` updated to match.
+**Commands Faridat needs to run:**
+- `python -m app.init_db` (in folder: `backend`, environment activated) — adds the two new columns (and the earlier `roadmaps` table if you have not run it yet). Safe to repeat.
+- `python -m app.seed` (in folder: `backend`, environment activated) — loads the two new tracks, sets every track's level and order. Safe to repeat; it never overwrites edits you made in the database.
+**Decisions:**
+- Order stored as two plain columns (`level` text, `position` number) — alternatives: sort by a hard-coded list in code, or by title — columns let you re-order or add a track by editing one JSON file and re-seeding, and every page uses the same order.
+- Rule values: marketing interest +3, social media skill +2, goal business/freelance +2, phone only +1; automation interest +3, AI-apps interest +1, Python +1, phone only −1 (a laptop is best, but a phone can still read the lessons, so only −1). Same style as the existing rules; every point is shown to the learner in "Why this track?".
+- **Deliberate change to a brief test:** profile 4 in AGENT_BRIEF.md Section 15 ("No tech skills, wants freelance work, phone only") used to expect Data Analysis. With a marketing track, that profile scores Digital Marketing with AI 3 (freelance +2, phone +1) against Data Analysis 1, so the expected track is now Digital Marketing with AI. The brief and `tests/test_recommendation.py` say so. The other four profiles are unchanged.
+- The new tracks' content was written by me from general knowledge, so **it needs your review before launch** (same as the other quizzes). I added **no videos and no outside links**: only three video ids were ever checked and none fit these topics. Marked as "no video" in the data.
+- The `automation` track has a laptop-first device note; the marketing track says "A phone is enough".
+**Errors and fixes:** after the code change 8 old tests failed because they expected 3 tracks and 27 lessons and the old scores (track count, lesson count, the onboarding score table, profile 4, a 3-way tie that is now a 5-way tie, an "AI Engineering first lesson" helper that picked the first lesson seeded). They were all updated to the five-track rules; nothing else was loosened.
+**My own checks (not Faridat's):** seed run twice on a throwaway in-memory database gives 5 tracks, 31 modules, 33 lessons, 99 quiz questions, 5 projects both times (idempotent). I did NOT run `python -m app.seed` on your real database because it needs `backend/.env`, which I must not read.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 12.1 (the Career Guide lists the real tracks when asked what to learn)
+**Faridat asked:** "When a user asks what they can learn, call get_lessons to read the tracks currently in the database, list them briefly (name, level, phone or laptop needed), then ask which interests them or ask 1–2 questions (device, goal) to recommend one. Never recommend a track we don't offer; if asked for one we don't have, say it's not available yet and suggest the closest. Add a test."
+**What I did:**
+- `backend/app/ai_tools.py`: `get_lessons` now returns every track in the database, in order, with level, device needed, who it is for, its page on our site, how many lessons are ready and each module (outline-only modules say "lessons coming soon"). Its note tells the model to recommend only these and to say "not available yet" for anything else. New `required_tool()`: a question like "what can I learn", "where should I start", "which tracks do you have" forces the first AI step to call `get_lessons` by name (code rule, not just a prompt request). Listing words (internship, event...) still force the listing tools first.
+- `backend/app/ai.py`: the first AI step uses `required_tool()`; the mentor prompt has a new section "WHEN SOMEONE ASKS WHAT THEY CAN LEARN" (list briefly beginner to advanced with level and phone/laptop, then ask which interests them or ask one or two short questions about device and goal job/freelance/business; recommend only listed tracks; otherwise "not available yet" and the closest one).
+- `backend/app/ai_eval.py`: new "Tracks" section for your real-Groq run (the "what can I learn" question, plus "Do you have a cybersecurity track?" and "Can I learn game development here?", which must say not available yet and name one of our tracks). `--check-data` checks the new questions force the tool and the track titles match.
+- Tests: backend `test_mentor.py` (question table forces `get_lessons` by name; the tool result lists the five tracks in order with level and device; a track deleted from the database is never listed; the prompt contains the list-ask-recommend and "not available yet" rules), `test_ai_eval.py` (the Tracks check passes for an honest stand-in guide and fails for one that invents a track), `test_learning.py` (new tracks load with six modules, 3 lessons with 3-question quizzes and explanations, no videos, rubric 100, order beginner to advanced on the list and dashboard), `test_recommendation.py` (new rules, social-media words, five-way tie order), frontend `Learning.test.tsx` (track list order and levels) and `Onboarding.test.tsx` (new options are sent).
+**Commands Faridat needs to run:** `python -m app.ai_eval` (in folder: `backend`, environment activated; about 45 calls to Groq) — the "Tracks" section tells you whether the real model lists the five tracks and refuses a track we do not have. I cannot run it (it needs your key).
+**Decisions:** forcing the tool by code rather than only asking in the prompt — alternatives: prompt only — a small model sometimes skips tools, and the answer must come from the database; the cost is one extra tool call on those questions.
+**Errors and fixes:** my first test guessed the title "ML Engineering"; the real title is "Machine Learning Engineering" → fixed the test.
+**Not verified (needs Faridat):** how the real Groq model words the list and follow-up question, and that your `GROQ_MODEL` supports tool calling.
+**My own test runs (not Faridat's check):** backend `pytest` 491 passed; frontend `npm test` 141 passed; `npx tsc -b`, `npm run lint` and `npm run build` clean; `python -m app.ai_eval --check-data` passed.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

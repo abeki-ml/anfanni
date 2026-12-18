@@ -61,7 +61,7 @@ def test_onboarding_recommends_with_visible_breakdown_and_saves(api, world):
     assert response.status_code == 200
     body = response.json()
     assert body["recommended"]["slug"] == "data-analysis" and not body["needs_choice"]
-    assert [t["score"] for t in body["breakdown"]] == [5, -2, -2]
+    assert [t["score"] for t in body["breakdown"]] == [5, 1, -1, -2, -2]  # data analysis, marketing (phone only +1), automation, AI engineering, ML
     assert "spreadsheets" in body["explanation"]  # plain explanation (AI is not set up here) uses the learner's own answers
     assert body["start_lesson"]["title"] == "What data analysts do" and not body["ai_used"]
 

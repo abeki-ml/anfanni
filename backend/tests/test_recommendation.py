@@ -24,7 +24,8 @@ PROFILES = [
     (
         "No tech skills, wants freelance work, phone only",
         Learner(skills=set(), goals={"freelance"}, device_access="phone_only"),
-        "data-analysis",
+        # Changed in Phase 11: with the Digital Marketing track, freelance + phone only scores 3 there vs 1 for Data Analysis.
+        "digital-marketing-ai",
     ),
     (
         "Software developer, wants to add AI to apps",
@@ -42,9 +43,45 @@ def test_the_five_fixed_profiles(description, learner, expected):
 
 def test_scores_follow_the_rules_exactly():
     scores = {t.slug: t.score for t in score_tracks(Learner(skills={"spreadsheets"}, goals={"remote"}, device_access="phone_only"))}
-    assert scores == {"data-analysis": 2 + 2 + 1, "ai-engineering": -2, "ml-engineering": -2}
+    assert scores == {
+        "data-analysis": 2 + 2 + 1,
+        "digital-marketing-ai": 1,
+        "ai-automation-agents": -1,
+        "ai-engineering": -2,
+        "ml-engineering": -2,
+    }
     scores = {t.slug: t.score for t in score_tracks(Learner(skills={"python", "statistics"}, interests={"ai apps", "prediction"}))}
-    assert scores == {"data-analysis": 0, "ai-engineering": 3 + 2, "ml-engineering": 3 + 2}
+    assert scores == {
+        "data-analysis": 0,
+        "digital-marketing-ai": 0,
+        "ai-automation-agents": 1 + 1,  # ai apps interest + python
+        "ai-engineering": 3 + 2,
+        "ml-engineering": 3 + 2,
+    }
+
+
+def test_new_track_rules_marketing_and_automation():
+    marketing = {t.slug: t.score for t in score_tracks(
+        Learner(skills={"social media"}, goals={"business"}, interests={"marketing"}, device_access="phone_only"))}
+    assert marketing["digital-marketing-ai"] == 3 + 2 + 2 + 1
+    automation = {t.slug: t.score for t in score_tracks(
+        Learner(skills={"python"}, interests={"automation", "ai apps"}, device_access="laptop_daily"))}
+    assert automation["ai-automation-agents"] == 3 + 1 + 1
+    # a phone alone makes automation harder, so it loses a point
+    phone = {t.slug: t.score for t in score_tracks(Learner(interests={"automation"}, device_access="phone_only"))}
+    assert phone["ai-automation-agents"] == 3 - 1
+
+
+def test_each_new_track_wins_for_its_own_learner():
+    _, winners = recommend(Learner(skills={"social media"}, goals={"business"}, interests={"marketing"}, device_access="phone_only"))
+    assert [w.slug for w in winners] == ["digital-marketing-ai"]
+    _, winners = recommend(Learner(skills={"python"}, goals={"freelance"}, interests={"automation"}, device_access="laptop_daily"))
+    assert [w.slug for w in winners] == ["ai-automation-agents"]
+
+
+def test_social_media_words_count_as_the_social_media_skill():
+    for word in ["Facebook", "instagram", "TikTok", "WhatsApp", "Social media"]:
+        assert normalise_skill(word) == "social media", word
 
 
 def test_coding_experience_removes_the_data_analysis_goal_bonus():
@@ -57,7 +94,9 @@ def test_a_tie_returns_every_tied_track_so_we_can_ask_the_learner():
     ranked, winners = recommend(Learner(skills={"python", "statistics"}, interests={"ai apps", "prediction"}))
     assert {w.slug for w in winners} == {"ai-engineering", "ml-engineering"}
     ranked, winners = recommend(Learner())  # nothing known: all zero, so ask
-    assert len(winners) == 3
+    # all five tracks tie at zero; they come back beginner to advanced
+    assert [w.slug for w in winners] == [
+        "digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
 
 
 def test_every_score_comes_with_reasons_the_learner_can_read():

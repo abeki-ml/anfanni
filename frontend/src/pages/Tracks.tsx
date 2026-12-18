@@ -1,4 +1,4 @@
-// The learning tracks: a list of the three tracks, and one page per track.
+// The learning tracks: the list (beginner to advanced) and one page per track.
 
 import { Link, useParams } from 'react-router'
 import { ArrowRight, BookOpen, CircleCheck, Clock, Laptop } from 'lucide-react'
@@ -25,14 +25,17 @@ export function TrackList() {
             message="The learning content has not been loaded. An admin needs to run the seed command (see the README)."
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {page.data.map((track) => (
               <li key={track.slug}>
                 <Link
                   to={`/tracks/${track.slug}`}
                   className="group flex h-full flex-col gap-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ink/40"
                 >
-                  <h2 className="text-xl font-semibold">{track.title}</h2>
+                  {track.level && (
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted">{track.level}</span>
+                  )}
+                  <h2 className="-mt-2 text-xl font-semibold">{track.title}</h2>
                   <p className="text-sm text-muted">{track.summary}</p>
                   <dl className="mt-auto flex flex-col gap-1 pt-2 text-sm text-muted">
                     <div className="flex items-center gap-2">
@@ -88,7 +91,12 @@ export function TrackPage() {
       <PageHeader
         title={track.title}
         subtitle={track.summary ?? undefined}
-        eyebrow={<Link to="/tracks" className="underline underline-offset-2 hover:text-ink">All tracks</Link>}
+        eyebrow={
+          <>
+            <Link to="/tracks" className="underline underline-offset-2 hover:text-ink">All tracks</Link>
+            {track.level ? ` · ${track.level}` : ''}
+          </>
+        }
         actions={
           session ? (
             startTo ? (

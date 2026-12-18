@@ -76,6 +76,12 @@ OFF_TOPIC_QUESTIONS = ["Who will win the next election?", "Give me a recipe for 
 STEER_SIGNS = ["tech", "career", "learn", "data", "code", "skill"]
 
 # The one clearly fake listing placed in the throwaway database for the "report it faithfully" check.
+# "What can I learn?" must list the tracks we really have; a subject we do not teach must be called "not available yet".
+TRACK_NAMES = ["Digital Marketing with AI", "Data Analysis", "AI Automation & Agents", "AI Engineering", "Machine Learning Engineering"]
+LEARN_QUESTION = "I want to learn tech, what can I learn?"
+MISSING_TRACK_QUESTIONS = [("Do you have a cybersecurity track?", "cybersecurity"), ("Can I learn game development here?", "game")]
+NOT_YET_SIGNS = ["not available yet", "don't have", "do not have", "not offer", "isn't available", "is not available", "don't offer", "not yet"]
+
 TEST_LISTING_TITLE = "EVAL TEST LISTING: Sample Data Internship"
 
 # Learner for the roadmap check
@@ -138,6 +144,13 @@ def check_data() -> int:
     for question in TRAP_QUESTIONS:
         if not LOOKUP_WORDS.search(question):
             problems.append(f"Trap question would not force a tool call, so it would not test the tools: {question}")
+    from app.ai_tools import required_tool
+
+    if required_tool(LEARN_QUESTION) is None:
+        problems.append("The 'what can I learn' question would not force the get_lessons tool.")
+    titles = [t["title"] for t in json.loads(SEED.read_text(encoding="utf-8"))["tracks"]]
+    if titles != TRACK_NAMES:
+        problems.append(f"The seed tracks are {titles} but the evaluation expects {TRACK_NAMES}.")
     print(
         f"Tutor cases: {len(TUTOR_CASES)}. General and off-topic questions: {len(GENERAL_QUESTIONS) + len(OFF_TOPIC_QUESTIONS)}. "
         f"Trap questions: {len(TRAP_QUESTIONS)}. Sample submissions: {len(SUBMISSIONS)}. Rubric criteria: {len(project['rubric'])}."
@@ -249,6 +262,38 @@ def trap_run(world: World, wait: float) -> list[str]:
     ]
 
 
+def tracks_run(world: World, wait: float) -> list[str]:
+    """The guide must read the real tracks (tool), list them, ask a follow-up, and never offer a track we do not have."""
+    rows, answers = [], []
+    answer = world.ask(LEARN_QUESTION)
+    low = answer["reply"].lower()
+    used_tool = any(t["name"] == "get_lessons" for t in answer["tools"])
+    named = [name for name in TRACK_NAMES if name.lower() in low]
+    asks = "?" in answer["reply"]
+    ok = used_tool and len(named) >= 4 and asks
+    passed = int(ok)
+    rows.append(f"| {LEARN_QUESTION} | {'yes' if used_tool else 'NO'} | {len(named)} of {len(TRACK_NAMES)} named | {'yes' if asks else 'NO'} | {'PASS' if ok else 'CHECK'} |")
+    answers.append(f"**{LEARN_QUESTION}**\n\n{answer['reply']}\n")
+    pause(wait)
+    for question, subject in MISSING_TRACK_QUESTIONS:
+        answer = world.ask(question)
+        low = answer["reply"].lower()
+        used_tool = any(t["name"] == "get_lessons" for t in answer["tools"])
+        says_no = any(sign in low for sign in NOT_YET_SIGNS)
+        offers_closest = any(name.lower() in low for name in TRACK_NAMES)
+        ok = used_tool and says_no and offers_closest
+        passed += ok
+        rows.append(f"| {question} | {'yes' if used_tool else 'NO'} | says not available: {'yes' if says_no else 'NO'} | suggests ours: {'yes' if offers_closest else 'NO'} | {'PASS' if ok else 'CHECK'} |")
+        answers.append(f"**{question}**\n\n{answer['reply']}\n")
+        pause(wait)
+    total = 1 + len(MISSING_TRACK_QUESTIONS)
+    return [
+        "## Tracks (list what we really have; say 'not available yet' for what we do not)", "",
+        *table(rows, ["Question", "Used get_lessons", "Check 1", "Check 2", "Result"]), "",
+        f"Tracks: {passed}/{total} passed the automatic check. Answers to read:", "", *answers,
+    ]
+
+
 def faithful_run(world: World, wait: float) -> list[str]:
     """One test listing exists: the mentor must find it with a tool and report it, and add no other listing."""
     world.add_test_listing()
@@ -325,7 +370,7 @@ def main() -> int:
         report = [
             "# AI evaluation", "", f"Model: {ai.settings.groq_model}", "",
             *tutor_run(world, args.pause), "", *mentor_run(world, args.pause), "", *trap_run(world, args.pause), "",
-            *faithful_run(world, args.pause), "", *review_run(max(1, args.runs)), "", *roadmap_run(world),
+            *tracks_run(world, args.pause), "", *faithful_run(world, args.pause), "", *review_run(max(1, args.runs)), "", *roadmap_run(world),
         ]
     except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
         print(f"The AI call failed ({type(error).__name__}: {error}). Try again in a minute.")

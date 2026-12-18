@@ -123,7 +123,7 @@ Young people in Kwara State (roughly 18–35): recent graduates, OND/HND holders
 **The parts:**
 1. **Kwara Opportunities Hub:** grants, government funding and programmes, fellowships, free training, internships. Every listing is verified by Faridat, links to the official source and shows a "last checked" date.
 2. **WhatsApp opportunity alerts:** matched, verified opportunities sent to opted-in users.
-3. **Learning platform:** three tracks to start (AI Engineering, Machine Learning Engineering, Data Analysis). Lessons combine embedded videos, short notes, quizzes and practical tasks.
+3. **Learning platform:** five tracks, listed from beginner to advanced (Digital Marketing with AI, Data Analysis, AI Automation & Agents, AI Engineering, Machine Learning Engineering). The two added in Phase 11 (Digital Marketing with AI, AI Automation & Agents) are outlines plus a finished Module 1. Lessons combine embedded videos, short notes, quizzes and practical tasks.
 4. **AI Career Guide:** one AI mentor for tech and careers. It answers any tech, learning or career question in simple English, and looks up Àǹfààní's own verified opportunities, events and lessons with tools (never from memory). It also builds a personal **roadmap** the learner can tick off.
 5. **Human mentor (Faridat):** when the AI answer is not enough, the learner taps "Talk to a mentor" and chats with Faridat directly on WhatsApp. The AI writes a short summary of the conversation and pre-fills it in the WhatsApp message, so the mentor does not start from scratch. The mentor's number is shown only to logged-in learners (see 7.3). More mentors can be added later.
 6. **AI project guide and reviewer:** at the end of each course the learner builds a project. The AI suggests project ideas, explains how to structure and build them, then reviews the submission against a rubric and gives specific feedback.
@@ -142,7 +142,7 @@ Young people in Kwara State (roughly 18–35): recent graduates, OND/HND holders
 | 2 | Onboarding assessment | Short form + free text ("what do you already know?"). AI turns it into a structured profile. |
 | 3 | AI Career Guide chat (+ roadmap) | General tech/career mentor; uses tools for verified opportunities, events and our lessons; builds a tick-off roadmap. See Section 12. |
 | 4 | Mentor handover | "Talk to a mentor" button → AI summary → opens WhatsApp chat with Faridat, summary pre-filled. Request logged for stats. |
-| 5 | Learning: **AI Engineering track fully built**; ML Engineering and Data Analysis with module outlines and at least the first module each | Lesson page = embedded video + notes + quiz + "Ask the AI tutor" box. Progress saved. |
+| 5 | Learning: **AI Engineering track fully built**; the other four tracks (Digital Marketing with AI, Data Analysis, AI Automation & Agents, Machine Learning Engineering) with module outlines and at least the first module each | Lesson page = embedded video + notes + quiz + "Ask the AI tutor" box. Progress saved. |
 | 6 | Capstone project submission + AI review | Rubric-based score and feedback. Pass → skills become "verified". |
 | 7 | Public portfolio page | `/p/:username`, built automatically from passed projects. |
 | 8 | Opportunities hub (including **tech events**) | List + detail pages, filters, "Verified ✓" badge, source link, last-checked date. Events tab with dates, venue, free/paid, "Add to calendar". |
@@ -187,10 +187,12 @@ Each feature lists what it does, where AI is used, and acceptance criteria (how 
 - Short form: current skills (checkboxes + level), goals (job / freelance / remote / business), time per week, device (phone only / laptop sometimes / laptop daily), and a free-text box.
 - **AI step 1 (profile extraction):** LLM converts the free text into JSON: `skills[{name, level, source:"self_reported"}]`, `goals[]`, `interests[]`. Validate with Pydantic; if invalid, retry once, then fall back to the form answers.
 - **AI step 2 (recommendation):** rule-based scoring first (transparent), then the LLM writes the explanation. Rules (initial, explainable):
-  - Data Analysis: +2 if goal includes job/remote and no coding experience; +2 if spreadsheet skills; +1 if phone-only.
-  - AI Engineering: +3 if some Python; +2 if interest in AI apps/chatbots; −2 if phone-only (needs laptop for coding).
-  - ML Engineering: +3 if Python + some maths/statistics; +2 if interest in prediction/models; −2 if phone-only.
-  - Highest score wins; ties → ask the user. Show the score breakdown to the user ("Why this track?").
+  - Digital Marketing with AI (Beginner): +3 if interest in marketing/selling online; +2 if social media skill; +2 if goal includes business/freelance; +1 if phone-only (everything works on a phone).
+  - Data Analysis (Beginner): +2 if goal includes job/remote and no coding experience; +2 if spreadsheet skills; +1 if phone-only.
+  - AI Automation & Agents (Intermediate): +3 if interest in automation; +1 if interest in AI apps; +1 if some Python; −1 if phone-only (a laptop is best).
+  - AI Engineering (Intermediate): +3 if some Python; +2 if interest in AI apps/chatbots; −2 if phone-only (needs laptop for coding).
+  - ML Engineering (Advanced): +3 if Python + some maths/statistics; +2 if interest in prediction/models; −2 if phone-only.
+  - Highest score wins; ties → ask the user. Show the score breakdown to the user ("Why this track?"). Tracks are always listed and tied in beginner → advanced order (`Track.position` in `tracks.json`).
 - **Chat:** answers any tech, learning or career question from general knowledge; steers back politely if the question is unrelated. For opportunities, events and our lessons it calls tools (Section 12.3) and shows what it is doing ("Searching verified opportunities…"). It must never invent a listing, deadline, eligibility rule, salary or link; if a tool finds nothing it says so and offers a WhatsApp alert.
 - **Roadmap:** from a goal, skills, hours per week and device the AI writes a structured roadmap (Section 12.6) saved to the dashboard, with tick-off steps and "ask the AI to adjust it".
 - **Acceptance:** for 5 fixed test profiles (Section 15), the recommended track matches the expected track; explanations mention the user's actual inputs.
@@ -202,7 +204,7 @@ Each feature lists what it does, where AI is used, and acceptance criteria (how 
   |---|---|
   | Name | Faridat Akindele |
   | Title | AI Engineer |
-  | Areas | AI Engineering, Machine Learning Engineering, Data Analysis |
+  | Areas | Digital Marketing with AI, Data Analysis, AI Automation & Agents, AI Engineering, Machine Learning Engineering |
   | WhatsApp number | `+2349022406285` (local format 09022406285) |
   | Available hours | FARIDAT TO DECIDE (e.g., "Mon–Fri, 6–9pm") |
   | Active | yes |
@@ -544,12 +546,14 @@ Groq's OpenAI-style tool calling. `ai_tools.py` holds the tools; `ai.py` runs th
 |---|---|---|
 | `search_opportunities` | `type`, `topic`, `location` | Up to 6 **verified, not closed** listings (title, organiser, deadline, who can apply, benefits, where, official link, our page). Events excluded. |
 | `search_events` | `topic`, `when` (week/month/later/any) | Up to 6 **verified, not finished** events (date, venue, format, cost, register link, our page). |
-| `get_lessons` | none | Our tracks, modules and lessons with ids. |
+| `get_lessons` | none | **Every track currently in the database**, beginner → advanced, each with level, device needed (phone or laptop), who it is for, its page, and its modules and lessons with ids (outlined modules say "lessons coming soon"). |
 
 Both search tools reuse the public page's own filters (`visible()`, `select_events()`), so an unverified or closed row cannot reach the AI. Missing details are returned as "not stated", never filled in. An empty result carries an instruction: be honest, name nothing else, offer WhatsApp alerts.
 
+**"What can I learn?" behaviour:** when someone asks what they can learn or where to start, the first AI step is forced to call `get_lessons` by name (`required_tool()` in `ai_tools.py`). The guide then lists the tracks briefly (name, level, phone or laptop), and either asks which one interests them or asks one or two short questions (device; goal: job, freelance or business) before recommending. It recommends **only tracks `get_lessons` returned**. For a subject we do not teach (for example cybersecurity) it says "not available yet" and suggests the closest track we do have. `python -m app.ai_eval` checks this with the real model.
+
 **Code guards (a prompt is a request; code is a rule):**
-1. *Forced lookup:* if the question contains words like internship, grant, scholarship, fellowship, opportunity, hackathon, meetup, event, deadline, the first AI step uses `tool_choice = "required"`.
+1. *Forced lookup:* if the question contains words like internship, grant, scholarship, fellowship, opportunity, hackathon, meetup, event, deadline, the first AI step uses `tool_choice = "required"`. A "what can I learn / where do I start" question forces `get_lessons` specifically.
 2. *Link guard:* every web address in the reply is removed unless it came from a tool result in this turn, is on the verified resources list, or is one of our own pages that exists (a real lesson, a verified opportunity, a track...).
 3. *Broken tool call:* if Groq cannot parse a tool call, the answer is retried without tools and with a note that listing lookups are unavailable.
 
@@ -619,7 +623,7 @@ If an opportunity lists no required skills, use `0.70*semantic + 0.30*goal_match
   1. "OND Business Admin, Excel beginner, wants remote job, phone only" → Data Analysis
   2. "CS student, knows Python basics, wants to build chatbots" → AI Engineering
   3. "Statistics graduate, Python intermediate, likes prediction" → ML Engineering
-  4. "No tech skills, wants freelance work, phone only" → Data Analysis
+  4. "No tech skills, wants freelance work, phone only" → Digital Marketing with AI (**changed in Phase 11**: it was Data Analysis before the marketing track existed; now freelance +2 and phone +1 give marketing 3 vs Data Analysis 1)
   5. "Software developer, wants to add AI to apps" → AI Engineering
 - `test_ai_schemas.py`: AI JSON outputs parse; invalid JSON triggers retry then fallback (mock the LLM).
 - `test_mentor.py`: tools return only verified, open/upcoming items; a question about internships/events forces a tool call; an empty result tells the AI to be honest and offer a WhatsApp alert; links the AI was not given are removed; broken tool calls fall back safely; streaming events.
@@ -855,6 +859,24 @@ Skills verified on pass: `pandas`, `data cleaning`, `supervised learning`, `mode
 Clean and analyse a real dataset (a small business's sales records with permission, or a public Nigerian dataset such as NBS data), build a dashboard (Google Sheets / Looker Studio / Power BI), and write a one-page report with 3 insights and 2 recommendations.
 Rubric (100): question & context 15 · data cleaning 20 · analysis correctness 20 · visualisation quality 20 · insights & recommendations 15 · presentation/README 10.
 Skills verified on pass: `spreadsheets`, `data cleaning`, `pivot tables`, `charts`, `data storytelling`.
+
+### Track 4: Digital Marketing with AI (Beginner; outline + Module 1 built; added in Phase 11)
+**Who it is for:** beginners, including phone-only learners; small-business owners, freelance social-media workers, future marketing staff. No coding or maths. **Device:** a phone is enough. **Level / order:** Beginner, position 1.
+**Skills:** marketing basics, audience research, AI for marketing, content writing, social media, WhatsApp Business, Canva design, SEO basics, email marketing, analytics, honest advertising.
+**Tools:** WhatsApp Business app; Facebook, Instagram, TikTok; Canva; Google Business Profile; Google Sheets; a free AI chat assistant.
+**Modules:** 1 Marketing basics with an AI assistant (BUILT: What digital marketing is · Know your customer and your offer · Using an AI assistant for marketing) · 2 Content and social media · 3 WhatsApp Business and online selling · 4 Design and video with free tools · 5 Search, email and Google Business Profile · 6 Measuring results and staying honest.
+**Capstone: "Marketing plan and two weeks of content for a real small business"** (with the owner's permission). Rubric (100): customer and offer 20 · content plan 20 · quality and honesty of the content 20 · use of AI 15 · measuring results 15 · presentation 10.
+Skills verified on pass: `marketing basics`, `audience research`, `content writing`, `social media`, `ai for marketing`.
+**Content status:** drafted by the agent from general knowledge; **no videos or outside links** (none were verified). Faridat reviews the notes and quizzes before launch.
+
+### Track 5: AI Automation & Agents (Intermediate; outline + Module 1 built; added in Phase 11)
+**Who it is for:** learners comfortable with the internet and spreadsheets who want to automate work for businesses, freelance clients or themselves. No coding to start; basic Python helps later. **Device:** a laptop is best; a phone is fine for reading. **Level / order:** Intermediate, position 3 (before AI Engineering).
+**Skills:** workflow thinking, no-code automation, APIs and webhooks, AI in workflows, AI agents, automation testing, data privacy.
+**Tools:** a no-code automation platform (such as Zapier, Make or n8n), Google Sheets and Forms, an AI assistant or LLM API, webhooks, optional Python.
+**Modules:** 1 Thinking in workflows (BUILT: What automation is, and when not to automate · Triggers, actions and data · Map a workflow before you build it) · 2 No-code automation tools · 3 Adding AI to a workflow · 4 APIs and webhooks · 5 AI agents and tools · 6 Testing, safety and client handover.
+**Capstone: "Automate one real task for a small business"**. Rubric (100): problem and workflow map 20 · working automation 25 · use of AI 15 · testing and error handling 20 · privacy and human checks 10 · handover 10.
+Skills verified on pass: `workflow thinking`, `no-code automation`, `ai in workflows`, `automation testing`, `data privacy`.
+**Content status:** same as Track 4 (no videos or outside links; Faridat reviews before launch).
 
 ### Quiz writing rules (agent)
 - 3–5 multiple-choice questions per lesson, 3–4 options each, one correct answer, one-sentence explanation.

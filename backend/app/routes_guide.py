@@ -26,9 +26,9 @@ router = APIRouter(prefix="/api")
 
 Level = Literal["beginner", "intermediate", "advanced"]
 Goal = Literal["job", "freelance", "remote", "business"]
-Interest = Literal["data", "ai apps", "prediction"]
+Interest = Literal["data", "ai apps", "prediction", "marketing", "automation"]
 Device = Literal["phone_only", "laptop_sometimes", "laptop_daily"]
-TrackSlug = Literal["data-analysis", "ai-engineering", "ml-engineering"]
+TrackSlug = Literal["digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
 
 
 # ---------------------------------------------------------------- onboarding

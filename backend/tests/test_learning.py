@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from sqlalchemy import func, select
 
 from app.models import Lesson, Progress, QuizQuestion, Track
@@ -18,7 +20,11 @@ def seeded(db):
 
 
 def first_lesson(db) -> Lesson:
-    return db.scalars(select(Lesson).order_by(Lesson.created_at)).first()
+    """The first lesson of AI Engineering (the track most tests use), whatever order tracks are seeded in."""
+    from app.routes_learning import ordered_lessons
+
+    track = db.scalars(select(Track).where(Track.slug == "ai-engineering")).one()
+    return ordered_lessons(db, track.id)[0][1]
 
 
 # ------------------------------------------------------------------ the seed file
@@ -49,8 +55,8 @@ def test_seed_is_safe_to_run_twice(db):
     first = seed_content(db)
     second = seed_content(db)
     assert first == second
-    assert db.scalar(select(func.count()).select_from(Track)) == 3
-    assert db.scalar(select(func.count()).select_from(Lesson)) == first["lessons"] == 27
+    assert db.scalar(select(func.count()).select_from(Track)) == 5
+    assert db.scalar(select(func.count()).select_from(Lesson)) == first["lessons"] == 33
 
 
 def test_ai_engineering_is_fully_built_and_others_have_module_one(db):
@@ -60,7 +66,7 @@ def test_ai_engineering_is_fully_built_and_others_have_module_one(db):
         from app.routes_learning import ordered_lessons
 
         counts[track.slug] = len(ordered_lessons(db, track.id))
-    assert counts == {"ai-engineering": 21, "ml-engineering": 3, "data-analysis": 3}
+    assert counts == {"ai-engineering": 21, "ml-engineering": 3, "data-analysis": 3, "digital-marketing-ai": 3, "ai-automation-agents": 3}
 
 
 # ------------------------------------------------------------------ tracks (public)
@@ -70,7 +76,10 @@ def test_tracks_are_public(api, db):
     seeded(db)
     response = api.get("/api/tracks")
     assert response.status_code == 200
-    assert {t["slug"] for t in response.json()} == {"ai-engineering", "ml-engineering", "data-analysis"}
+    # listed from beginner to advanced
+    assert [t["slug"] for t in response.json()] == [
+        "digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
+    assert [t["level"] for t in response.json()] == ["Beginner", "Beginner", "Intermediate", "Intermediate", "Advanced"]
 
 
 def test_track_detail_lists_modules_and_lessons(api, db):
@@ -212,3 +221,90 @@ def test_progress_shows_on_the_track_and_dashboard(api, db):
 def test_dashboard_needs_a_profile(api, db):
     seeded(db)
     assert api.get("/api/dashboard", headers=login()).status_code == 404
+
+
+# ------------------------------------------------------------------ the two newer tracks (Phase 11)
+
+NEW_TRACKS = {
+    "digital-marketing-ai": ("Digital Marketing with AI", "Beginner", 1, "Marketing basics with an AI assistant"),
+    "ai-automation-agents": ("AI Automation & Agents", "Intermediate", 3, "Thinking in workflows"),
+}
+
+
+@pytest.mark.parametrize("slug", NEW_TRACKS)
+def test_each_new_track_has_an_overview_six_modules_and_a_finished_first_module(api, db, slug):
+    seeded(db)
+    title, level, position, module_one = NEW_TRACKS[slug]
+    body = api.get(f"/api/tracks/{slug}").json()
+    assert (body["title"], body["level"]) == (title, level)
+    for field in ("summary", "who_its_for", "device_needed"):
+        assert body[field], field
+    assert body["skills_taught"] and body["tools"]
+    assert len(body["modules"]) == 6
+    assert body["modules"][0]["title"] == module_one
+    assert [len(m["lessons"]) for m in body["modules"]] == [3, 0, 0, 0, 0, 0]  # modules 2 to 6 are outlines for now
+    assert body["lesson_count"] == 3
+    assert db.scalars(select(Track).where(Track.slug == slug)).one().position == position
+
+
+@pytest.mark.parametrize("slug", NEW_TRACKS)
+def test_new_track_lessons_have_notes_a_practice_task_and_a_three_question_quiz_with_reasons(db, slug):
+    from app.routes_learning import ordered_lessons
+
+    seeded(db)
+    track = db.scalars(select(Track).where(Track.slug == slug)).one()
+    for _module, lesson in ordered_lessons(db, track.id):
+        assert len(lesson.notes_md) > 400 and lesson.practice_task_md, lesson.title
+        # data honesty: we never invent video links or outside resources
+        assert lesson.video_url is None and lesson.video_youtube_id is None, lesson.title
+        questions = list(db.scalars(select(QuizQuestion).where(QuizQuestion.lesson_id == lesson.id)))
+        assert len(questions) == 3, lesson.title
+        for q in questions:
+            assert len(q.options) >= 3 and 0 <= q.correct_index < len(q.options) and q.explanation, lesson.title
+
+
+def test_correct_answers_are_not_always_the_same_position(db):
+    from app.routes_learning import ordered_lessons
+
+    seeded(db)
+    for slug in NEW_TRACKS:
+        track = db.scalars(select(Track).where(Track.slug == slug)).one()
+        positions = {
+            q.correct_index
+            for _m, lesson in ordered_lessons(db, track.id)
+            for q in db.scalars(select(QuizQuestion).where(QuizQuestion.lesson_id == lesson.id))
+        }
+        assert len(positions) >= 2, slug
+
+
+def test_every_track_has_a_capstone_project_whose_rubric_adds_up_to_100(db):
+    seeded(db)
+    from app.models import Project
+
+    for slug in NEW_TRACKS:
+        track = db.scalars(select(Track).where(Track.slug == slug)).one()
+        projects = list(db.scalars(select(Project).where(Project.track_id == track.id)))
+        assert len(projects) == 1, slug
+        assert sum(item["max_points"] for item in projects[0].rubric) == 100, slug
+        assert projects[0].skills_verified, slug
+
+
+def test_the_dashboard_lists_tracks_from_beginner_to_advanced(api, db):
+    seeded(db)
+    make_profile(db)
+    board = api.get("/api/dashboard", headers=login()).json()
+    assert [t["slug"] for t in board["tracks"]] == [
+        "digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
+
+
+def test_a_new_learner_can_complete_a_lesson_in_a_new_track(api, db):
+    from app.routes_learning import ordered_lessons
+
+    seeded(db)
+    make_profile(db)
+    track = db.scalars(select(Track).where(Track.slug == "digital-marketing-ai")).one()
+    lesson = ordered_lessons(db, track.id)[0][1]
+    answers = correct_answers(db, lesson)
+    body = api.post(f"/api/lessons/{lesson.id}/quiz", json={"answers": answers}, headers=login()).json()
+    assert body["passed"]
+    assert api.get("/api/tracks/digital-marketing-ai", headers=login()).json()["completed_count"] == 1

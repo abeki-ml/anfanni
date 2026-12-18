@@ -50,6 +50,8 @@ def seed_content(db: Session, data: dict | None = None) -> dict[str, int]:
     for track_data in data["tracks"]:
         track = db.scalar(select(Track).where(Track.slug == track_data["slug"])) or Track(slug=track_data["slug"])
         track.title = track_data["title"]
+        track.level = track_data.get("level")
+        track.position = track_data.get("position")
         track.summary = track_data["summary"]
         track.who_its_for = track_data["who_its_for"]
         track.device_needed = track_data["device_needed"]

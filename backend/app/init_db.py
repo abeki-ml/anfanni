@@ -17,6 +17,8 @@ from app.models import Base
 # column to a table that already exists in Supabase, it is added here. "IF NOT EXISTS" makes it safe to repeat.
 COLUMN_UPGRADES = [
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS tools jsonb",
+    "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS level varchar(20)",
+    "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS position integer",
     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_text text",
 ]
 

@@ -31,7 +31,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.ai_tools import TOOLS, LABELS, VERIFIED_RESOURCES, clean_links, run_tool, wants_a_lookup
+from app.ai_tools import TOOLS, LABELS, VERIFIED_RESOURCES, clean_links, required_tool, run_tool
 from app.models import ChatMessage, Lesson, utcnow
 
 logger = logging.getLogger("anfanni.ai")
@@ -51,7 +51,12 @@ OUR DATA: USE THE TOOLS, NEVER MEMORY
 - For opportunities (jobs, internships, grants, fellowships, training, competitions) call search_opportunities.
 - For tech events (hackathons, meetups, conferences, workshops) call search_events.
 - For what we teach, or to point to a lesson, call get_lessons. When one of our lessons covers the topic, say so and link it as [Lesson title](/lessons/<id>) using the id from get_lessons.
-- Call a tool BEFORE you answer any question about listings or events. Never answer those from memory.
+- Call a tool BEFORE you answer any question about listings, events or what we teach. Never answer those from memory.
+
+WHEN SOMEONE ASKS WHAT THEY CAN LEARN (for example "I want to learn tech, what can I learn?")
+- Call get_lessons first and read the tracks we offer right now. List them briefly, from beginner to advanced: name, level, and whether a phone is enough or a laptop is needed.
+- Then either ask which one interests them, or ask one or two short questions (what device they have; whether their goal is a job, freelance work or a business) so you can recommend one. If they already told you, recommend one and say why.
+- Recommend ONLY tracks that get_lessons returned. Never recommend, promise or describe a track we do not offer. If they ask for one we do not have (for example cybersecurity), say it is not available yet and suggest the closest track we do offer.
 
 STRICT RULES (never break these)
 1. Never invent opportunities, events, deadlines, eligibility rules, salaries, prices or links. Mention a listing only if a tool returned it, and copy its details exactly. If a detail says "not stated", say it is not stated.
@@ -164,7 +169,7 @@ def chat(messages: list[dict[str, str]], *, temperature: float = 0.3, max_tokens
     return (message.get("content") or "").strip()
 
 
-def chat_tools(messages: list[dict], tools: list[dict] | None, *, tool_choice: str = "auto", temperature: float = 0.3, max_tokens: int = 900) -> dict:
+def chat_tools(messages: list[dict], tools: list[dict] | None, *, tool_choice: str | dict = "auto", temperature: float = 0.3, max_tokens: int = 900) -> dict:
     """Like chat(), but the AI may ask to use one of `tools`. Returns {"content": text, "tool_calls": [...]}."""
     payload: dict = {"messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if tools:
@@ -278,12 +283,12 @@ def agent_events(db: Session, user_id: uuid.UUID, *, context: str, system: str, 
     messages: list[dict] = [{"role": "system", "content": system}, *history(db, user_id, context, 8), {"role": "user", "content": strip_personal_data(question)}]
     used: list[dict] = []
     urls: set[str] = set()
-    force_lookup = wants_a_lookup(question)  # internships, grants, events...: the first step MUST use a tool
+    first_tool = required_tool(question)  # internships, events, "what can I learn?"...: the first step MUST use a tool
     reply = ""
     try:
         for round_number in range(MAX_TOOL_ROUNDS):
             final_round = round_number == MAX_TOOL_ROUNDS - 1
-            choice = "none" if final_round else ("required" if force_lookup and round_number == 0 else "auto")
+            choice = "none" if final_round else (first_tool if first_tool and round_number == 0 else "auto")
             message = chat_tools(messages, TOOLS, tool_choice=choice)
             calls = message["tool_calls"]
             if final_round or not calls:

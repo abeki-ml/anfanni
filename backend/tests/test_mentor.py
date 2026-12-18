@@ -384,3 +384,75 @@ def test_streaming_and_chat_need_login_and_share_the_hourly_limit(api, world, mo
     assert ask(api, "second question", "/api/guide/chat/stream").status_code == 200
     assert ask(api, "third question", "/api/guide/chat/stream").status_code == 429
     assert AISHA
+
+
+# ------------------------------------------------------------------ "what can I learn?" lists the tracks we really have
+
+
+TRACKS_IN_ORDER = ["Digital Marketing with AI", "Data Analysis", "AI Automation & Agents", "AI Engineering", "Machine Learning Engineering"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "I want to learn tech, what can I learn?", "What can I learn here?", "Which tracks do you have?", "Where should I start?",
+        "How do I start learning tech?", "What courses do you offer?",
+    ],
+)
+def test_what_can_i_learn_forces_the_lessons_tool_by_name(question):
+    assert ai_tools.required_tool(question) == {"type": "function", "function": {"name": "get_lessons"}}
+
+
+@pytest.mark.parametrize("question", ["What is Python?", "Explain what a loop is", "How do I write a CV?"])
+def test_ordinary_questions_do_not_force_any_tool(question):
+    assert ai_tools.required_tool(question) is None
+
+
+def test_listing_words_still_win_over_learning_words():
+    assert ai_tools.required_tool("Any internships so I can learn tech?") == "required"
+
+
+def test_what_can_i_learn_reads_the_tracks_in_the_database_beginner_to_advanced(api, world, model):
+    model.script = [call_tool("get_lessons"), say("We have five tracks. Which interests you?")]
+    ask(api, "I want to learn tech, what can I learn?")
+
+    assert model.calls[0]["tool_choice"] == {"type": "function", "function": {"name": "get_lessons"}}
+    assert model.calls[1]["tool_choice"] == "auto"
+    result = tool_messages(model)[0]
+    assert [t["track"] for t in result["tracks"]] == TRACKS_IN_ORDER
+    assert [t["level"] for t in result["tracks"]] == ["Beginner", "Beginner", "Intermediate", "Intermediate", "Advanced"]
+    for track in result["tracks"]:
+        assert track["device_needed"], track["track"]  # the guide can say "phone" or "laptop" for each one
+        assert track["page_on_our_site"].startswith("/tracks/")
+    assert result["tracks"][0]["device_needed"] == "A phone is enough"
+    # tracks with only an outline say so, so the guide never promises lessons that are not there yet
+    assert result["tracks"][0]["lessons_ready"] == 3
+
+
+def test_the_guide_is_told_to_list_ask_then_recommend_only_what_exists(api, world, model):
+    model.script = [say("Hi")]
+    ask(api, "hello")
+    system = model.calls[0]["messages"][0]["content"]
+    assert "WHEN SOMEONE ASKS WHAT THEY CAN LEARN" in system
+    assert "call get_lessons" in system and "beginner" in system.lower()
+    assert "phone" in system and "laptop" in system
+    assert "job, freelance" in system  # the one or two questions: device and goal
+    assert "not available yet" in system  # a track we do not offer is said plainly, with the closest one suggested
+
+
+def test_a_track_that_is_not_in_the_database_is_never_listed(api, world, model, db):
+    from app.models import Track
+
+    db.delete(db.scalars(select(Track).where(Track.slug == "ml-engineering")).one())
+    db.commit()
+    model.script = [call_tool("get_lessons"), say("ok")]
+    ask(api, "What can I learn?")
+    names = [t["track"] for t in tool_messages(model)[0]["tracks"]]
+    assert "Machine Learning Engineering" not in names and len(names) == 4
+
+
+def test_the_lessons_tool_tells_the_model_to_recommend_only_listed_tracks(api, world, model):
+    model.script = [call_tool("get_lessons"), say("ok")]
+    ask(api, "What tracks do you have?")
+    note = tool_messages(model)[0]["note"]
+    assert "not available yet" in note and "ONLY" in note.upper()

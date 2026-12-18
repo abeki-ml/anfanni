@@ -168,7 +168,7 @@ def lesson_catalogue(db: Session) -> dict[uuid.UUID, dict]:
         select(Track, Module, Lesson)
         .join(Module, Module.track_id == Track.id)
         .join(Lesson, Lesson.module_id == Module.id)
-        .order_by(Track.created_at, Track.title, Module.order, Lesson.order)
+        .order_by(Track.position, Track.title, Module.order, Lesson.order)
     ).all()
     return {lesson.id: {"title": lesson.title, "track": track.title, "minutes": lesson.est_minutes} for track, _, lesson in rows}
 

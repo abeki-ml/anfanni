@@ -20,7 +20,7 @@ const problems = [
 ]
 
 const features = [
-  ['Three learning tracks', 'AI Engineering, Machine Learning Engineering and Data Analysis. Short notes, a quiz and a practice task in every lesson.'],
+  ['Five learning tracks', 'From beginner to advanced: Digital Marketing with AI, Data Analysis, AI Automation & Agents, AI Engineering and Machine Learning Engineering. Short notes, a quiz and a practice task in every lesson.'],
   ['An AI mentor and a roadmap', 'Ask any tech or career question. For opportunities and events it checks only listings a person has verified, and says so when there are none. It can also plan your weeks.'],
   ['A real mentor', 'Tap “Talk to a mentor” and WhatsApp opens with a short summary of your question already typed in.'],
   ['Opportunities and tech events', 'Grants, programmes, internships and events in Kwara, with a match score and what to learn to qualify.'],

@@ -90,3 +90,35 @@ describe('video and text-only mode', () => {
     expect(localStorage.getItem('anfanni-text-only')).toBe('1')
   })
 })
+
+describe('the tracks list', () => {
+  it('shows every track in the order the server sends, with its level', async () => {
+    const track = (slug: string, title: string, level: string) => ({
+      slug, title, level, summary: `${title} summary`, who_its_for: 'x', device_needed: 'A phone is enough',
+      module_count: 6, lesson_count: 3, estimated_hours: 3,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify([
+            track('digital-marketing-ai', 'Digital Marketing with AI', 'Beginner'),
+            track('data-analysis', 'Data Analysis', 'Beginner'),
+            track('ai-automation-agents', 'AI Automation & Agents', 'Intermediate'),
+            track('ai-engineering', 'AI Engineering', 'Intermediate'),
+            track('ml-engineering', 'Machine Learning Engineering', 'Advanced'),
+          ]),
+          { status: 200 },
+        ),
+      ),
+    )
+    renderApp('/tracks')
+    expect(await screen.findByText('Digital Marketing with AI')).toBeTruthy()
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles.slice(0, 5)).toEqual([
+      'Digital Marketing with AI', 'Data Analysis', 'AI Automation & Agents', 'AI Engineering', 'Machine Learning Engineering',
+    ])
+    expect(screen.getAllByText('Beginner').length).toBe(2)
+    expect(screen.getByText('Advanced')).toBeTruthy()
+  })
+})
