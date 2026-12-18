@@ -166,6 +166,84 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 1: Design system and layout (Checkpoint A, part 1)
+
+### Step 1.1 — 2026-12-18 13:56
+**Faridat asked:** "New working plan: build in checkpoints (A: Phase 1+2, B: 3+4, C: 5+6, D: 7+8, E: 9). Within a checkpoint don't stop between phases, but at the end of each phase run the tests yourself and show me the results, make a local git commit named 'Phase X: <short summary>' (never push), and log every step. If you need something only I can do, STOP immediately and tell me exactly what to do. If plain `pytest` still fails in backend/, fix that first. Start Checkpoint A now."
+**What I did:**
+- Checked plain `pytest` in `backend/` first: it runs (4 tests) because `backend/pytest.ini` from Step 0.8 is in place. No change needed.
+- Files changed: `frontend/package.json`, `frontend/package-lock.json` — added `react-router` and `lucide-react` (routing and icons, both in the AGENTS.md stack and needed now), and dev-only `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/dom` (to test that every page loads). Added the script `"test": "vitest run"`.
+**Commands Faridat needs to run:** `npm install` (in folder: `frontend/`) if she pulls this onto another copy; it installs the new packages.
+**Decisions:**
+- Added Vitest + Testing Library — alternative: no frontend tests, or a heavier browser-test tool (Playwright) — the brief marks Vitest as optional but Phase 1's "done when" is "all routes load", and a test is the repeatable proof; Vitest runs fast and shares Vite's settings.
+- Did NOT add React Markdown yet — nothing renders Markdown until lessons (Phase 3) and AI replies (Phase 4).
+- Read the new plan as: Phase 2 needs a Supabase project that only Faridat can create, so I will stop there and give step-by-step instructions.
+**Errors and fixes:** none
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 1.2 — 2026-12-18 13:56
+**Faridat asked:** "Phase 1: design system + layout: cards, buttons, dark mode, empty/loading/error components" (Section 16).
+**What I did:**
+- Files changed: `frontend/src/index.css` — three groups of colours: (1) fixed brand colours `primary`, `navy`, `gold`; (2) "semantic" colours (`background`, `surface`, `ink`, `muted`, `line`, `brand`) that hold different values in light and dark mode, so components need no `dark:` variants; (3) dark-mode values (background `#0B1B2B`, cards `#102A43`, text `#F8FAFC` from Section 19). Also a `prefers-reduced-motion` rule.
+- Files created: `frontend/src/lib/theme.ts` — `resolveTheme()` (saved choice first, then the device setting) and the `useTheme()` hook (flip the theme and remember it in `localStorage`).
+- Files changed: `frontend/index.html` — a tiny script that sets the dark class before the page paints (no white flash).
+- Files created: `frontend/src/lib/pageTitle.ts` — `usePageTitle()` sets the browser-tab title per page.
+- Files created: `frontend/src/components/ui.tsx` — `Button` (primary/secondary/ghost, small/normal, loading spinner), `ButtonLink`, `Card`, `Badge` (verified, closing soon, watch, phase, neutral), `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState` (with "Try again"), `PageHeader`.
+**Commands Faridat needs to run:** none for this step.
+**Decisions:**
+- Semantic colours with CSS variables — alternative: `dark:` classes on every element — fewer mistakes and less code; dark mode is one block of values.
+- Changed the brief's static `--color-background: #F8FAFC` into a theme-aware one (same light value) — needed so the background can turn `#0B1B2B` in dark mode.
+- Dark mode uses a lighter emerald (`#34D399`) for brand-coloured TEXT only; `#087F5B` stays for buttons and fills — the original emerald is too dark to read on navy.
+- Checked contrast by calculation (WCAG, AA = 4.5:1) for 20 colour pairs. All pass except one that I changed (see Errors).
+- Buttons are at least 44px tall — easy to tap on a phone.
+- Page-level colour toggle stored under the key `anfanni-theme`; the script in `index.html` repeats the 3-line rule from `resolveTheme()` because it must run before React loads.
+**Errors and fixes:**
+- Contrast check: emerald text on a light emerald tint (the first "Verified" badge) was 4.08:1, below AA's 4.5:1 → the tint made the text lighter than the text colour needs → changed the "Verified" badge to solid emerald with white text (5.0:1).
+- Lint warning `react(only-export-components)` → I had put the `usePageTitle` hook inside `ui.tsx`, which should hold only components → moved it to its own file `lib/pageTitle.ts`.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 1.3 — 2026-12-18 13:56
+**Faridat asked:** "Layout: sidebar, top bar; routing for all pages (placeholder content allowed only as clearly labelled 'coming in phase X' screens)" (Section 16).
+**What I did:**
+- Files created: `frontend/src/components/Layout.tsx` — `AppLayout` (sidebar on laptops ≥1024px, bottom navigation bar on phones, sticky top bar with a disabled "Search (coming soon)" box, theme toggle and profile link, "Skip to main content" link) and `PublicLayout` (simple header and footer).
+- Files created: `frontend/src/pages/Landing.tsx` — the real landing page: the three gaps and the product parts from the brief, with no statistics.
+- Files created: `frontend/src/pages/ComingSoonPages.tsx` — one labelled placeholder per route (Auth, Onboarding, Dashboard, Guide, Tracks, Lesson, Project, Portfolio, Opportunities, OpportunityDetail, Profile, Admin) saying which phase builds it, plus the 404 page.
+- Files created: `frontend/src/pages/DesignSystem.tsx` — route `/design`: every component in one place, and the Phase 0 backend "Connected" check, now built from the new components.
+- Files changed: `frontend/src/App.tsx` — REPLACED the Phase 0 test page with the route map (public frame / learner frame), and a scroll-to-top helper. Why: the Phase 0 page was explicitly temporary ("Phase 1 replaces this"). What moved: its backend-connection card now lives on `/design`; its colour swatches moved there too.
+- Files changed: `frontend/src/main.tsx` — wraps the app in `BrowserRouter` (needed for routing).
+**Commands Faridat needs to run:** `npm run dev` (in folder: `frontend/`), then open `/`, `/dashboard`, `/design` and others listed in the checkpoint checklist.
+**Decisions:**
+- All placeholders in ONE file — alternative: 12 tiny page files as in the Section 9 tree — AGENTS.md says keep the number of files small; each page gets its own file in the phase that builds it.
+- The Admin page is NOT in the navigation — it is reachable only by typing `/admin` for now; the role check and a menu link come in Phase 2/7 (never trust the menu, check on the server).
+- Phone navigation = a bottom bar with the same 5 items as the sidebar — alternative: a hamburger drawer — one tap away from every main page is better on a phone.
+- Public frame (no sidebar) for `/`, `/auth`, `/onboarding`, `/p/:username` and the 404 page — the landing page and public portfolios should not look like the logged-in app.
+- Search box is shown but disabled and labelled "coming soon" — the brief asks for search in the top bar, but nothing can be searched yet; it is not pretending to work.
+- Added the landing badge "Early preview: some pages are still being built" so visitors are not misled. Remove it in Phase 9.
+- `/design` stays in the app for now — useful for judges and testing; can be hidden in Phase 9.
+**Errors and fixes:** none
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 1.4 — 2026-12-18 13:56
+**Faridat asked:** "At the end of each phase: run the tests yourself and show me the results, make a local git commit, log every step."
+**What I did:**
+- Files created: `frontend/src/App.test.tsx` — 23 tests: all 15 routes load and show their main heading; unknown address shows the 404 page; unfinished pages show their "Coming in Phase N" label; the design page shows the backend result (with a pretend backend); the 5 main navigation links appear (sidebar + phone bar); the current page is marked; no admin link in the menu; theme rule; the dark-mode button switches the page and remembers the choice.
+- Files changed: `frontend/vite.config.ts` — uses `vitest/config` and adds a `test` section (jsdom = a pretend browser).
+- Files changed: `README.md`, `AGENTS.md` — status line, `/design` page, `npm test` command.
+- I ran headless Chrome against my own dev server (port 5190) and looked at screenshots at 375px (phone) and 1280px (laptop) in light mode, plus a dark-mode screenshot of `/design` at 375px. Then stopped my server by its process id. I did not touch the other project's server.
+**My own runs (agent's results, not Faridat's check):**
+- `npm test` (frontend/): 1 file, 23 tests passed.
+- `npm run build` (frontend/): built without errors. `npm run lint`: no warnings.
+- `pytest` (backend/): 4 passed.
+- Screenshots looked right at phone and laptop sizes; I did not test real phones, other browsers, or keyboard navigation by hand.
+**Commands Faridat needs to run:** `npm test` (in folder: `frontend/`); `pytest` (in folder: `backend/`, environment on).
+**Decisions:** tested dark mode in Chrome with the `--force-dark-mode` flag — the flag `--blink-settings=preferredColorScheme=1` did not change the page.
+**Errors and fixes:**
+- My first attempt to stop my dev server only killed the `npx` wrapper; Vite itself was still running → `npx` starts Vite as a separate process → I looked up the real process id, confirmed by its folder and command line that it was mine, and stopped it.
+- A first dark-mode screenshot attempt produced an identical image to light mode → that Chrome flag does not set the colour-scheme preference → used `--force-dark-mode`, whose picture clearly showed the dark theme.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

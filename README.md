@@ -9,7 +9,7 @@ portfolio, a verified Opportunities Hub (including tech events in Ilorin and Kwa
 alerts when a matching opportunity appears. Every listing is checked by a human before it is
 shown.
 
-> **Status: Phase 0 (project setup).** Only the project skeleton exists so far. The full plan is in
+> **Status: Phase 1 (design system and layout) done.** Every page loads; pages that are not built yet are clearly marked “Coming in Phase N”. The full plan is in
 > [AGENT_BRIEF.md](AGENT_BRIEF.md) and the step-by-step build record is in
 > [AGENT_LOG.md](AGENT_LOG.md).
 
@@ -49,8 +49,15 @@ npm install                            # first time only
 npm run dev
 ```
 
-Open <http://localhost:5173>. You should see the styled Àǹfààní test page with a green
-"Connected" message.
+Open <http://localhost:5173>. You should see the Àǹfààní landing page. Open
+<http://localhost:5173/design> to see every building block and a green "Connected" message
+when the backend is running.
+
+**Run the frontend tests** (from the `frontend/` folder)
+
+```bash
+npm test
+```
 
 **Run the backend tests** (from the `backend/` folder, environment switched on)
 

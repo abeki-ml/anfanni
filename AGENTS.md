@@ -59,7 +59,7 @@ If you can edit files, write the entries yourself. If you can't (chat only), out
 
 ## Commands
 Update this section as each phase adds them, so any agent or person can run the project.
-- Frontend (from `frontend/`): `npm install`, then `npm run dev` (opens on http://localhost:5173). Also `npm run build` (type-check + production build) and `npm run lint`.
+- Frontend (from `frontend/`): `npm install`, then `npm run dev` (opens on http://localhost:5173). Also `npm run build` (type-check + production build), `npm run lint` and `npm test` (Vitest; every route loads, theme logic).
 - Backend (from `backend/`):
   - first time: `python3 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`
   - every new terminal: `source .venv/bin/activate`

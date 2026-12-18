@@ -9,6 +9,15 @@
       content="Àǹfààní helps young people in Kwara State find verified opportunities and build digital careers."
     />
     <title>Àǹfààní</title>
+    <script>
+      // Runs before the page is drawn, so dark-mode users never see a white flash.
+      // Same rule as resolveTheme() in src/lib/theme.ts.
+      try {
+        var saved = localStorage.getItem('anfanni-theme')
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

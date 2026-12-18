@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config' // same as Vite's defineConfig, plus a `test` section
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -13,5 +13,9 @@ export default defineConfig({
     // (which the backend would then block).
     port: 5173,
     strictPort: true,
+  },
+  test: {
+    // jsdom = a pretend browser inside Node, so tests can "open" our pages.
+    environment: 'jsdom',
   },
 })
