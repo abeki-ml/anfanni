@@ -118,7 +118,7 @@ export default function DesignSystem() {
           <Badge variant="verified">Verified</Badge>
           <Badge variant="closing">Closing soon</Badge>
           <Badge variant="watch">Watch for next round</Badge>
-          <Badge variant="phase">Coming in Phase 3</Badge>
+          <Badge variant="phase">Weeks 1 to 3</Badge>
           <Badge>Neutral</Badge>
         </div>
       </Section>

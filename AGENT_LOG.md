@@ -651,6 +651,13 @@ This replaces the Section 12 rule "only answer from CONTEXT" and the lesson-sear
 
 ---
 
+### Step 10.5 (final design review)
+**What I did:** looked at privacy, tracks, onboarding, AI Engineering track, profile, portfolio, admin WhatsApp tab and the design page at 375px (throwaway preview, stand-in data). No sideways scrolling and nothing generic or broken. One fix: `frontend/src/pages/DesignSystem.tsx` showed a badge "Coming in Phase 3" (internal wording on a public page); it now reads "Weeks 1 to 3".
+**My own test runs (not Faridat's check):** frontend `npm test` 139 passed, type-check and lint clean. My preview processes were stopped by PID.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)
