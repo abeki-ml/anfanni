@@ -170,6 +170,20 @@ export function TrackPage() {
           </ol>
         </Section>
 
+        {track.projects.length > 0 && (
+          <Section title="Capstone project">
+            {track.projects.map((project) => (
+              <Card key={project.id} className="flex flex-col items-start gap-3">
+                <p className="text-sm text-muted">Finish the lessons, then build and submit one real project. A pass adds verified skills to your portfolio.</p>
+                <h3 className="text-xl font-semibold">{project.title}</h3>
+                <ButtonLink to={session ? `/projects/${project.id}` : '/auth?mode=signup'} variant="secondary">
+                  {session ? 'See the project' : 'Sign up to see the project'}
+                </ButtonLink>
+              </Card>
+            ))}
+          </Section>
+        )}
+
         {track.tools.length > 0 && (
           <Section title="What you will learn to use">
             <Table>

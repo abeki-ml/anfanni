@@ -11,14 +11,14 @@ import Profile from './pages/Profile'
 import Dashboard from './pages/Dashboard'
 import Guide from './pages/Guide'
 import Onboarding from './pages/Onboarding'
+import Portfolio from './pages/Portfolio'
+import Project from './pages/Project'
 import Lesson from './pages/Lesson'
 import { TrackList, TrackPage } from './pages/Tracks'
 import {
   NotFound,
   OpportunityDetail,
   Opportunities,
-  Portfolio,
-  Project,
 } from './pages/ComingSoonPages'
 
 // When you open a new page, start at the top (like turning to a fresh page in a book).

@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Button, Card, CheckboxField, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { PortfolioSettings } from '../components/PortfolioSettings'
 import { ProfileFields } from '../components/ProfileFields'
 import { saveMe, type Profile as ProfileData } from '../lib/api'
 import { useAuth } from '../lib/authContext'
@@ -130,6 +131,7 @@ export default function Profile() {
       )}
 
       {profileStatus === 'ready' && profile && <ProfileForm profile={profile} fallbackName="" email={email} />}
+      {profileStatus === 'ready' && profile && <PortfolioSettings />}
 
       <div className="mt-6">
         <Button variant="secondary" onClick={() => void signOut()}>

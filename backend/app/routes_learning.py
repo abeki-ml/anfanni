@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthUser, get_current_user, get_optional_user
 from app.config import settings
 from app.database import get_db
-from app.models import Lesson, Module, Profile, Progress, QuizQuestion, Track, utcnow
+from app.models import Lesson, Module, Profile, Progress, Project, QuizQuestion, Track, utcnow
 
 router = APIRouter(prefix="/api")
 
@@ -114,6 +114,7 @@ def get_track(slug: str, user: AuthUser | None = Depends(get_optional_user), db:
         "modules": modules,
         "lesson_count": total,
         "completed_count": finished,
+        "projects": [{"id": str(p.id), "title": p.title} for p in db.scalars(select(Project).where(Project.track_id == track.id).order_by(Project.created_at))],
         "next_lesson_id": next((str(lesson.id) for _, lesson in pairs if lesson.id not in done), None) if user else None,
     }
 

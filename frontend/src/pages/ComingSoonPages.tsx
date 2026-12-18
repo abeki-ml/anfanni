@@ -5,7 +5,6 @@
 import { useParams } from 'react-router'
 import {
   Briefcase,
-  FolderKanban,
   Rocket,
   type LucideIcon,
 } from 'lucide-react'
@@ -36,32 +35,6 @@ function ComingSoon({ title, phase, what, icon: Icon, detail, subtitle }: Coming
         </ButtonLink>
       </Card>
     </>
-  )
-}
-
-export const Project = () => {
-  const { id } = useParams()
-  return (
-    <ComingSoon
-      title="Capstone project"
-      phase="Phase 6"
-      icon={FolderKanban}
-      what="The project brief, an AI build guide, and submission for an AI review against the rubric."
-      detail={`Project: ${id}`}
-    />
-  )
-}
-
-export const Portfolio = () => {
-  const { username } = useParams()
-  return (
-    <ComingSoon
-      title="Portfolio"
-      phase="Phase 6"
-      icon={FolderKanban}
-      what="A public page built from the projects a learner has passed, with their verified skills."
-      detail={`Portfolio of: ${username}`}
-    />
   )
 }
 

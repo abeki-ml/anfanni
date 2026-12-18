@@ -20,7 +20,7 @@ const fakeAnswers: Record<string, unknown> = {
   '/api/tracks': [{ slug: 'data-analysis', title: 'Data Analysis', summary: 'Learn data.', device_needed: 'Phone', skills_taught: [], module_count: 1, lesson_count: 1 }],
   '/api/tracks/data-analysis': {
     slug: 'data-analysis', title: 'Data Analysis', summary: 'Learn data.', who_its_for: 'Beginners', device_needed: 'Phone',
-    skills_taught: [], tools: [{ label: 'Languages', items: ['SQL'] }], lesson_count: 1, completed_count: 0, next_lesson_id: null,
+    skills_taught: [], tools: [{ label: 'Languages', items: ['SQL'] }], projects: [], lesson_count: 1, completed_count: 0, next_lesson_id: null,
     modules: [{ id: 'm1', order: 1, title: 'Thinking like an analyst', summary: 'Start here.', skills: [], lessons: [lessonRef] }],
   },
   '/api/lessons/abc': {
@@ -29,6 +29,8 @@ const fakeAnswers: Record<string, unknown> = {
     quiz: [{ id: 'q1', question: 'Pick one', options: ['A', 'B', 'C'] }], pass_mark: 60,
     progress: { completed: false, best_score: null }, previous_lesson_id: null, next_lesson_id: null,
   },
+  '/api/portfolio/aisha': { name: 'Aisha Bello', username: 'aisha', bio: null, track: null, skills: [], projects: [], lessons_completed: 0, is_public: true, is_owner: false },
+  '/api/projects/abc': { id: 'abc', title: 'AI assistant for a Kwara business', brief_md: 'Build it.', rubric: [{ criterion: 'Working app', max_points: 100, description: 'Runs.' }], skills_verified: ['rag'], track: { slug: 'ai-engineering', title: 'AI Engineering' }, pass_mark: 70, submissions: [] },
   '/api/onboarding': { skills: [], goals: [], interests: [], device_access: null, free_text: null, recommended: null, ai_available: false },
   '/api/dashboard': {
     full_name: 'Aisha Bello', recommended_track_slug: null, needs_onboarding: true, completed_lessons: 0, next_lesson: null,
@@ -70,7 +72,7 @@ const openPages: [string, RegExp][] = [
   ['/auth', /^log in$/i],
   ['/auth?mode=signup', /create your account/i],
   ['/privacy', /privacy notice/i],
-  ['/p/aisha', /^portfolio$/i],
+  ['/p/aisha', /^aisha bello$/i],
   ['/tracks', /learning tracks/i],
   ['/tracks/data-analysis', /^data analysis$/i],
   ['/opportunities', /^opportunities$/i],
@@ -83,7 +85,7 @@ const membersPages: [string, RegExp][] = [
   ['/guide', /career guide/i],
   ['/onboarding', /find your track/i],
   ['/lessons/abc', /^what an ai engineer does$/i],
-  ['/projects/abc', /capstone project/i],
+  ['/projects/abc', /^ai assistant for a kwara business$/i],
   ['/profile', /your profile/i],
   ['/admin', /^admin$/i],
 ]

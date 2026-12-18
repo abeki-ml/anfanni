@@ -440,6 +440,32 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 6: Capstone projects, AI review, verified skills, portfolio
+
+### Step 6.1 (backend)
+**What I did:**
+- Files created: `backend/app/routes_projects.py` (`GET /api/projects/{id}`, `POST /api/projects/{id}/guide`, `POST /api/projects/{id}/submissions`, `GET /api/submissions/{id}`, `GET /api/portfolio/{username}` public, `GET/PUT /api/me/portfolio`, `POST /api/me/portfolio/bio-draft`), `backend/tests/test_projects.py` (19 tests).
+- Files changed: `backend/app/main.py`, `backend/app/routes_learning.py` (the track page lists its capstone project).
+**Prompts and AI settings added:** project guide prompt (2 to 3 ideas, 6 to 8 steps, folder structure and README outline; "do not write the full solution"; temperature 0.5); project review prompt (per-criterion scores in rubric order, one sentence of justification and one tip each; "you cannot open the link"; the submission is wrapped in `<submission>` tags and treated as data; temperature 0.0 for steady scores); bio draft prompt (at most 60 words from known facts only; temperature 0.4).
+**Decisions (brief defaults for FARIDAT TO DECIDE):**
+- Project pass mark 70% (`PROJECT_PASS_MARK` default). The SERVER applies it from the rubric numbers; the AI's own "total" is ignored and recomputed, and every score is checked against its criterion maximum (a wrong-length or out-of-range review is rejected, retried once with the error, and otherwise refused).
+- If the AI review fails, the submission is NOT saved (the learner can simply resubmit), so a broken AI never leaves a half-reviewed row.
+- Honesty: the AI cannot open GitHub links, so it reviews the write-up only; the page says this in two places, and the review note repeats it. The label is "AI review" until a mentor checks it ("AI-assisted review, checked by a mentor" is only shown after a mentor check, set in Admin).
+- Skills: a pass makes the project's skills `verified_by_project` (intermediate, advanced at 90% or more), linked to the submission as evidence. A verified skill is never downgraded.
+- Portfolio is private by default (the learner switches it on). A private portfolio is a plain 404 to everyone except its owner. The public response has no email, no phone number and no WhatsApp field (tested). The bio is only a draft until the learner presses Save.
+- Not built: file upload for submissions (link plus write-up only; needs storage), and the portfolio "contact" form (needs an email service). Both are listed in the final summary.
+**Errors and fixes:** three of my tests expected exact round percentages, but criteria are whole numbers, so 0.9 of the maxima gives 92 → the tests now compute the expected total the same way (the code was right).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 6.2 (frontend)
+**What I did:**
+- Files created: `frontend/src/pages/Project.tsx` (brief, rubric table, AI plan, submit form, review view), `frontend/src/pages/Portfolio.tsx`, `frontend/src/components/PortfolioSettings.tsx` (on the Profile page), `frontend/src/Projects.test.tsx` (4 tests).
+- Files changed: `frontend/src/lib/api.ts`, `frontend/src/App.tsx`, `frontend/src/pages/Profile.tsx`, `frontend/src/pages/Tracks.tsx` (capstone card), `frontend/src/pages/ComingSoonPages.tsx` (two placeholders removed), `frontend/src/App.test.tsx`.
+**My own test runs (not Faridat's check):** backend `pytest` 136 passed; frontend `npm test` 92 passed; build and lint clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

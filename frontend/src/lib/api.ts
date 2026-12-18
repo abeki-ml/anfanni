@@ -166,6 +166,7 @@ export type TrackDetail = {
   skills_taught: string[]
   tools: { label: string; items: string[] }[]
   modules: ModuleOut[]
+  projects: { id: string; title: string }[]
   lesson_count: number
   completed_count: number
   next_lesson_id: string | null
@@ -273,3 +274,65 @@ export const requestMentor = (mentor_id: string, topic: string | null) =>
     auth: true,
     timeoutMs: AI_TIMEOUT_MS,
   })
+
+/* ---------- Projects and portfolio (Phase 6) ---------- */
+
+export type RubricLine = { criterion: string; max_points: number; description: string }
+export type Review = {
+  criteria: { criterion: string; score: number; max: number; justification: string; tip: string }[]
+  total: number
+  out_of: number
+  percent: number
+  summary: string
+  top_strength: string
+  top_fix: string
+  note: string
+}
+export type SubmissionOut = {
+  id: string
+  project_id: string
+  project_title: string | null
+  repo_url: string | null
+  writeup: string | null
+  status: 'submitted' | 'passed' | 'needs_work'
+  score: number | null
+  ai_score: number | null
+  overridden: boolean
+  review: Review | null
+  pass_mark: number
+  review_label: string
+  created_at: string | null
+}
+export type ProjectOut = {
+  id: string
+  title: string
+  brief_md: string | null
+  rubric: RubricLine[]
+  skills_verified: string[]
+  track: { slug: string; title: string }
+  pass_mark: number
+  submissions: SubmissionOut[]
+}
+export type PortfolioOut = {
+  name: string
+  username: string
+  bio: string | null
+  track: string | null
+  skills: { name: string; level: string; evidence: { project: string | null; score: number | null; link: string | null } | null }[]
+  projects: { project: string; score: number; link: string | null; summary: string | null; label: string }[]
+  lessons_completed: number
+  is_public: boolean
+  is_owner: boolean
+}
+export type MyPortfolio = { username: string; bio: string; portfolio_public: boolean; verified_skills: PortfolioOut['skills'] }
+
+export const getProject = (id: string) => request<ProjectOut>(`/api/projects/${id}`, { auth: true })
+export const getProjectGuide = (id: string) =>
+  request<{ guide_md: string }>(`/api/projects/${id}/guide`, { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const submitProject = (id: string, data: { repo_url: string | null; writeup: string }) =>
+  request<SubmissionOut>(`/api/projects/${id}/submissions`, { method: 'POST', body: data, auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const getPortfolio = (username: string) => request<PortfolioOut>(`/api/portfolio/${encodeURIComponent(username)}`, { auth: 'optional' })
+export const getMyPortfolio = () => request<MyPortfolio>('/api/me/portfolio', { auth: true })
+export const saveMyPortfolio = (data: { bio: string | null; portfolio_public: boolean }) =>
+  request<{ username: string; bio: string; portfolio_public: boolean }>('/api/me/portfolio', { method: 'PUT', body: data, auth: true })
+export const draftBio = () => request<{ bio: string }>('/api/me/portfolio/bio-draft', { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
