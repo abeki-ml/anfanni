@@ -35,6 +35,9 @@ function EventsThisWeek() {
   )
 }
 
+// The score is already shown next to the title, so drop the repeated first sentence.
+const detail = (explanation: string) => explanation.replace(/^You match \d+%\.\s*/, '')
+
 // "Matches for you": the best-fitting verified opportunities. A bonus too, so a failure shows nothing.
 function BestMatches() {
   const matches = useLoad(getMatches, [])
@@ -53,7 +56,7 @@ function BestMatches() {
                   <span className="font-semibold">{item.title}</span>
                   <span className="shrink-0 text-sm font-semibold text-brand">{item.score}% match</span>
                 </span>
-                <span className="text-sm text-muted">{item.explanation}</span>
+                {detail(item.explanation) && <span className="text-sm text-muted">{detail(item.explanation)}</span>}
               </Link>
             </li>
           ))}

@@ -104,7 +104,7 @@ def test_any_of_skills_is_one_slot_filled_by_the_best_skill():
     t = target(rules={"any_of_skills": ["python", "spreadsheets", "sql"]})
     best = score_match(person(skills={"spreadsheets": "verified"}, goals={"job"}), t)
     none = score_match(person(goals={"job"}), t)
-    assert best.parts["skill"] == 1.0 and best.matched_skills == ["one of: python, spreadsheets, sql"]
+    assert best.parts["skill"] == 1.0 and best.matched_skills == ["spreadsheets"]  # names the skill they really have
     assert none.parts["skill"] == 0.0 and none.missing_skills == ["one of: python, spreadsheets, sql"]
 
 

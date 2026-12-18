@@ -172,8 +172,8 @@ function EventsTab() {
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-4">
         <Segmented label="When" options={WHEN_OPTIONS} value={when} onChange={setWhen} />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <SelectField label="Topic" className="col-span-2 sm:col-span-1" value={topic} onChange={(e) => setTopic(e.target.value)}>
             <option value="">All topics</option>
             {EVENT_TOPICS.map((t) => (
               <option key={t} value={t}>

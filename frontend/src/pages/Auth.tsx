@@ -6,7 +6,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Badge, Button, Card, CheckboxField, PageHeader, TextField } from '../components/ui'
+import { Button, Card, CheckboxField, Notice, PageHeader, Segmented, TextField } from '../components/ui'
 import { ProfileFields } from '../components/ProfileFields'
 import { saveMe } from '../lib/api'
 import { useAuth } from '../lib/authContext'
@@ -127,33 +127,27 @@ export default function Auth() {
       />
 
       {!supabase && (
-        <div className="mb-4">
-          <Badge variant="closing">Setup needed</Badge>
-          <p role="alert" className="mt-2 text-muted">
-            {SUPABASE_NOT_SET_UP}
-          </p>
-        </div>
+        <Notice tone="warning" className="mb-6">
+          <p className="font-medium">Set-up needed</p>
+          <p>{SUPABASE_NOT_SET_UP}</p>
+        </Notice>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-ink/10 p-1" role="group" aria-label="Log in or sign up">
-        {(['login', 'signup'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={mode === value}
-            onClick={() => switchMode(value)}
-            className={`min-h-11 rounded-lg font-semibold transition ${
-              mode === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
-            }`}
-          >
-            {value === 'login' ? 'Log in' : 'Sign up'}
-          </button>
-        ))}
+      <div className="mb-6">
+        <Segmented
+          label="Log in or sign up"
+          options={[
+            { value: 'login', label: 'Log in' },
+            { value: 'signup', label: 'Sign up' },
+          ]}
+          value={mode}
+          onChange={switchMode}
+        />
       </div>
 
       <Card>
         {notice ? (
-          <p role="status" className="text-lg">
+          <p role="status" className="text-base">
             {notice}
           </p>
         ) : (

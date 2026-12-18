@@ -82,7 +82,7 @@ export function ProfileFields({ values, errors, onChange }: Props) {
         ))}
       </SelectField>
 
-      <fieldset className="flex flex-col gap-4 rounded-xl p-4 ring-1 ring-line">
+      <fieldset className="flex flex-col gap-4 rounded-lg p-4 ring-1 ring-line">
         <legend className="px-2 font-semibold">WhatsApp alerts</legend>
         <CheckboxField
           label={WHATSAPP_OPT_IN_TEXT}

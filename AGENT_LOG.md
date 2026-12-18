@@ -531,6 +531,61 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 9: Admin overview, security checks, README and design polish
+
+### Step 9.1 (backend: stats, users, security guard tests, AI check)
+**What I did:**
+- Files created:
+  - `backend/app/routes_stats.py`: `GET /api/admin/stats` (impact counts, items that need attention, which services are set up) and `GET /api/admin/users?q=` (counts by track, area and device; names only, no emails or phone numbers). Registered in `main.py`.
+  - `backend/app/ai_eval.py`: a check for the AI tutor and the project reviewer. `python -m app.ai_eval --check-data` runs offline and only checks that the test set matches the lesson files. `python -m app.ai_eval` calls Groq (about 40 calls) with 10 tutor questions, 5 trap questions (it must refuse to invent facts) and 3 sample submissions.
+  - `backend/tests/test_stats.py` (4 tests) and `backend/tests/test_security.py`: a guard that reads the app's OpenAPI list of routes. Every route that is not on a short "public on purpose" list must return 401 to a visitor; every `/api/admin` route must return 403 to a learner; public routes must not contain `whatsapp_number`, `verified_by`, `is_verified` or `email`.
+- Files changed: `backend/requirements.txt` (`httpx2` moved to the main list because the app itself uses it, not only the tests), `backend/app/matching.py` (for a "one of these skills" requirement the message now names the skill the learner actually has), `backend/seed/communities.json` (removed the internal note "Official website to be added by Faridat." from the public text of two communities), `backend/tests/test_opportunities.py` (new test that fails if an internal note appears in public seed text), `backend/tests/test_matching.py`.
+**Commands Faridat needs to run:** `python -m app.ai_eval --check-data` (offline). To check the real AI answers: `python -m app.ai_eval` (uses the Groq key and about 40 requests, so run it when the hourly limit is free).
+**Decisions:**
+- Security guard is "black box" (it calls the routes and looks at the status codes) — alternative: read the router tree — rejected, FastAPI's new router objects made that return zero admin routes.
+- Admin user list shows tallies and first names only — alternative: full list with emails — rejected, learners' contact details are never shown to anyone (AGENTS.md).
+- Known limit, not fixed: when an admin fetches a page for "Add from a link", the address is checked and then the connection is made separately, so a very determined attacker controlling DNS could swap the address between the two steps. Mitigations in place: https only, port 443, allowlist of hosts, private addresses refused, redirects re-checked, size limit. Only admins can use the tool.
+**Errors and fixes:**
+- First security test found 0 admin routes (router objects) → rewrote it to read `app.openapi()`.
+- **Incident, to be honest about:** while checking the AI test set I ran `python -m app.ai_eval` WITHOUT `--check-data`. The app loads `backend/.env` by itself, so it saw a Groq key and tried one real request; the answer was "rate limited" so at most one request was used and nothing was saved. I did not read or print the `.env` file. It does show that a Groq key and model name appear to be set. I will not run the full evaluation myself; it is yours to run.
+**My own test runs (not Faridat's check):** backend `pytest` 378 passed; `python -m app.ai_eval --check-data` passed ("The evaluation set is consistent with the lesson files").
+**Things I found that you should know:**
+- The mentor's real WhatsApp number appears in `AGENT_BRIEF.md`, which is tracked by git. It is not in any code. If you ever make the repository public, remove it from that file first.
+- `npm audit --omit=dev` reported 0 problems. `pip-audit` is not installed, so I did not run it.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 9.2 (frontend: Admin overview and Learners tab)
+**What I did:**
+- Files created: `frontend/src/Admin.test.tsx` (6 tests).
+- Files changed: `frontend/src/components/AdminPanels.tsx` (`OverviewPanel` and `UsersPanel`), `frontend/src/pages/Admin.tsx` (opens on "Overview"; tabs are Overview, Opportunities and events, Add from a link, Mentors, Project reviews, Learners, Lesson videos, WhatsApp), `frontend/src/lib/api.ts`, `frontend/src/Opportunities.test.tsx` (admin tests click the "Opportunities and events" tab first).
+**My own test runs (not Faridat's check):** frontend `npm test` 115 passed; `npm run lint` and `npm run build` clean (the build prints a size warning for one 744 kB script; it is only a warning, I did not split it).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 9.3 (design polish and screenshots)
+**What I did:**
+- I ran the real backend on a throwaway in-memory database (a made-up learner "Aisha Bello" and a made-up admin; nine opportunities and eight events marked verified only inside that throwaway database) and took screenshots at 375px and 1280px with headless Chrome. These stand-in records exist only in my scratch folder, never in your database or the repository. I reviewed them against your design rules. No page had sideways scrolling.
+- Files changed:
+  - `frontend/src/pages/Landing.tsx`: rewritten. Left-aligned, no badge or icon circles, headline "Find real opportunities in Kwara. Learn the skills to get them.", then "Three problems, one place", "What you can do" and a short "Verified means a person checked it" list.
+  - `frontend/src/pages/Privacy.tsx`: rewritten to describe what the app really does today (chat logs are kept, Groq receives text with personal details removed, WhatsApp alerts, STOP works, portfolio is private by default, "Delete my account" is not built yet). **This is draft wording. Please read it and approve or change it.**
+  - `frontend/src/pages/Auth.tsx`, `Profile.tsx`, `components/ProfileFields.tsx`: use the shared tab switch, notice box and rounded corners.
+  - `frontend/src/pages/Dashboard.tsx`: match cards no longer repeat "You match N%." in the sentence under the score.
+  - `frontend/src/pages/Opportunities.tsx`: on a phone the event filters are two columns (Topic spans both) instead of a tall stack.
+  - `frontend/src/App.test.tsx`: landing heading test updated for the new headline.
+- Screenshot findings fixed: the awkward "You already have: one of: python, spreadsheets, sql"; duplicated score text on dashboard cards; internal "to be added by Faridat" notes in public community text; event filters too tall on mobile.
+- Font check: Inter shows À, ǹ, à, í correctly in the logo and headings (checked at 4× zoom).
+- Reviewed and fine: landing, opportunities list and detail, dashboard, lesson, admin overview, events, sign-up, admin opportunity list (375px). Pages I did not look at after the final fixes: privacy, tracks, onboarding, AI tutor, guide, project, profile, portfolio, WhatsApp tab and the design page.
+**Decisions:**
+- Cards stay flat (1px border, no shadow), one gold accent only, no emoji icons — as your rules say.
+- I did not split the big script file: it only gives a size warning and would add risk before submission.
+**My own test runs (not Faridat's check):** backend `pytest` 378 passed; frontend `npm test` 115 passed; `npm run lint` and `npm run build` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 9.4 (README and project notes)
+**What I did:** rewrote `README.md` for judges (what it does, why the data is honest, how to run it, account set-up, checks, and a plain "not built" list). Updated the Commands section of `AGENTS.md` (`python -m app.seed`, `python -m app.ai_eval`).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

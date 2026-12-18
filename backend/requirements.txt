@@ -12,6 +12,8 @@ psycopg[binary]~=3.3.10       # the driver that connects SQLAlchemy to PostgreSQ
 pgvector~=0.5.1               # the "vector" column type used for AI search later
 PyJWT[crypto]~=2.15.1         # checks the login tokens (JWTs) that Supabase gives users
 
+# Phase 4+: calls to other websites (Groq AI, WhatsApp, "add from a link"). Also what FastAPI's TestClient needs.
+httpx2~=2.18.1                # imported as "httpx2" (replaces the older "httpx")
+
 # Only for running tests (safe to leave installed everywhere):
 pytest~=9.2.0
-httpx2~=2.18.1                # FastAPI's TestClient needs it (replaces the older "httpx")

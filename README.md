@@ -1,114 +1,139 @@
 # Àǹfààní
 
-An AI-powered opportunity and digital career platform for young people in Kwara State, Nigeria.
-Built for the **Kwara AI Summit 2.0 AI Hackathon** by Faridat Akindele.
+Find real opportunities in Kwara. Learn the skills to get them.
 
-Learners get a clear path into digital work: learning tracks (AI Engineering, Machine Learning
-Engineering, Data Analysis), an AI Career Guide, AI review of their projects, an automatic
-portfolio, a verified Opportunities Hub (including tech events in Ilorin and Kwara) and WhatsApp
-alerts when a matching opportunity appears. Every listing is checked by a human before it is
-shown.
+Àǹfààní is an AI-powered opportunity and digital career platform for young people in Kwara State,
+Nigeria. Built for the **Kwara AI Summit 2.0 AI Hackathon** by Faridat Akindele.
 
-> **Status: Phase 2 (accounts and profiles) done.** You can sign up, log in and edit your profile, including WhatsApp alert settings. Pages that are not built yet are clearly marked “Coming in Phase N”. The full plan is in
-> [AGENT_BRIEF.md](AGENT_BRIEF.md) and the step-by-step build record is in
-> [AGENT_LOG.md](AGENT_LOG.md).
+## The problem
+
+Young people in Kwara miss opportunities for three reasons: they do not know which digital skill to
+start with, they cannot tell which opportunities are real, and they hear about grants, programmes and
+tech events too late. Àǹfààní closes those three gaps in one place.
+
+## What it does
+
+| For the learner | How it works |
+|---|---|
+| **Choose a track** | A short onboarding form recommends AI Engineering, Machine Learning Engineering or Data Analysis. The score for every track is shown, so it is never a black box. |
+| **Learn** | 27 lessons in three tracks (AI Engineering is the full course). Each has notes, a practice task and a 3-question quiz that is graded on the server. Only 3 verified video links are used; free courses are linked and credited. |
+| **Ask** | An AI tutor answers from the lesson notes only. A Career Guide answers from our tracks and *verified* opportunities only, and says "I am not sure" otherwise. |
+| **Talk to a human** | "Talk to a mentor" opens WhatsApp with a short AI summary already typed in. |
+| **Prove it** | A capstone project per track. The AI scores the write-up against a visible rubric, a mentor can override the score, and passing makes the skills **verified** on a public portfolio page. |
+| **Find real opportunities** | A hub of grants, programmes, internships and tech events. **A listing is public only after a person ticked "I checked the official source".** Every card shows when it was checked and links to the source. |
+| **See your match** | Each opportunity shows your match, what you already have, what is missing, and which lesson closes each gap. |
+| **Get alerted** | Learners who opt in receive a WhatsApp alert for a strong match (score 70 or more, at most one alert a day). Replying STOP opts out at once. |
+
+For the admin (Faridat): paste an official page and the AI drafts the listing with a quoted sentence
+as evidence for every date, cost and rule; mentor tools; project reviews; an impact overview counted
+from the database; a WhatsApp log.
+
+## Honest by design
+
+- **Nothing is invented.** The 39 researched opportunities and events are loaded as drafts
+  (`is_verified = false`). None is public until the admin checks its official source. Dates appear only
+  where the source states them.
+- **The AI is boxed in.** Prompts say "use only the context"; page text is treated as data, never
+  instructions; phone numbers and emails are removed before text reaches the AI; each learner has an
+  hourly limit; AI JSON is validated, retried once, then falls back safely.
+- **Scores can be explained.** Track recommendation and opportunity matching are plain rules with the
+  formula in the code, not an AI guess. The AI only writes the explanation.
+- **Privacy.** Learners' phone numbers are never shown to anyone, not even in the admin pages. The
+  mentor's number is stored in the database and reaches only logged-in learners inside a WhatsApp link.
 
 ## How it is built
 
 | Part | Technology |
 |---|---|
-| Website (`frontend/`) | React, Vite, TypeScript, Tailwind CSS v4 |
-| Server (`backend/`) | Python, FastAPI, Pydantic |
-| Database and login | Supabase (PostgreSQL, Auth) |
-| AI | Groq API (added in Phase 4) |
-| Alerts | WhatsApp Cloud API (added in Phase 8) |
+| Website (`frontend/`) | React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Lucide icons |
+| Server (`backend/`) | Python, FastAPI, Pydantic, SQLAlchemy |
+| Database and login | Supabase (PostgreSQL with row-level security, Auth) |
+| AI | Groq API (model name set in `backend/.env`, never hard-coded). Lesson search uses a small offline embedding. |
+| Alerts | WhatsApp Cloud API (approved templates, opt-in only, signed webhook) |
 
-This project is built with an AI coding agent, one phase at a time, with a log of every step in
-[AGENT_LOG.md](AGENT_LOG.md).
+This project was built with an AI coding agent, one phase at a time. [AGENT_BRIEF.md](AGENT_BRIEF.md) is
+the specification the agent followed, and [AGENT_LOG.md](AGENT_LOG.md) records every step, decision,
+error and fix. [AGENTS.md](AGENTS.md) holds the rules the agent had to obey.
 
 ## Run it on your computer
 
-You need **Node.js** (for the website) and **Python 3** (for the server). Use two terminals.
+You need **Node.js** and **Python 3**. Use two terminals.
 
-**Terminal 1: backend** (from the `backend/` folder)
+**Terminal 1: backend** (folder `backend/`)
 
 ```bash
-python3 -m venv .venv                  # first time only: create a private Python environment
-source .venv/bin/activate              # every new terminal: switch it on (Windows: .venv\Scripts\activate)
-pip install -r requirements.txt        # first time only: install the packages
+python3 -m venv .venv                  # first time only
+source .venv/bin/activate              # every new terminal (Windows: .venv\Scripts\activate)
+pip install -r requirements.txt        # first time only
+python -m app.init_db                  # create or update the tables (safe to repeat)
+python -m app.seed                     # load lessons, quizzes, projects, the mentor card, and 39 UNVERIFIED opportunities
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open <http://localhost:8000/api/health>. You should see `{"status":"ok"}`.
-Automatic API docs are at <http://localhost:8000/docs>.
+Health check: <http://localhost:8000/api/health>. API docs: <http://localhost:8000/docs>.
 
-**Terminal 2: frontend** (from the `frontend/` folder)
+**Terminal 2: frontend** (folder `frontend/`)
 
 ```bash
 npm install                            # first time only
-npm run dev
+npm run dev                            # opens on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. You should see the Àǹfààní landing page. Open
-<http://localhost:5173/design> to see every building block and a green "Connected" message
-when the backend is running.
+### Set up the accounts it needs (once)
 
-**Run the frontend tests** (from the `frontend/` folder)
+1. **Supabase**: copy the Project URL, the publishable key, the secret key and the *Session pooler*
+   connection string. Put the first two in `frontend/.env.local`
+   (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and the rest in `backend/.env`
+   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`). Copy `backend/.env.example` to start.
+2. **Make yourself admin**: sign up on the site, then `python -m app.make_admin you@example.com`
+   (folder `backend/`).
+3. **AI** (needed for the tutor, Career Guide, project reviews, "add from a link"): create a Groq key and
+   set `GROQ_API_KEY` and `GROQ_MODEL` in `backend/.env`. Without them those features say "not set up
+   yet" and everything else keeps working.
+4. **Mentor**: set `MENTOR_WHATSAPP_NUMBER` (for example `+234...`) in `backend/.env`, run
+   `python -m app.seed` again, and fill in the available hours in Admin, Mentors.
+5. **WhatsApp alerts** (optional for a demo): set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+   `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_EVENT_TEMPLATE_NAME`, `WHATSAPP_VERIFY_TOKEN` and
+   `WHATSAPP_APP_SECRET`, get the templates approved by Meta, and point Meta's webhook at
+   `/api/whatsapp/webhook` (use ngrok on your laptop). **Until then, alerts wait in a queue** that you
+   can see in Admin, WhatsApp, and send later with one button.
+6. Restart both servers after changing any `.env` file.
+
+Then open Admin, **Opportunities and events**, check each draft against its official source, and
+publish the ones that are right. Publishing also works out who matches and queues their alerts.
+
+## Check it
 
 ```bash
-npm test
+# folder backend/ (environment switched on)
+pytest                                  # backend tests
+python -m app.ai_eval --check-data      # offline check of the AI evaluation set
+python -m app.ai_eval                   # real AI check: uses your Groq key, about 40 calls
+
+# folder frontend/
+npm test                                # website tests
+npm run lint
+npm run build                           # type-check and production build
 ```
 
-**Run the backend tests** (from the `backend/` folder, environment switched on)
+The automated tests never call a real service (no Groq, Supabase or WhatsApp): secrets are blanked and
+every outside call is replaced by a stand-in. That also means they cannot prove a real Groq answer or a
+real WhatsApp message works. Check those by hand with your own keys.
 
-```bash
-pytest
-```
+## What is not built yet
 
-(`python -m pytest` works too.)
-
-## Connect it to Supabase (once)
-
-1. In your Supabase project, copy the **Project URL**, the **publishable key**, the **secret key**
-   and the **Session pooler** connection string (with your database password filled in).
-2. Create `frontend/.env.local` with the two public values:
-   ```
-   VITE_SUPABASE_URL=...
-   VITE_SUPABASE_ANON_KEY=...
-   ```
-3. Copy `backend/.env.example` to `backend/.env` and fill in `SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`.
-4. Create the tables (from `backend/`, environment switched on). It is safe to run again:
-   ```bash
-   python -m app.init_db
-   ```
-5. Restart both servers. Sign up on the website, then make your own account the admin:
-   ```bash
-   python -m app.make_admin you@example.com
-   ```
-
-**If something goes wrong**
-
-| What you see | Likely cause |
-|---|---|
-| `init_db`: "could not translate host name" or "connection failed" | `DATABASE_URL` is wrong. Use the **Session pooler** string, and make sure the password has no unusual symbols (or is URL-encoded). |
-| `init_db`: "password authentication failed" | The database password in `DATABASE_URL` is not the one you chose when creating the project. You can reset it in Supabase (Project Settings, Database). |
-| The site says "Login is not set up yet" | `frontend/.env.local` is missing or still has placeholder values. Restart `npm run dev` after editing it. |
-| Sign-up works but the profile does not save | The backend is not running, or `SUPABASE_URL` in `backend/.env` is wrong. The Profile page lets you finish saving. |
-| Every request says "Please log in again" | `SUPABASE_URL` in `backend/.env` must be exactly the project URL used by the website. |
-
-## Secrets
-
-API keys and tokens live only in `backend/.env`, which is never committed. Copy
-`backend/.env.example` to `backend/.env` and fill it in when a phase needs it. The website only
-ever receives the public Supabase URL and publishable (anon) key.
+- Uploading project files (learners paste a link and a write-up; the AI reviews the write-up only and says so).
+- A contact form on the portfolio page, and a "delete my account" button (the privacy notice says so).
+- Editing quizzes and lesson notes from the admin pages (notes and quizzes are loaded from `backend/seed/tracks.json`; video ids can be set in Admin).
+- Machine Learning and Data Analysis have Module 1 as full lessons; the other modules are outlined.
+- Using a real WhatsApp number needs Meta's business set-up and template approval.
 
 ## Project folders
 
 ```
 AGENT_BRIEF.md   the full specification
 AGENT_LOG.md     the build log (what was asked, what the agent did, what was checked)
-AGENTS.md        the rules the AI agent must follow
+AGENTS.md        the rules the AI agent had to obey
 frontend/        the website
-backend/         the server
+backend/         the server (backend/seed holds the lessons and researched opportunities)
 ```

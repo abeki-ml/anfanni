@@ -81,7 +81,7 @@ const heading = (name: RegExp) => screen.findByRole('heading', { level: 1, name 
 
 // [address, text of the page's main (level 1) heading]
 const openPages: [string, RegExp][] = [
-  ['/', /from “where do I start\?” to a portfolio/i],
+  ['/', /find real opportunities in kwara/i],
   ['/auth', /^log in$/i],
   ['/auth?mode=signup', /create your account/i],
   ['/privacy', /privacy notice/i],

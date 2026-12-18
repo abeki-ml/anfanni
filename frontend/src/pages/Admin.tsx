@@ -5,7 +5,7 @@ import { ExternalLink as ExternalIcon, FileSearch, ShieldAlert } from 'lucide-re
 import {
   Badge, Button, ButtonLink, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, PageHeader, Segmented, TextAreaField, TextField,
 } from '../components/ui'
-import { MentorsPanel, ReviewsPanel, VideosPanel, WhatsappPanel } from '../components/AdminPanels'
+import { MentorsPanel, OverviewPanel, ReviewsPanel, UsersPanel, VideosPanel, WhatsappPanel } from '../components/AdminPanels'
 import { OpportunityEditor } from '../components/OpportunityEditor'
 import { blankForm, formFromDraft, formFromOpportunity, type FormState } from '../lib/opportunityForm'
 import {
@@ -15,12 +15,14 @@ import {
 import { TYPE_LABELS, formatChecked, formatDay } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
-type Tab = 'items' | 'link' | 'mentors' | 'reviews' | 'videos' | 'whatsapp'
+type Tab = 'overview' | 'items' | 'link' | 'mentors' | 'reviews' | 'users' | 'videos' | 'whatsapp'
 const TABS: { value: Tab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
   { value: 'items', label: 'Opportunities and events' },
   { value: 'link', label: 'Add from a link' },
   { value: 'mentors', label: 'Mentors' },
   { value: 'reviews', label: 'Project reviews' },
+  { value: 'users', label: 'Learners' },
   { value: 'videos', label: 'Lesson videos' },
   { value: 'whatsapp', label: 'WhatsApp' },
 ]
@@ -222,7 +224,7 @@ function LinkTab({ onDraft }: { onDraft: (draft: Draft) => void }) {
 /* ---------- the page ---------- */
 
 function AdminTools() {
-  const [tab, setTab] = useState<Tab>('items')
+  const [tab, setTab] = useState<Tab>('overview')
   const [pending, setPending] = useState<{ editing: Editing; id: number } | null>(null)
 
   return (
@@ -236,6 +238,7 @@ function AdminTools() {
           setTab(value)
         }}
       />
+      {tab === 'overview' && <OverviewPanel onGo={setTab} />}
       {tab === 'items' && <ItemsTab key={pending?.id ?? 0} startWith={pending?.editing ?? null} />}
       {tab === 'link' && (
         <LinkTab
@@ -247,6 +250,7 @@ function AdminTools() {
       )}
       {tab === 'mentors' && <MentorsPanel />}
       {tab === 'reviews' && <ReviewsPanel />}
+      {tab === 'users' && <UsersPanel />}
       {tab === 'videos' && <VideosPanel />}
       {tab === 'whatsapp' && <WhatsappPanel />}
     </div>

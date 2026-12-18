@@ -217,3 +217,12 @@ def test_communities_are_public(api):
 @pytest.mark.parametrize("path", ["/api/opportunities/not-a-uuid", "/api/events/not-a-uuid/calendar.ics"])
 def test_bad_ids_are_422_not_a_crash(api, path):
     assert api.get(path).status_code == 422
+
+
+def test_public_seed_text_has_no_internal_notes():
+    """Words meant for the admin (to-dos, names) must never be inside text that learners can read."""
+    communities = (SEED_DIR / "communities.json").read_text(encoding="utf-8")
+    opportunities = json.loads((SEED_DIR / "opportunities.json").read_text(encoding="utf-8"))["opportunities"]
+    text = communities.split('"communities"')[1] + " ".join(f"{o['title']} {o.get('description') or ''} {o.get('eligibility_text') or ''} {o.get('benefits') or ''}" for o in opportunities)
+    for phrase in ("Faridat", "to be added", "TODO", "FARIDAT"):
+        assert phrase not in text, phrase

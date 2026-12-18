@@ -21,7 +21,7 @@ from app.auth import AuthUser, get_current_user, require_admin
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, utcnow
-from app import routes_admin, routes_ai, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, whatsapp
+from app import routes_admin, routes_ai, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_stats, whatsapp
 from app.schemas import ProfileIn, ProfileOut
 
 app = FastAPI(title="Àǹfààní API", version="0.2.0")
@@ -152,4 +152,5 @@ app.include_router(routes_opps.router)
 app.include_router(routes_admin.router)
 app.include_router(routes_match.router)
 app.include_router(routes_match.admin_router)
+app.include_router(routes_stats.router)
 app.include_router(whatsapp.router)

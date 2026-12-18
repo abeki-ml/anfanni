@@ -518,3 +518,32 @@ export type WhatsappLog = {
 export const adminWhatsapp = () => request<WhatsappLog>('/api/admin/whatsapp', admin)
 export const adminRunAlerts = () => request<AlertSummary>('/api/admin/alerts/run', { method: 'POST', ...admin, timeoutMs: AI_TIMEOUT_MS })
 export const adminSendQueued = () => request<{ sent: number; failed: number; still_queued: number }>('/api/admin/whatsapp/send-queued', { method: 'POST', ...admin, timeoutMs: AI_TIMEOUT_MS })
+
+/* ---------- Admin overview and users (Phase 9) ---------- */
+
+export type AdminStats = {
+  impact: {
+    users: number; whatsapp_opt_ins: number; event_alert_opt_ins: number; lessons_completed: number; projects_passed: number
+    matches: number; alerts_sent: number; mentor_chats: number; opportunities_listed: number; events_listed: number
+  }
+  attention: {
+    drafts: { id: string; title: string; type: string }[]
+    draft_count: number
+    closing_soon: { id: string; title: string; deadline: string }[]
+    needs_recheck: { id: string; title: string }[]
+    stale_after_days: number
+    failed_messages: number
+    submissions_to_review: number
+  }
+  services: { database: boolean; ai: boolean; whatsapp: boolean; whatsapp_webhook_secret: boolean; mentor_available: boolean }
+}
+export type Tally = { label: string; count: number }
+export type AdminUsers = {
+  total: number
+  by_track: Tally[]
+  by_lga: Tally[]
+  by_device: Tally[]
+  users: { name: string; username: string; lga: string | null; track: string | null; lessons_completed: number; joined: string | null }[]
+}
+export const adminStats = () => request<AdminStats>('/api/admin/stats', admin)
+export const adminUsers = (q: string) => request<AdminUsers>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`, admin)

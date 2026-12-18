@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Button, Card, CheckboxField, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { Button, Card, CheckboxField, ErrorState, LoadingState, Notice, PageHeader } from '../components/ui'
 import { PortfolioSettings } from '../components/PortfolioSettings'
 import { ProfileFields } from '../components/ProfileFields'
 import { saveMe, type Profile as ProfileData } from '../lib/api'
@@ -112,9 +112,9 @@ export default function Profile() {
       <PageHeader title="Your profile" subtitle="Your details and your WhatsApp alert settings." />
 
       {notice && (
-        <p role="status" className="mb-4 rounded-xl bg-gold/25 p-4 font-medium">
+        <Notice tone="info" className="mb-6">
           {notice}
-        </p>
+        </Notice>
       )}
 
       {(profileStatus === 'loading' || profileStatus === 'none') && <LoadingState label="Loading your profile…" />}
@@ -125,7 +125,7 @@ export default function Profile() {
 
       {profileStatus === 'missing' && (
         <>
-          <p className="mb-4 text-lg">You are logged in, but your details are not saved yet. Please finish them here.</p>
+          <p className="mb-4 text-base">You are logged in, but your details are not saved yet. Please finish them here.</p>
           <ProfileForm profile={null} fallbackName={fallbackName} email={email} />
         </>
       )}

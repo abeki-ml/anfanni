@@ -2,15 +2,15 @@
 // Every call here is checked again by the server (role = admin), so hiding a button is never the only protection.
 
 import { useState, type FormEvent } from 'react'
-import { ExternalLink as ExternalIcon } from 'lucide-react'
+import { CircleCheck, ExternalLink as ExternalIcon, TriangleAlert } from 'lucide-react'
 import {
   Badge, Button, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, Section, SelectField, Table, TextField,
 } from './ui'
 import {
-  adminLessons, adminMentorRequests, adminMentors, adminReviews, adminRunAlerts, adminSaveMentor, adminScoreReview, adminSendQueued, adminSetVideo, adminWhatsapp,
-  type AdminLesson, type AdminMentor, type AdminReview,
+  adminLessons, adminMentorRequests, adminMentors, adminReviews, adminRunAlerts, adminSaveMentor, adminScoreReview, adminSendQueued, adminSetVideo, adminStats, adminUsers, adminWhatsapp,
+  type AdminLesson, type AdminMentor, type AdminReview, type AdminStats, type Tally,
 } from '../lib/api'
-import { formatChecked } from '../lib/format'
+import { formatChecked, formatDay } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
 function errorText(problem: unknown): string {
@@ -353,6 +353,155 @@ export function WhatsappPanel() {
             ))}
           </tbody>
         </Table>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Overview ---------- */
+
+const IMPACT: [keyof AdminStats['impact'], string][] = [
+  ['users', 'Learners'], ['whatsapp_opt_ins', 'WhatsApp opt-ins'], ['lessons_completed', 'Lessons completed'], ['projects_passed', 'Projects passed'],
+  ['matches', 'Matches made'], ['alerts_sent', 'Alerts sent'], ['mentor_chats', 'Mentor chats started'], ['opportunities_listed', 'Opportunities listed'],
+  ['events_listed', 'Events listed'], ['event_alert_opt_ins', 'Event alert opt-ins'],
+]
+
+function ServiceLine({ ok, label, fix }: { ok: boolean; label: string; fix: string }) {
+  return (
+    <li className="flex items-start gap-3 text-sm">
+      <span className="mt-0.5">{ok ? <CircleCheck aria-hidden="true" className="h-4 w-4 text-brand" /> : <TriangleAlert aria-hidden="true" className="h-4 w-4 text-muted" />}</span>
+      <span>
+        <span className="font-medium">{label}</span>: {ok ? 'ready' : <span className="text-muted">{fix}</span>}
+      </span>
+    </li>
+  )
+}
+
+export function OverviewPanel({ onGo }: { onGo: (tab: 'items' | 'reviews' | 'whatsapp') => void }) {
+  const page = useLoad(adminStats, [])
+  if (page.status === 'loading') return <LoadingState label="Loading the overview…" />
+  if (page.status === 'error') return <ErrorState message={page.message} onRetry={page.retry} />
+  const { impact, attention, services } = page.data
+  const nothing = attention.draft_count + attention.closing_soon.length + attention.needs_recheck.length + attention.failed_messages + attention.submissions_to_review === 0
+
+  return (
+    <div className="flex flex-col gap-10">
+      <Section title="Impact so far">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {IMPACT.map(([key, label]) => (
+            <div key={key} className="rounded-lg border border-line bg-surface p-4">
+              <dt className="text-xs font-medium text-muted">{label}</dt>
+              <dd className="mt-1 text-2xl font-semibold">{impact[key]}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm text-muted">Counted from the database. Nothing here is typed in by hand.</p>
+      </Section>
+
+      <Section title="Needs your attention">
+        {nothing ? (
+          <p className="text-sm text-muted">Nothing is waiting for you.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {attention.draft_count > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                <span><strong>{attention.draft_count}</strong> draft{attention.draft_count === 1 ? '' : 's'} waiting to be checked against the official source</span>
+                <Button size="sm" variant="secondary" onClick={() => onGo('items')}>Open the list</Button>
+              </li>
+            )}
+            {attention.closing_soon.map((o) => (
+              <li key={o.id} className="rounded-lg border border-line bg-surface p-3">{o.title} closes on {formatDay(o.deadline)}</li>
+            ))}
+            {attention.needs_recheck.length > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                <span><strong>{attention.needs_recheck.length}</strong> public item{attention.needs_recheck.length === 1 ? ' has' : 's have'} not been re-checked in {attention.stale_after_days} days</span>
+                <Button size="sm" variant="secondary" onClick={() => onGo('items')}>Re-check</Button>
+              </li>
+            )}
+            {attention.submissions_to_review > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                <span><strong>{attention.submissions_to_review}</strong> project{attention.submissions_to_review === 1 ? '' : 's'} not reviewed by a mentor yet</span>
+                <Button size="sm" variant="secondary" onClick={() => onGo('reviews')}>Review</Button>
+              </li>
+            )}
+            {attention.failed_messages > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                <span><strong>{attention.failed_messages}</strong> WhatsApp message{attention.failed_messages === 1 ? '' : 's'} failed</span>
+                <Button size="sm" variant="secondary" onClick={() => onGo('whatsapp')}>See why</Button>
+              </li>
+            )}
+          </ul>
+        )}
+      </Section>
+
+      <Section title="Set-up status">
+        <ul className="flex flex-col gap-2">
+          <ServiceLine ok={services.database} label="Database" fix="not reachable" />
+          <ServiceLine ok={services.ai} label="AI (Groq)" fix="add GROQ_API_KEY and GROQ_MODEL to backend/.env. The tutor, guide and reviews show “not set up” until then." />
+          <ServiceLine ok={services.mentor_available} label="Mentor" fix="no mentor is switched on. Add one in the Mentors tab." />
+          <ServiceLine ok={services.whatsapp} label="WhatsApp alerts" fix="alerts are queued, not sent. See the WhatsApp tab." />
+          <ServiceLine ok={services.whatsapp_webhook_secret} label="WhatsApp webhook" fix="add WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN so STOP replies and delivery updates work." />
+        </ul>
+      </Section>
+    </div>
+  )
+}
+
+/* ---------- Users ---------- */
+
+function TallyList({ title, rows }: { title: string; rows: Tally[] }) {
+  return (
+    <div className="rounded-lg border border-line bg-surface p-4">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">No data yet</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {rows.slice(0, 8).map((r) => (
+            <li key={r.label} className="flex justify-between gap-3"><span>{r.label}</span><span className="text-muted">{r.count}</span></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export function UsersPanel() {
+  const [search, setSearch] = useState('')
+  const page = useLoad(() => adminUsers(search.trim()), [search])
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="max-w-2xl text-sm text-muted">You can see who joined and how they are doing. Emails, phone numbers and answers are not shown here.</p>
+      {page.status === 'loading' && <LoadingState label="Loading learners…" />}
+      {page.status === 'error' && <ErrorState message={page.message} onRetry={page.retry} />}
+      {page.status === 'ready' && (
+        <>
+          <div className="grid gap-3 md:grid-cols-3">
+            <TallyList title="By track" rows={page.data.by_track} />
+            <TallyList title="By area (LGA)" rows={page.data.by_lga} />
+            <TallyList title="By device" rows={page.data.by_device} />
+          </div>
+          <TextField label="Search by name or username" type="search" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
+          {page.data.users.length === 0 ? (
+            <EmptyState title={search ? 'No one matches that search' : 'No learners yet'} message="People appear here after they create an account and save their profile." />
+          ) : (
+            <Table>
+              <thead><tr><th>Name</th><th>Area</th><th>Track</th><th>Lessons done</th><th>Joined</th></tr></thead>
+              <tbody>
+                {page.data.users.map((u) => (
+                  <tr key={u.username}>
+                    <td className="font-medium">{u.name}</td>
+                    <td>{u.lga ?? '-'}</td>
+                    <td>{u.track ?? '-'}</td>
+                    <td>{u.lessons_completed}</td>
+                    <td className="whitespace-nowrap">{u.joined ? formatDay(u.joined) : '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <p className="text-sm text-muted">{page.data.total} learner{page.data.total === 1 ? '' : 's'} in total{page.data.users.length < page.data.total && !search ? '. Showing the newest 50.' : '.'}</p>
+        </>
       )}
     </div>
   )

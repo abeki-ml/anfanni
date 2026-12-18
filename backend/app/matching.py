@@ -231,8 +231,11 @@ def score_match(person: Person, target: Target) -> MatchResult:
     coverage = sum(slot_weight(person, slot) for slot in slots) / len(slots)
     matched, missing = [], []
     for slot in slots:
-        label = slot[0] if len(slot) == 1 else "one of: " + ", ".join(slot)
-        (matched if slot_weight(person, slot) > 0 else missing).append(label)
+        if slot_weight(person, slot) > 0:
+            # say which skill the learner actually has (for an "any of" slot: their strongest one)
+            matched.append(max(slot, key=lambda skill: skill_weight(person, skill)))
+        else:
+            missing.append(slot[0] if len(slot) == 1 else "one of: " + ", ".join(slot))
     return MatchResult(
         eligible=True,
         score=_raw_score(coverage, semantic, goal),

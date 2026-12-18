@@ -115,6 +115,7 @@ describe('admin publishing', () => {
     answers['/api/admin/opportunities'] = [draft]
     answers['/api/admin/opportunities/d1/publish'] = { ...draft, is_verified: true }
     renderApp('/admin', loggedInAs(admin))
+    fireEvent.click(await screen.findByRole('button', { name: /opportunities and events/i }))
     expect(await screen.findByText(/draft, not public/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /publish…/i }))
     const confirm = screen.getByRole('button', { name: /^publish$/i })
@@ -128,6 +129,7 @@ describe('admin publishing', () => {
   it('opens the form from the "New opportunity" button', async () => {
     answers['/api/admin/opportunities'] = []
     renderApp('/admin', loggedInAs(admin))
+    fireEvent.click(await screen.findByRole('button', { name: /opportunities and events/i }))
     fireEvent.click(await screen.findByRole('button', { name: /new opportunity/i }))
     expect(await screen.findByLabelText('Title')).toBeTruthy()
     expect(screen.getByRole('button', { name: /save as draft/i })).toBeTruthy()
