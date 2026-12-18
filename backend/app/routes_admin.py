@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import ai, extract
+from app import ai, alerts, extract
 from app.auth import AuthUser, require_admin
 from app.database import get_db
 from app.embeddings import embed
@@ -183,8 +183,9 @@ def get_or_404(db: Session, opportunity_id: uuid.UUID) -> Opportunity:
     return opp
 
 
-def after_publish(db: Session, opp: Opportunity) -> None:
-    """Runs right after an item becomes public. Phase 8 replaces this body to compute matches and queue alerts."""
+def after_publish(db: Session, opp: Opportunity) -> dict:
+    """Runs right after an item becomes public: works out who matches and queues (or sends) the WhatsApp alerts."""
+    return alerts.on_published(db, opp)
 
 
 @router.get("/opportunities")
@@ -270,8 +271,8 @@ def publish(opportunity_id: uuid.UUID, body: PublishIn, db: Session = Depends(ge
     opp.verified_by = admin.id
     opp.last_checked_at = utcnow()
     db.commit()
-    after_publish(db, opp)
-    return admin_payload(opp)
+    outcome = after_publish(db, opp)
+    return {**admin_payload(opp), "alerts": outcome}
 
 
 @router.post("/opportunities/{opportunity_id}/unpublish")

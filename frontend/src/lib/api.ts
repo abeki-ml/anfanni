@@ -469,7 +469,7 @@ export const adminCreateOpportunity = (form: OpportunityForm) => request<AdminOp
 export const adminSaveOpportunity = (id: string, form: OpportunityForm) =>
   request<AdminOpportunity>(`/api/admin/opportunities/${id}`, { method: 'PUT', body: form, ...admin })
 export const adminOpportunityAction = (id: string, action: 'publish' | 'unpublish' | 'recheck' | 'close' | 'duplicate', checked = false) =>
-  request<AdminOpportunity>(`/api/admin/opportunities/${id}/${action}`, {
+  request<AdminOpportunity & { alerts?: AlertSummary }>(`/api/admin/opportunities/${id}/${action}`, {
     method: 'POST',
     body: action === 'publish' || action === 'recheck' ? { checked_official_source: checked } : undefined,
     ...admin,
@@ -484,3 +484,37 @@ export const adminScoreReview = (id: string, final_score: number | null, reviewe
 export const adminLessons = () => request<AdminLesson[]>('/api/admin/lessons', admin)
 export const adminSetVideo = (id: string, video: { video_youtube_id: string | null; video_title: string | null; video_creator: string | null }) =>
   request<AdminLesson>(`/api/admin/lessons/${id}`, { method: 'PUT', body: video, ...admin })
+
+/* ---------- Matching and WhatsApp (Phase 8) ---------- */
+
+export type ModuleSuggestion = { skill: string; module_id: string | null; module_title: string | null; track_slug: string | null; track_title: string | null }
+
+export type MatchOut = {
+  eligible: boolean
+  score: number
+  score_if_skills_added: number
+  reasons_failed: string[]
+  matched_skills: string[]
+  missing_skills: string[]
+  suggestions: ModuleSuggestion[]
+  explanation: string
+  has_profile_text: boolean
+}
+
+export type MatchedItem = OpportunityCard & { score: number; matched_skills: string[]; missing_skills: string[]; explanation: string }
+
+export const getMatch = (id: string) => request<MatchOut>(`/api/opportunities/${encodeURIComponent(id)}/match`, { auth: true })
+export const getMatches = () => request<MatchedItem[]>('/api/matches', { auth: true })
+
+export type AlertSummary = { matched: number; alerts: number; sent: number; queued: number; failed: number; error?: string }
+export type WhatsappLog = {
+  configured: boolean
+  template_set: boolean
+  event_template_set: boolean
+  opted_in: number
+  counts: { queued: number; sent: number; delivered: number; failed: number }
+  rows: { id: string; created_at: string; learner: string | null; item: string | null; template: string | null; status: string; error: string | null }[]
+}
+export const adminWhatsapp = () => request<WhatsappLog>('/api/admin/whatsapp', admin)
+export const adminRunAlerts = () => request<AlertSummary>('/api/admin/alerts/run', { method: 'POST', ...admin, timeoutMs: AI_TIMEOUT_MS })
+export const adminSendQueued = () => request<{ sent: number; failed: number; still_queued: number }>('/api/admin/whatsapp/send-queued', { method: 'POST', ...admin, timeoutMs: AI_TIMEOUT_MS })

@@ -5,7 +5,7 @@ import { ExternalLink as ExternalIcon, FileSearch, ShieldAlert } from 'lucide-re
 import {
   Badge, Button, ButtonLink, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, PageHeader, Segmented, TextAreaField, TextField,
 } from '../components/ui'
-import { MentorsPanel, ReviewsPanel, VideosPanel } from '../components/AdminPanels'
+import { MentorsPanel, ReviewsPanel, VideosPanel, WhatsappPanel } from '../components/AdminPanels'
 import { OpportunityEditor } from '../components/OpportunityEditor'
 import { blankForm, formFromDraft, formFromOpportunity, type FormState } from '../lib/opportunityForm'
 import {
@@ -15,13 +15,14 @@ import {
 import { TYPE_LABELS, formatChecked, formatDay } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
-type Tab = 'items' | 'link' | 'mentors' | 'reviews' | 'videos'
+type Tab = 'items' | 'link' | 'mentors' | 'reviews' | 'videos' | 'whatsapp'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'items', label: 'Opportunities and events' },
   { value: 'link', label: 'Add from a link' },
   { value: 'mentors', label: 'Mentors' },
   { value: 'reviews', label: 'Project reviews' },
   { value: 'videos', label: 'Lesson videos' },
+  { value: 'whatsapp', label: 'WhatsApp' },
 ]
 
 function errorText(problem: unknown): string {
@@ -35,14 +36,22 @@ function ItemRow({ item, onEdit, onChanged }: { item: AdminOpportunity; onEdit: 
   const [ticked, setTicked] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<string | null>(null)
 
   async function run(action: 'publish' | 'unpublish' | 'recheck' | 'close' | 'duplicate', label: string) {
     setBusy(label)
     setError(null)
     try {
-      await adminOpportunityAction(item.id, action, ticked)
+      const saved = await adminOpportunityAction(item.id, action, ticked)
       setPanel(null)
       setTicked(false)
+      if (action === 'publish' && saved.alerts) {
+        const a = saved.alerts
+        setOutcome(
+          a.error ??
+            `Published. ${a.matched} learner${a.matched === 1 ? '' : 's'} match; ${a.alerts} alert${a.alerts === 1 ? '' : 's'}: ${a.sent} sent, ${a.queued} waiting in the queue, ${a.failed} failed.`,
+        )
+      }
       onChanged()
     } catch (problem) {
       setError(errorText(problem))
@@ -96,6 +105,7 @@ function ItemRow({ item, onEdit, onChanged }: { item: AdminOpportunity; onEdit: 
         </div>
       )}
       {error && <Notice tone="error">{error}</Notice>}
+      {outcome && <Notice tone="success">{outcome}</Notice>}
     </li>
   )
 }
@@ -238,6 +248,7 @@ function AdminTools() {
       {tab === 'mentors' && <MentorsPanel />}
       {tab === 'reviews' && <ReviewsPanel />}
       {tab === 'videos' && <VideosPanel />}
+      {tab === 'whatsapp' && <WhatsappPanel />}
     </div>
   )
 }

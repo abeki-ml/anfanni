@@ -37,6 +37,7 @@ const fakeAnswers: Record<string, unknown> = {
     last_checked_at: '2026-12-10T10:00:00Z', verified: true, description: 'Paid remote internships.', eligibility_text: null, benefits: null,
     application_url: null, registration_url: null, organiser_community: null,
   },
+  '/api/matches': [],
   '/api/events': { dated: [], watch: [] },
   '/api/events?when=week': { dated: [], watch: [] },
   '/api/communities': [],

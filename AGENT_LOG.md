@@ -499,6 +499,38 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+### Step 8.1 (matching, WhatsApp alerts and webhook)
+**What I did:**
+- Files created:
+  - `backend/app/matching.py`: pure functions (no database, no AI). Hard filters (age range, education, area, must-have skills, in-person events outside Kwara), then the brief's formula: 60% skill coverage (verified = 1.0, self-reported = 0.5, missing = 0) + 25% semantic + 15% goal; with no required skills 70% semantic + 30% goal; events 70% topic + 30% goal. `suggest_modules` points each missing skill to the module that teaches it, or says there is no lesson yet. `explain` writes the sentence.
+  - `backend/app/alerts.py`: loads learners and items, stores matches, and holds ALL the alert rules in one function (`alert_decision`): opted in (and the events box for events), a saved number, score at least 70 (events 60), event at least 3 days away, no other alert in the last 24 hours, never the same item twice. Messages are queued first, then sent if WhatsApp is set up.
+  - `backend/app/whatsapp.py`: sends approved template messages through the Cloud API; webhook `GET` (verify token) and `POST` (signature check with HMAC-SHA256 and the app secret; STOP opts the learner out of everything; delivery statuses update the log and never move backwards).
+  - `backend/app/routes_match.py`: `GET /api/opportunities/{id}/match`, `GET /api/matches`, and the admin WhatsApp log, "send queued" and "run matching and alerts now".
+  - `backend/app/formatting.py`: date text for messages in Nigerian time.
+  - Tests: `test_matching.py` (18), `test_alerts_whatsapp.py` (37).
+- Files changed: `backend/app/routes_admin.py` (publishing now runs matching and returns an alert summary; a failure there never undoes the publish), `backend/app/main.py`, `backend/app/config.py` (`WHATSAPP_API_VERSION`, default v21.0), `backend/tests/test_admin.py` (the 403 gate now covers the three new admin routes).
+**Commands Faridat needs to run:** none new. To send real messages she must set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME` (and `WHATSAPP_EVENT_TEMPLATE_NAME`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`) in `backend/.env`, have the templates approved by Meta, and point the Meta webhook at `/api/whatsapp/webhook` (ngrok in development). Then press "Send queued alerts" in Admin, WhatsApp.
+**Decisions:**
+- Semantic part is rescaled: raw similarity ÷ 0.25, capped at 1. I measured the best real matches from our offline "hashed word" embeddings at about 0.2; without the rescale nobody could reach the brief's 70 threshold — alternative: download a large embedding model — rejected earlier (no downloads, works offline). Change `SEMANTIC_FULL_MARK` to tune it.
+- Goal match: the opportunity's own `goal_tags` first, then a type default (grant = business, internship = job/remote, and so on); 0.5 when the learner recorded no goals — alternative: 0 — would punish people who skipped the question.
+- Missing answers (age, education, area) never exclude a learner. The age check uses the whole range: a 30-35 learner passes a "35 or younger" rule; a 36+ learner does not.
+- If WhatsApp is not set up the alert is saved as queued, with the reason shown in the admin log — this is the brief's fallback. Queued alerts count toward the 24-hour limit; failed ones do not.
+- A STOP reply turns off both alert boxes. It is recorded in the log as "inbound: STOP".
+- Matches refresh each time a learner opens the dashboard or an opportunity (about 40 rows); "nightly" is a button (`Run matching and alerts now`) that a scheduler can call later — alternative: a background job — rejected for now (no extra moving parts).
+- Known limit: the webhook finds the learner by their saved number, so a learner who typed their number differently from WhatsApp's format would not be found on STOP. Numbers are checked to be international format when saved, which makes this unlikely.
+**Errors and fixes:** "machine learning basics" found no module → words like "basics" and "intro" are now ignored when matching a skill to a module; three test expectations were my own arithmetic mistakes and were corrected.
+**My own test runs (not Faridat's check):** backend `pytest` 302 passed. I could NOT test a real message to a phone: I have no Meta credentials. The HTTP call is tested against a stand-in and the request shape follows Meta's Cloud API.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 8.2 (frontend: matches and the WhatsApp log)
+**What I did:**
+- Files created: `frontend/src/components/MatchCard.tsx` (your match, what you have, what is missing, which lesson to take, the "reach N%" line, or why you are not eligible; logged-out visitors are invited to log in), `frontend/src/Matching.test.tsx` (7 tests).
+- Files changed: `frontend/src/pages/Opportunities.tsx` (match card on the detail page), `frontend/src/pages/Dashboard.tsx` ("Matches for you"), `frontend/src/components/AdminPanels.tsx` (WhatsApp tab: set-up status, counts, run alerts, send queued, the log with names and no numbers), `frontend/src/pages/Admin.tsx` (WhatsApp tab; publishing shows how many learners matched and how many alerts were sent or queued), `frontend/src/lib/api.ts`, `frontend/src/App.test.tsx`.
+**My own test runs (not Faridat's check):** frontend `npm test` 110 passed; `npm run build` and `npm run lint` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

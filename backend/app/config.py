@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     whatsapp_template_name: str = ""
     whatsapp_event_template_name: str = ""
     whatsapp_template_lang: str = "en"
+    whatsapp_api_version: str = "v21.0"  # Meta's Graph API version; change here when Meta retires it
     alert_min_score: int = 70  # brief: send an alert at 70+
     event_alert_min_score: int = 60
     alert_cooldown_hours: int = 24  # at most one alert per learner per 24 hours (brief default)

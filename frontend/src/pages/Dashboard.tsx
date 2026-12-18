@@ -3,7 +3,7 @@
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section } from '../components/ui'
-import { getDashboard, getEvents } from '../lib/api'
+import { getDashboard, getEvents, getMatches } from '../lib/api'
 import { formatEventWhen } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
@@ -26,6 +26,34 @@ function EventsThisWeek() {
                   {event.event_start ? formatEventWhen(event.event_start, event.event_end, event.time_known) : ''}
                   {event.city ? ` · ${event.city}` : ''}
                 </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+// "Matches for you": the best-fitting verified opportunities. A bonus too, so a failure shows nothing.
+function BestMatches() {
+  const matches = useLoad(getMatches, [])
+  if (matches.status !== 'ready' || !Array.isArray(matches.data)) return null
+  const items = matches.data.filter((m) => m.type !== 'event').slice(0, 3)
+  return (
+    <Section title="Matches for you" action={<Link to="/opportunities" className="text-sm font-medium text-brand underline underline-offset-2">All opportunities</Link>}>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">No verified opportunities match you yet. New ones are added after a person checks them.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link to={`/opportunities/${item.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-semibold">{item.title}</span>
+                  <span className="shrink-0 text-sm font-semibold text-brand">{item.score}% match</span>
+                </span>
+                <span className="text-sm text-muted">{item.explanation}</span>
               </Link>
             </li>
           ))}
@@ -117,6 +145,8 @@ export default function Dashboard() {
             ))}
           </ul>
         </Section>
+
+        <BestMatches />
 
         <EventsThisWeek />
       </div>

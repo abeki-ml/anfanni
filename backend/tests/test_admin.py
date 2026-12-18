@@ -21,6 +21,7 @@ ADMIN_ROUTES = [
     ("post", "/api/admin/expire"), ("get", "/api/admin/mentors"), ("post", "/api/admin/mentors"),
     ("put", f"/api/admin/mentors/{ZERO}"), ("get", "/api/admin/mentor-requests"), ("get", "/api/admin/submissions"),
     ("put", f"/api/admin/submissions/{ZERO}"), ("get", "/api/admin/lessons"), ("put", f"/api/admin/lessons/{ZERO}"),
+    ("get", "/api/admin/whatsapp"), ("post", "/api/admin/whatsapp/send-queued"), ("post", "/api/admin/alerts/run"),
 ]
 
 

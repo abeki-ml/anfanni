@@ -2,6 +2,7 @@
 // Every item shown here was checked by a person against its official source. Unverified items never reach this page.
 
 import { useState } from 'react'
+import { MatchCard } from '../components/MatchCard'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, CalendarPlus, ExternalLink as ExternalIcon, MapPin, SearchX } from 'lucide-react'
 import {
@@ -352,31 +353,34 @@ export function OpportunityDetail() {
           <Notice tone="info">Always confirm the dates and rules on the official page before you apply. They can change.</Notice>
         </div>
 
-        <Card className="flex h-fit flex-col gap-4">
-          <dl className="flex flex-col gap-4">
-            {isEvent && o.event_start ? (
-              <Fact label="When">{formatEventWhen(o.event_start, o.event_end, o.time_known)}</Fact>
-            ) : isEvent ? (
-              <Fact label="When">{o.recurrence_note ?? 'Date not announced yet'}</Fact>
-            ) : (
-              <Fact label="Deadline">{o.status === 'watch' ? (o.recurrence_note ?? o.deadline_note ?? 'Not announced') : o.deadline ? formatDay(o.deadline) : (o.deadline_note ?? 'No deadline announced')}</Fact>
-            )}
-            {place && <Fact label="Where">{place}</Fact>}
-            {o.mode && <Fact label="Format">{MODE_LABELS[o.mode]}</Fact>}
-            {o.cost && <Fact label="Cost">{o.price_note ? `${COST_LABELS[o.cost]}: ${o.price_note}` : COST_LABELS[o.cost]}</Fact>}
-            {o.location_scope && <Fact label="Open to">{SCOPE_LABELS[o.location_scope]}</Fact>}
-            {o.organiser_community && <Fact label="Organiser">{o.organiser_community}</Fact>}
-          </dl>
-          <hr className="border-line" />
-          <div className="flex flex-col gap-1 text-sm">
-            <p className="font-medium">Verified{checked ? ` · checked ${checked}` : ''}</p>
-            {o.source_url && (
-              <a href={o.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand underline underline-offset-2">
-                {o.source_type ? SOURCE_LABELS[o.source_type] : 'Source'} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
-              </a>
-            )}
-          </div>
-        </Card>
+        <div className="flex h-fit flex-col gap-4">
+          <MatchCard id={o.id} />
+          <Card className="flex flex-col gap-4">
+            <dl className="flex flex-col gap-4">
+              {isEvent && o.event_start ? (
+                <Fact label="When">{formatEventWhen(o.event_start, o.event_end, o.time_known)}</Fact>
+              ) : isEvent ? (
+                <Fact label="When">{o.recurrence_note ?? 'Date not announced yet'}</Fact>
+              ) : (
+                <Fact label="Deadline">{o.status === 'watch' ? (o.recurrence_note ?? o.deadline_note ?? 'Not announced') : o.deadline ? formatDay(o.deadline) : (o.deadline_note ?? 'No deadline announced')}</Fact>
+              )}
+              {place && <Fact label="Where">{place}</Fact>}
+              {o.mode && <Fact label="Format">{MODE_LABELS[o.mode]}</Fact>}
+              {o.cost && <Fact label="Cost">{o.price_note ? `${COST_LABELS[o.cost]}: ${o.price_note}` : COST_LABELS[o.cost]}</Fact>}
+              {o.location_scope && <Fact label="Open to">{SCOPE_LABELS[o.location_scope]}</Fact>}
+              {o.organiser_community && <Fact label="Organiser">{o.organiser_community}</Fact>}
+            </dl>
+            <hr className="border-line" />
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="font-medium">Verified{checked ? ` · checked ${checked}` : ''}</p>
+              {o.source_url && (
+                <a href={o.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand underline underline-offset-2">
+                  {o.source_type ? SOURCE_LABELS[o.source_type] : 'Source'} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
     </>
   )

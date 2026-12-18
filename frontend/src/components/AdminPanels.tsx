@@ -7,7 +7,7 @@ import {
   Badge, Button, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, Section, SelectField, Table, TextField,
 } from './ui'
 import {
-  adminLessons, adminMentorRequests, adminMentors, adminReviews, adminSaveMentor, adminScoreReview, adminSetVideo,
+  adminLessons, adminMentorRequests, adminMentors, adminReviews, adminRunAlerts, adminSaveMentor, adminScoreReview, adminSendQueued, adminSetVideo, adminWhatsapp,
   type AdminLesson, type AdminMentor, type AdminReview,
 } from '../lib/api'
 import { formatChecked } from '../lib/format'
@@ -279,3 +279,81 @@ export function VideosPanel() {
   )
 }
 
+
+/* ---------- WhatsApp log ---------- */
+
+const STATUS_BADGE: Record<string, 'success' | 'neutral' | 'warning' | 'closing'> = { delivered: 'success', sent: 'neutral', queued: 'warning', failed: 'closing' }
+
+export function WhatsappPanel() {
+  const page = useLoad(adminWhatsapp, [])
+  const [busy, setBusy] = useState<'run' | 'send' | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+
+  if (page.status === 'loading') return <LoadingState label="Loading the WhatsApp log…" />
+  if (page.status === 'error') return <ErrorState message={page.message} onRetry={page.retry} />
+  const log = page.data
+  const reload = page.reload // taken here, while TypeScript knows the page is ready
+
+  async function run(kind: 'run' | 'send') {
+    setBusy(kind)
+    setMessage(null)
+    try {
+      if (kind === 'run') {
+        const r = await adminRunAlerts()
+        setMessage({ tone: 'success', text: `Checked every learner: ${r.matched} matches, ${r.alerts} new alerts (${r.sent} sent, ${r.queued} queued, ${r.failed} failed).` })
+      } else {
+        const r = await adminSendQueued()
+        setMessage({ tone: 'success', text: `${r.sent} sent, ${r.failed} failed, ${r.still_queued} still waiting.` })
+      }
+      reload()
+    } catch (problem) {
+      setMessage({ tone: 'error', text: errorText(problem) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {log.configured && log.template_set ? (
+        <Notice tone="success">WhatsApp is set up. Alerts are sent as approved templates, only to learners who opted in.</Notice>
+      ) : (
+        <Notice tone="warning">
+          <p className="font-medium">WhatsApp is not fully set up, so alerts wait in the queue below.</p>
+          <p>Add WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_TEMPLATE_NAME to backend/.env, restart the backend, then press “Send queued alerts”.</p>
+        </Notice>
+      )}
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {[['Opted in', log.opted_in], ['Queued', log.counts.queued], ['Sent', log.counts.sent], ['Delivered', log.counts.delivered], ['Failed', log.counts.failed]].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-line bg-surface p-4">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+            <dd className="mt-1 text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => run('run')} loading={busy === 'run'}>Run matching and alerts now</Button>
+        <Button variant="secondary" onClick={() => run('send')} loading={busy === 'send'} disabled={!log.configured}>Send queued alerts</Button>
+      </div>
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      {log.rows.length === 0 ? (
+        <EmptyState title="No messages yet" message="When a learner who opted in matches a newly published opportunity, the alert appears here. Learners' phone numbers are never shown." />
+      ) : (
+        <Table>
+          <thead><tr><th>When</th><th>Learner</th><th>About</th><th>Status</th><th>Note</th></tr></thead>
+          <tbody>
+            {log.rows.map((r) => (
+              <tr key={r.id}>
+                <td className="whitespace-nowrap">{formatChecked(r.created_at)}</td>
+                <td>{r.learner ?? 'Unknown'}</td>
+                <td>{r.item ?? r.template ?? '-'}</td>
+                <td><Badge variant={STATUS_BADGE[r.status] ?? 'neutral'}>{r.status}</Badge></td>
+                <td className="text-muted">{r.template === 'inbound: STOP' ? 'Replied STOP: opted out' : (r.error ?? '')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </div>
+  )
+}
