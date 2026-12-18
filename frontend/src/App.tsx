@@ -9,10 +9,10 @@ import DesignSystem from './pages/DesignSystem'
 import Privacy from './pages/Privacy'
 import Profile from './pages/Profile'
 import Dashboard from './pages/Dashboard'
+import Guide from './pages/Guide'
 import Lesson from './pages/Lesson'
 import { TrackList, TrackPage } from './pages/Tracks'
 import {
-  Guide,
   NotFound,
   Onboarding,
   OpportunityDetail,

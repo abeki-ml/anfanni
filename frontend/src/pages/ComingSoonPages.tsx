@@ -7,7 +7,6 @@ import {
   Briefcase,
   Compass,
   FolderKanban,
-  Sparkles,
   Rocket,
   type LucideIcon,
 } from 'lucide-react'
@@ -47,15 +46,6 @@ export const Onboarding = () => (
     phase="Phase 5"
     icon={Compass}
     what="A short form about what you already know and what you want. The Career Guide then recommends a track and shows why."
-  />
-)
-
-export const Guide = () => (
-  <ComingSoon
-    title="Career Guide"
-    phase="Phase 4"
-    icon={Sparkles}
-    what="Chat with the AI Career Guide about tracks and careers. When you need a person, tap “Talk to a mentor”."
   />
 )
 

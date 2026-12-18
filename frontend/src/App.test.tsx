@@ -46,6 +46,7 @@ beforeEach(() => {
           ? new Response(JSON.stringify({ ok: true }), { status: 200 })
           : new Response(JSON.stringify({ detail: 'Not allowed.' }), { status: adminAnswer })
       }
+      if (path.startsWith('/api/chat')) return new Response('[]', { status: 200 })
       if (path in fakeAnswers) return new Response(JSON.stringify(fakeAnswers[path]), { status: 200 })
       return new Response(JSON.stringify({ status: 'ok' }), { status: 200 })
     }),

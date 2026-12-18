@@ -3,11 +3,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, BookOpen, CircleCheck, Clock, ExternalLink as ExternalIcon, VideoOff } from 'lucide-react'
+import { ChatBox } from '../components/ChatBox'
 import { Markdown } from '../components/Markdown'
+import { MentorButton } from '../components/Mentor'
 import { Quiz } from '../components/Quiz'
 import { VideoEmbed } from '../components/VideoEmbed'
 import { Badge, ButtonLink, Card, EmptyState, ErrorState, LoadingState, Notice, PageHeader, Section } from '../components/ui'
-import { getLesson, type QuizResult } from '../lib/api'
+import { getLesson, sendTutor, type QuizResult } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useTextOnly } from '../lib/textOnly'
 
@@ -137,6 +139,19 @@ export default function Lesson() {
             <Quiz key={lesson.id} lesson={lesson} onDone={onQuizDone} />
           </Section>
         )}
+
+        <Section title="Ask the AI tutor">
+          <p className="-mt-2 text-sm text-muted">Stuck on something in this lesson? The tutor explains using the notes above and gives hints, not full answers to the quiz.</p>
+          <ChatBox
+            key={lesson.id}
+            context={`tutor:${lesson.id}`}
+            send={(message) => sendTutor(lesson.id, message)}
+            label="Tutor"
+            placeholder="Ask about this lesson…"
+            suggestions={[`Explain "${lesson.title}" in simple words`, 'Give me an example from everyday life in Nigeria']}
+            footer={<MentorButton />}
+          />
+        </Section>
 
         <nav aria-label="Lesson navigation" className="flex items-center justify-between gap-3 border-t border-line pt-6">
           {lesson.previous_lesson_id ? (

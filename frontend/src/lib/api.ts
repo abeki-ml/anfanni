@@ -214,3 +214,14 @@ export const getLesson = (id: string) => request<LessonOut>(`/api/lessons/${id}`
 export const submitQuiz = (id: string, answers: number[]) =>
   request<QuizResult>(`/api/lessons/${id}/quiz`, { method: 'POST', body: { answers }, auth: true })
 export const getDashboard = () => request<DashboardOut>('/api/dashboard', { auth: true })
+
+/* ---------- AI chats (Phase 4) ---------- */
+
+export type ChatMessage = { role: 'user' | 'assistant'; content: string }
+export type ChatReply = { reply: string; sources: { lesson_id: string; title: string }[] }
+
+export const getChat = (context: string) => request<ChatMessage[]>(`/api/chat?context=${encodeURIComponent(context)}`, { auth: true })
+export const sendGuide = (message: string) =>
+  request<ChatReply>('/api/guide/chat', { method: 'POST', body: { message }, auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const sendTutor = (lessonId: string, message: string) =>
+  request<ChatReply>('/api/tutor', { method: 'POST', body: { lesson_id: lessonId, message }, auth: true, timeoutMs: AI_TIMEOUT_MS })

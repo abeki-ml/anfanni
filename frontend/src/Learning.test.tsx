@@ -34,6 +34,7 @@ function backend(withVideo: boolean, score: number) {
           { status: 200 },
         )
       }
+      if (url.includes('/api/chat')) return new Response('[]', { status: 200 }) // the tutor's saved messages
       return new Response(JSON.stringify(lesson(withVideo)), { status: 200 })
     }),
   )
