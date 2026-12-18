@@ -17,9 +17,9 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
-    # extra="ignore": the .env file will hold keys for later phases (Groq,
-    # WhatsApp). Ignore them for now instead of crashing.
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    # extra="ignore": unknown keys in .env do not crash the app.
+    # env_ignore_empty: a key left blank in .env (like in .env.example) means "use the default".
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", env_ignore_empty=True)
 
     # The one website address allowed to call this backend (CORS).
     frontend_origin: str = DEFAULT_FRONTEND_ORIGIN
@@ -29,6 +29,31 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""  # secret; not needed until "delete my account"
     supabase_jwt_secret: str = ""  # ONLY for old projects that still sign tokens with a shared secret
     database_url: str = ""  # secret: contains the database password
+
+    # Groq AI (Phase 4). Empty key = the AI features say "not set up yet"; the rest of the app keeps working.
+    groq_api_key: str = ""  # secret
+    groq_model: str = ""  # chosen from Groq's current model list; never hard-coded
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    ai_requests_per_hour: int = 30  # per learner (brief default for FARIDAT TO DECIDE item 7)
+
+    # Learning rules (brief defaults for FARIDAT TO DECIDE items 3).
+    quiz_pass_mark: int = 60  # percent
+    project_pass_mark: int = 70  # percent
+
+    # Mentor (Phase 5): read ONLY by the seed script, then served from the database to logged-in learners.
+    mentor_whatsapp_number: str = ""
+
+    # WhatsApp Cloud API (Phase 8). All empty = alerts are queued in the admin log instead of sent.
+    whatsapp_token: str = ""  # secret
+    whatsapp_phone_number_id: str = ""
+    whatsapp_verify_token: str = ""  # secret
+    whatsapp_app_secret: str = ""  # secret
+    whatsapp_template_name: str = ""
+    whatsapp_event_template_name: str = ""
+    whatsapp_template_lang: str = "en"
+    alert_min_score: int = 70  # brief: send an alert at 70+
+    event_alert_min_score: int = 60
+    alert_cooldown_hours: int = 24  # at most one alert per learner per 24 hours (brief default)
 
     @field_validator("frontend_origin", mode="before")
     @classmethod

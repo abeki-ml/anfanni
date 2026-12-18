@@ -7,14 +7,11 @@ import {
   Briefcase,
   Compass,
   FolderKanban,
-  GraduationCap,
-  House,
   Sparkles,
   Rocket,
   type LucideIcon,
 } from 'lucide-react'
 import { Badge, ButtonLink, Card, EmptyState, PageHeader } from '../components/ui'
-import { useAuth } from '../lib/authContext'
 
 type ComingSoonProps = {
   title: string
@@ -53,19 +50,6 @@ export const Onboarding = () => (
   />
 )
 
-export const Dashboard = () => {
-  const { profile } = useAuth()
-  return (
-    <ComingSoon
-      title="Dashboard"
-      subtitle={profile ? `Welcome, ${profile.full_name}.` : undefined}
-      phase="Phase 3"
-      icon={House}
-      what="Your progress, your next lesson, and later the tech events happening in Ilorin this week."
-    />
-  )
-}
-
 export const Guide = () => (
   <ComingSoon
     title="Career Guide"
@@ -74,32 +58,6 @@ export const Guide = () => (
     what="Chat with the AI Career Guide about tracks and careers. When you need a person, tap “Talk to a mentor”."
   />
 )
-
-export const Tracks = () => {
-  const { slug } = useParams()
-  return (
-    <ComingSoon
-      title={slug ? 'Learning track' : 'Learning tracks'}
-      phase="Phase 3"
-      icon={GraduationCap}
-      what="AI Engineering, Machine Learning Engineering and Data Analysis, with modules and lessons."
-      detail={slug ? `Track: ${slug}` : undefined}
-    />
-  )
-}
-
-export const Lesson = () => {
-  const { id } = useParams()
-  return (
-    <ComingSoon
-      title="Lesson"
-      phase="Phase 3"
-      icon={GraduationCap}
-      what="An embedded video, short notes, a quiz and a box to ask the AI tutor."
-      detail={`Lesson: ${id}`}
-    />
-  )
-}
 
 export const Project = () => {
   const { id } = useParams()

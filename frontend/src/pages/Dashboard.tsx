@@ -1,0 +1,94 @@
+// The learner's home: what to do next and how far they have come.
+
+import { Link } from 'react-router'
+import { ArrowRight, Compass } from 'lucide-react'
+import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section } from '../components/ui'
+import { getDashboard } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+
+export default function Dashboard() {
+  const page = useLoad(getDashboard, [])
+
+  if (page.status === 'loading') return <LoadingState label="Loading your dashboard…" />
+  if (page.status === 'error') {
+    return page.status_code === 404 ? (
+      <ErrorState
+        title="Your profile is not saved yet"
+        message="Finish creating your profile first, then your dashboard will appear."
+        onRetry={page.retry}
+      />
+    ) : (
+      <ErrorState message={page.message} onRetry={page.retry} />
+    )
+  }
+
+  const board = page.data
+  const firstName = board.full_name.split(' ')[0]
+
+  return (
+    <>
+      <PageHeader title={`Welcome, ${firstName}`} subtitle="Here is where you left off." />
+      <div className="flex flex-col gap-10">
+        {board.needs_onboarding && (
+          <Card className="flex flex-col items-start gap-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted">
+              <Compass aria-hidden="true" className="h-4 w-4" /> Find your track
+            </div>
+            <h2 className="text-xl font-semibold">Not sure where to start?</h2>
+            <p className="max-w-xl text-muted">Tell us what you already know. We will recommend a track and show you exactly why.</p>
+            <ButtonLink to="/onboarding">Find my track</ButtonLink>
+          </Card>
+        )}
+
+        <Section title="Next up">
+          {board.next_lesson ? (
+            <Card className="flex flex-col items-start gap-3">
+              <p className="text-sm text-muted">
+                {board.next_lesson.track_title} · {board.next_lesson.module_title}
+              </p>
+              <h3 className="text-xl font-semibold">{board.next_lesson.title}</h3>
+              <ButtonLink to={`/lessons/${board.next_lesson.id}`}>
+                {board.completed_lessons ? 'Continue' : 'Start lesson'} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </ButtonLink>
+            </Card>
+          ) : (
+            <Card className="flex flex-col items-start gap-3">
+              <p className="text-muted">
+                {board.completed_lessons
+                  ? 'You have finished every lesson that is ready in your track. New lessons are being added.'
+                  : 'Pick a track to see your next lesson here.'}
+              </p>
+              <ButtonLink to="/tracks" variant="secondary">
+                Browse tracks
+              </ButtonLink>
+            </Card>
+          )}
+        </Section>
+
+        <Section title="Your progress" action={<Link to="/tracks" className="text-sm font-medium text-brand underline underline-offset-2">All tracks</Link>}>
+          <ul className="flex flex-col gap-3">
+            {board.tracks.map((track) => (
+              <li key={track.slug}>
+                <Link to={`/tracks/${track.slug}`} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold">
+                      {track.title}
+                      {track.recommended && <span className="ml-2 text-xs font-medium text-brand">Recommended for you</span>}
+                    </span>
+                    <span className="shrink-0 text-sm text-muted">
+                      {track.completed_count} of {track.lesson_count}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={track.lesson_count ? (100 * track.completed_count) / track.lesson_count : 0}
+                    label={`Progress in ${track.title}`}
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
+    </>
+  )
+}

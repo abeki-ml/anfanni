@@ -8,17 +8,17 @@ import Auth from './pages/Auth'
 import DesignSystem from './pages/DesignSystem'
 import Privacy from './pages/Privacy'
 import Profile from './pages/Profile'
+import Dashboard from './pages/Dashboard'
+import Lesson from './pages/Lesson'
+import { TrackList, TrackPage } from './pages/Tracks'
 import {
-  Dashboard,
   Guide,
-  Lesson,
   NotFound,
   Onboarding,
   OpportunityDetail,
   Opportunities,
   Portfolio,
   Project,
-  Tracks,
 } from './pages/ComingSoonPages'
 
 // When you open a new page, start at the top (like turning to a fresh page in a book).
@@ -49,8 +49,8 @@ export default function App() {
         {/* Learner frame: sidebar / bottom bar and top bar */}
         <Route element={<AppLayout />}>
           {/* Open to everyone */}
-          <Route path="/tracks" element={<Tracks />} />
-          <Route path="/tracks/:slug" element={<Tracks />} />
+          <Route path="/tracks" element={<TrackList />} />
+          <Route path="/tracks/:slug" element={<TrackPage />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/design" element={<DesignSystem />} />

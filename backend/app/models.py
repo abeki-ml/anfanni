@@ -79,6 +79,8 @@ class Track(Timestamps, Base):
     who_its_for: Mapped[str | None] = mapped_column(Text)
     device_needed: Mapped[str | None] = mapped_column(String(200))
     skills_taught: Mapped[list[str]] = mapped_column(TextList, default=list)
+    # "What you'll learn to use" (brief Section 18): [{"label": "Languages", "items": ["Python", ...]}]
+    tools: Mapped[list[dict] | None] = mapped_column(JsonType)
 
 
 class Module(Timestamps, Base):
@@ -159,6 +161,7 @@ class Profile(Timestamps, Base):
     goals: Mapped[list[str]] = mapped_column(TextList, default=list)
     interests: Mapped[list[str]] = mapped_column(TextList, default=list)
     bio: Mapped[str | None] = mapped_column(Text)
+    onboarding_text: Mapped[str | None] = mapped_column(Text)  # what the learner wrote about themselves (Phase 5)
     portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False)
     recommended_track_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="SET NULL"))
     role: Mapped[str] = mapped_column(String(10), default="learner")

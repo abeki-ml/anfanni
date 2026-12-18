@@ -8,7 +8,9 @@ import { supabase } from './supabase'
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
 // Give up after 8 seconds so the page never "loads" forever on a weak connection.
+// (AI answers can take longer, so those calls pass AI_TIMEOUT_MS.)
 const TIMEOUT_MS = 8000
+export const AI_TIMEOUT_MS = 45000
 
 // A small error type so the screen can show a friendly message.
 export class ApiError extends Error {
@@ -68,17 +70,21 @@ async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null
 }
 
-async function request<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: { method?: string; body?: unknown; auth?: boolean | 'optional'; timeoutMs?: number } = {},
+): Promise<T> {
   const headers: Record<string, string> = {}
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.auth) {
     const token = await accessToken()
-    if (!token) throw new ApiError('Please log in to continue.', 401)
-    headers.Authorization = `Bearer ${token}`
+    // auth: true = must be logged in. auth: 'optional' = send the login if there is one (public pages).
+    if (!token && options.auth === true) throw new ApiError('Please log in to continue.', 401)
+    if (token) headers.Authorization = `Bearer ${token}`
   }
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? TIMEOUT_MS)
 
   try {
     const response = await fetch(`${API_URL}${path}`, {
@@ -135,3 +141,76 @@ export async function checkAdmin(): Promise<boolean> {
     throw error
   }
 }
+
+/* ---------- Learning (Phase 3) ---------- */
+
+export type TrackSummary = {
+  slug: string
+  title: string
+  summary: string | null
+  device_needed: string | null
+  skills_taught: string[]
+  module_count: number
+  lesson_count: number
+}
+
+export type LessonRef = { id: string; order: number; title: string; est_minutes: number | null; has_video: boolean; completed: boolean }
+export type ModuleOut = { id: string; order: number; title: string; summary: string | null; skills: string[]; lessons: LessonRef[] }
+
+export type TrackDetail = {
+  slug: string
+  title: string
+  summary: string | null
+  who_its_for: string | null
+  device_needed: string | null
+  skills_taught: string[]
+  tools: { label: string; items: string[] }[]
+  modules: ModuleOut[]
+  lesson_count: number
+  completed_count: number
+  next_lesson_id: string | null
+}
+
+export type LessonOut = {
+  id: string
+  title: string
+  track: { slug: string; title: string }
+  module: { order: number; title: string }
+  order: number
+  notes_md: string
+  practice_task_md: string | null
+  est_minutes: number | null
+  video: { youtube_id: string; title: string | null; creator: string | null; url: string | null; minutes: number | null } | null
+  resource: { title: string | null; creator: string | null; url: string | null } | null
+  quiz: { id: string; question: string; options: string[] }[]
+  pass_mark: number
+  progress: { completed: boolean; best_score: number | null }
+  previous_lesson_id: string | null
+  next_lesson_id: string | null
+}
+
+export type QuizResult = {
+  score: number
+  passed: boolean
+  pass_mark: number
+  best_score: number
+  completed: boolean
+  results: { question_id: string; chosen_index: number; correct: boolean; correct_index: number; explanation: string | null }[]
+}
+
+export type DashboardOut = {
+  full_name: string
+  recommended_track_slug: string | null
+  needs_onboarding: boolean
+  tracks: { slug: string; title: string; lesson_count: number; completed_count: number; recommended: boolean }[]
+  completed_lessons: number
+  next_lesson: { id: string; title: string; track_title: string; module_title: string } | null
+}
+
+export const getTracks = () => request<TrackSummary[]>('/api/tracks')
+// Logged-in people also get their finished lessons marked; visitors get the plain track.
+export const getTrack = (slug: string) => request<TrackDetail>(`/api/tracks/${encodeURIComponent(slug)}`, { auth: 'optional' })
+export const getLesson = (id: string) => request<LessonOut>(`/api/lessons/${id}`, { auth: true })
+export const submitQuiz = (id: string, answers: number[]) =>
+  request<QuizResult>(`/api/lessons/${id}/quiz`, { method: 'POST', body: { answers }, auth: true })
+export const getDashboard = () => request<DashboardOut>('/api/dashboard', { auth: true })

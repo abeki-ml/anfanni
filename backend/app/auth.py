@@ -92,6 +92,16 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     return decode_token(credentials.credentials)
 
 
+def get_optional_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> AuthUser | None:
+    """For PUBLIC pages that show a little extra when you are logged in (like ticks on finished lessons)."""
+    if credentials is None:
+        return None
+    try:
+        return decode_token(credentials.credentials)
+    except HTTPException:
+        return None  # a bad or expired token on a public page just means "treat as a visitor"
+
+
 def require_admin(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> AuthUser:
     """Use on every admin route. The role is read from the DATABASE, never from the website."""
     role = db.scalar(select(Profile.role).where(Profile.id == user.id))

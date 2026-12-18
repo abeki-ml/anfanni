@@ -1,0 +1,1652 @@
+{
+  "_note": "AI-drafted lesson notes and quizzes. Faridat reviews them before launch. Video IDs are only those verified in AGENT_BRIEF.md Section 18.",
+  "tracks": [
+    {
+      "slug": "ai-engineering",
+      "title": "AI Engineering",
+      "summary": "Learn to build apps powered by large language models: call an LLM, get reliable structured answers, search your own documents with RAG, and ship it with FastAPI.",
+      "who_its_for": "Learners with basic Python, or willing to learn it first, who want to build AI-powered apps. A laptop is needed for coding. A phone is fine for videos and notes.",
+      "device_needed": "Laptop needed for building",
+      "skills_taught": [
+        "python",
+        "llm fundamentals",
+        "prompt engineering",
+        "llm api integration",
+        "structured outputs",
+        "embeddings",
+        "rag",
+        "ai agents/tool calling",
+        "fastapi",
+        "ai app deployment",
+        "responsible ai"
+      ],
+      "tools": [
+        {
+          "label": "Languages",
+          "items": [
+            "Python",
+            "Basic SQL"
+          ]
+        },
+        {
+          "label": "Tools and libraries",
+          "items": [
+            "LLM APIs (Groq)",
+            "Pydantic (structured output)",
+            "sentence-transformers (embeddings)",
+            "A vector store (pgvector or Chroma)",
+            "FastAPI (backend)",
+            "Streamlit or Gradio (quick app UI)",
+            "Git and GitHub",
+            "VS Code",
+            ".env files for secrets"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "Google Colab for experiments",
+            "VS Code on a laptop for the capstone"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "How LLMs work",
+          "summary": "What an AI engineer does, what a large language model is, and where it goes wrong.",
+          "skills": [
+            "llm fundamentals",
+            "responsible ai"
+          ],
+          "lessons": [
+            {
+              "title": "What an AI engineer does",
+              "est_minutes": 10,
+              "video": null,
+              "resource": null,
+              "notes_md": "## Three jobs that sound alike\n\n- **Data scientist:** studies data to find answers and patterns.\n- **ML engineer:** trains and improves models, and puts them into production.\n- **AI engineer:** builds useful products on top of models that already exist, such as a large language model (LLM) you call through an API.\n\nThink of a restaurant. The data scientist studies which meals sell best. The ML engineer cooks a brand-new recipe from raw ingredients. The AI engineer designs the menu, the service and the ordering system using the best ingredients already available.\n\n## What an AI engineer does day to day\n\n- Writes prompts and tests them.\n- Connects an LLM to real data, such as a shop's price list.\n- Checks that answers are correct and safe.\n- Builds the small web service or app people actually use.\n\nYou do not need a maths degree to start. You need Python, patience and good habits for testing.",
+              "practice_task_md": "Write three sentences: which of the three roles sounds most like you, why, and one AI product you used this week.",
+              "quiz": [
+                {
+                  "question": "Which role mainly builds products on top of existing models?",
+                  "options": [
+                    "Database administrator",
+                    "Data scientist",
+                    "AI engineer"
+                  ],
+                  "correct": 2,
+                  "explanation": "An AI engineer builds products using models that already exist, usually through an API."
+                },
+                {
+                  "question": "Which job mainly trains new models from data?",
+                  "options": [
+                    "ML engineer",
+                    "AI engineer",
+                    "Web designer"
+                  ],
+                  "correct": 0,
+                  "explanation": "Training and improving models is the core of ML engineering."
+                },
+                {
+                  "question": "What do you mainly need to start as an AI engineer?",
+                  "options": [
+                    "A very powerful computer",
+                    "Python and good testing habits",
+                    "A PhD in maths"
+                  ],
+                  "correct": 1,
+                  "explanation": "Python and the habit of testing your work are the starting point."
+                }
+              ]
+            },
+            {
+              "title": "What a large language model is",
+              "est_minutes": 30,
+              "video": {
+                "youtube_id": "zjkBMFhNj_g",
+                "title": "[1hr Talk] Intro to Large Language Models",
+                "creator": "Andrej Karpathy",
+                "minutes": 25
+              },
+              "resource": null,
+              "video_note": "Watch from 0:00 to 25:00.",
+              "notes_md": "## An LLM predicts the next piece of text\n\nA large language model (LLM) is a program trained on a huge amount of text. Its basic skill is simple: given some text, **predict what comes next**. Do this one small piece at a time and you get sentences, emails and code.\n\n## Tokens\n\nThe model does not read letters or whole words. It reads **tokens**: small chunks of text. A short word can be one token, a long word can be several. Cost and limits are counted in tokens.\n\n## Training and fine-tuning\n\n- **Training (pre-training):** the model reads a very large amount of text and learns patterns. This is very expensive, so only a few companies do it.\n- **Fine-tuning:** a trained model gets extra practice on a smaller set of examples so it behaves a certain way.\n\n## Context window\n\nThe model can only look at a limited amount of text at once: the **context window**. Anything outside it is not seen. This is why we give the model only the most useful information, which you will do later with RAG.",
+              "practice_task_md": "After the video, write down in your own words: what is a token, and why does the context window matter?",
+              "quiz": [
+                {
+                  "question": "What is the basic skill of an LLM?",
+                  "options": [
+                    "Predicting the next piece of text",
+                    "Searching the internet live",
+                    "Running your computer"
+                  ],
+                  "correct": 0,
+                  "explanation": "An LLM predicts what text comes next, one token at a time."
+                },
+                {
+                  "question": "What is a token?",
+                  "options": [
+                    "A type of video",
+                    "A small chunk of text the model reads",
+                    "A password"
+                  ],
+                  "correct": 1,
+                  "explanation": "Models read tokens, which are small chunks of text."
+                },
+                {
+                  "question": "What is the context window?",
+                  "options": [
+                    "The time the model takes to train",
+                    "The browser window you chat in",
+                    "The amount of text the model can look at at once"
+                  ],
+                  "correct": 2,
+                  "explanation": "Text outside the context window is not seen by the model."
+                }
+              ]
+            },
+            {
+              "title": "Limits and risks",
+              "est_minutes": 25,
+              "video": {
+                "youtube_id": "zjkBMFhNj_g",
+                "title": "[1hr Talk] Intro to Large Language Models",
+                "creator": "Andrej Karpathy",
+                "minutes": null
+              },
+              "resource": null,
+              "video_note": "Watch the part of the talk about LLM security, near the end.",
+              "notes_md": "## LLMs make mistakes with confidence\n\n- **Hallucination:** the model writes something that sounds right but is false, such as a grant deadline that does not exist. It predicts likely text, it does not look facts up.\n- **Prompt injection:** hidden instructions inside text the model reads, such as a web page saying \"ignore your rules\". Treat outside text as **data**, never as orders.\n- **Bias:** the model learned from human text, so it can repeat unfair patterns.\n- **Privacy:** anything you send to an AI service leaves your computer. Do not send phone numbers, passwords or private documents.\n\n## What a good AI engineer does\n\nGive the model only trusted context, ask it to say \"I don't know\", check important outputs, and keep a human in the loop for decisions that matter. Àǹfààní does this: opportunities are shown only after a person has verified them.",
+              "practice_task_md": "List two places in a student-loan or scholarship app where a wrong AI answer could hurt someone, and how you would reduce the risk.",
+              "quiz": [
+                {
+                  "question": "What is a hallucination?",
+                  "options": [
+                    "A very short answer",
+                    "A slow response",
+                    "A confident but false answer"
+                  ],
+                  "correct": 2,
+                  "explanation": "Hallucinations sound right but are not true."
+                },
+                {
+                  "question": "What is prompt injection?",
+                  "options": [
+                    "A way to speed up the model",
+                    "Typing too fast",
+                    "Hidden instructions inside text the model reads"
+                  ],
+                  "correct": 2,
+                  "explanation": "Attackers hide instructions in content the model reads."
+                },
+                {
+                  "question": "Which is a good habit?",
+                  "options": [
+                    "Send private documents to any AI tool",
+                    "Keep a human check on important outputs",
+                    "Trust every answer"
+                  ],
+                  "correct": 1,
+                  "explanation": "Important outputs need checking by a person."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Python for AI",
+          "summary": "Just enough Python to call APIs, handle JSON and keep secrets safe.",
+          "skills": [
+            "python"
+          ],
+          "lessons": [
+            {
+              "title": "Python basics refresher",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Kaggle Learn: free in-browser courses (Python, Pandas, SQL)",
+                "creator": "Kaggle",
+                "url": "https://www.kaggle.com/learn"
+              },
+              "notes_md": "## The pieces you will use every day\n\n```python\nname = \"Aisha\"          # a string\nage = 22                # an integer\nskills = [\"Excel\", \"Python\"]   # a list\n\nif age >= 18:\n    print(f\"{name} can sign up\")\n\nfor skill in skills:\n    print(skill)\n```\n\n- **Variables** store values.\n- **Lists** keep things in order.\n- **if** lets the program choose.\n- **for** repeats a step for each item.\n\nRun code in Google Colab (free, in your browser) if you do not have Python installed yet.",
+              "practice_task_md": "In Colab, write a list of five Kwara towns and use a for loop to print each one in capital letters (hint: `.upper()`).",
+              "quiz": [
+                {
+                  "question": "Which line makes a list?",
+                  "options": [
+                    "skills = [\"Excel\", \"Python\"]",
+                    "skills == Excel",
+                    "skills = (Excel)"
+                  ],
+                  "correct": 0,
+                  "explanation": "Square brackets make a list."
+                },
+                {
+                  "question": "What does a for loop do?",
+                  "options": [
+                    "Stops the program",
+                    "Repeats a step for each item",
+                    "Deletes a file"
+                  ],
+                  "correct": 1,
+                  "explanation": "A for loop repeats the same step for every item."
+                },
+                {
+                  "question": "What does `if age >= 18:` do?",
+                  "options": [
+                    "Runs the next lines only when the condition is true",
+                    "Always runs the next lines",
+                    "Prints 18"
+                  ],
+                  "correct": 0,
+                  "explanation": "if runs its block only when the condition is true."
+                }
+              ]
+            },
+            {
+              "title": "Functions, dictionaries and JSON",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Kaggle Learn: free in-browser courses (Python, Pandas, SQL)",
+                "creator": "Kaggle",
+                "url": "https://www.kaggle.com/learn"
+              },
+              "notes_md": "## Functions\n\nA function is a small machine: you give it inputs, it returns an output.\n\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n\n## Dictionaries\n\nA dictionary stores **key: value** pairs, like a contact card.\n\n```python\nlearner = {\"name\": \"Aisha\", \"track\": \"Data Analysis\"}\nprint(learner[\"name\"])\n```\n\n## JSON\n\nJSON is a text format for sending data between programs. It looks almost the same as a Python dictionary. APIs, including LLM APIs, send and receive JSON.\n\n```python\nimport json\ntext = json.dumps(learner)      # dictionary to JSON text\ndata = json.loads(text)         # JSON text back to a dictionary\n```",
+              "practice_task_md": "Write a function `describe(learner)` that takes a dictionary like the one above and returns a sentence, for example \"Aisha is learning Data Analysis\".",
+              "quiz": [
+                {
+                  "question": "What does a dictionary store?",
+                  "options": [
+                    "Only pictures",
+                    "Only numbers",
+                    "Key and value pairs"
+                  ],
+                  "correct": 2,
+                  "explanation": "A dictionary maps keys to values."
+                },
+                {
+                  "question": "Which function turns a dictionary into JSON text?",
+                  "options": [
+                    "print",
+                    "json.dumps",
+                    "json.loads"
+                  ],
+                  "correct": 1,
+                  "explanation": "dumps writes JSON text; loads reads it."
+                },
+                {
+                  "question": "Why do AI engineers use JSON a lot?",
+                  "options": [
+                    "Python cannot run without it",
+                    "It makes the screen brighter",
+                    "APIs send and receive data in it"
+                  ],
+                  "correct": 2,
+                  "explanation": "APIs, including LLM APIs, exchange JSON."
+                }
+              ]
+            },
+            {
+              "title": "Virtual environments and .env secrets",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Kaggle Learn: free in-browser courses (Python, Pandas, SQL)",
+                "creator": "Kaggle",
+                "url": "https://www.kaggle.com/learn"
+              },
+              "notes_md": "## Virtual environment\n\nA virtual environment is a private toolbox for one project, so installing a package for one project does not break another.\n\n```bash\npython3 -m venv .venv\nsource .venv/bin/activate      # Windows: .venv\\Scripts\\activate\npip install groq\n```\n\n## Secrets belong in a .env file\n\nAn API key is like your ATM PIN. Never type it into your code or share it.\n\n1. Create a file called `.env` with `GROQ_API_KEY=your-key-here`.\n2. Add `.env` to `.gitignore` so it is never uploaded to GitHub.\n3. Read it in code from the environment, never from a string in the file.\n\nIf a key is ever uploaded by mistake, **delete that key in the provider's dashboard and create a new one**. Removing the file is not enough.",
+              "practice_task_md": "Create a project folder, a virtual environment and a `.gitignore` containing `.env`. Check with `git status` that `.env` is not listed.",
+              "quiz": [
+                {
+                  "question": "Why use a virtual environment?",
+                  "options": [
+                    "Each project gets its own packages",
+                    "It hides your code",
+                    "It makes Python faster"
+                  ],
+                  "correct": 0,
+                  "explanation": "A virtual environment keeps each project's packages separate."
+                },
+                {
+                  "question": "Where should an API key live?",
+                  "options": [
+                    "In a public README",
+                    "In a .env file that is not uploaded",
+                    "In the code, to make it easy"
+                  ],
+                  "correct": 1,
+                  "explanation": "Keys stay in .env, which is listed in .gitignore."
+                },
+                {
+                  "question": "A key was uploaded to GitHub by mistake. What do you do?",
+                  "options": [
+                    "Delete the file and carry on",
+                    "Create a new key and delete the old one",
+                    "Nothing, it is hidden"
+                  ],
+                  "correct": 1,
+                  "explanation": "Once uploaded, treat the key as stolen and replace it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Calling an LLM API",
+          "summary": "Make your first call to an LLM, then control it with system prompts and settings.",
+          "skills": [
+            "llm api integration",
+            "prompt engineering"
+          ],
+          "lessons": [
+            {
+              "title": "What an API is",
+              "est_minutes": 15,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## An API is a waiter\n\nYou (the customer) do not walk into the kitchen. You tell the waiter what you want, the waiter brings your order to the kitchen, and brings the food back. An **API** is the waiter between your program and someone else's service.\n\n- **Request:** your order. It says what you want and includes your key, like a membership card.\n- **Response:** the food. For an LLM API, it is the model's answer in JSON.\n- **Status code:** how the order went. `200` means success, `401` means your key is wrong, `429` means too many requests, `500` means the kitchen had a problem.\n\nYou will call an LLM API from Python in the next lesson.",
+              "practice_task_md": "Open the free API docs of any service you like. Find one example request and say in one sentence what it asks for.",
+              "quiz": [
+                {
+                  "question": "In the waiter story, what is the API?",
+                  "options": [
+                    "The food",
+                    "The waiter",
+                    "The customer"
+                  ],
+                  "correct": 1,
+                  "explanation": "The API carries requests and answers between you and the service."
+                },
+                {
+                  "question": "What does status code 401 usually mean?",
+                  "options": [
+                    "The page is very large",
+                    "Your key or login is wrong",
+                    "The answer is ready"
+                  ],
+                  "correct": 1,
+                  "explanation": "401 means unauthorised: the key was missing or wrong."
+                },
+                {
+                  "question": "What do most LLM APIs send back?",
+                  "options": [
+                    "Only images",
+                    "Paper documents",
+                    "JSON"
+                  ],
+                  "correct": 2,
+                  "explanation": "The answer comes back as JSON."
+                }
+              ]
+            },
+            {
+              "title": "Your first Groq call in Python",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## Before you start\n\n1. Create a free Groq account and an API key (your mentor can help).\n2. Put `GROQ_API_KEY` in your `.env` file.\n3. Choose a model from Groq's current model list and put its name in `.env` as `GROQ_MODEL`. Model names change, so never hard-code one.\n\n## The call\n\n```python\nimport os\nfrom groq import Groq\n\nclient = Groq()   # reads GROQ_API_KEY from the environment\n\nreply = client.chat.completions.create(\n    model=os.environ[\"GROQ_MODEL\"],\n    messages=[{\"role\": \"user\", \"content\": \"Explain a pivot table in one sentence.\"}],\n)\nprint(reply.choices[0].message.content)\n```\n\n`messages` is the conversation so far. The answer is in `reply.choices[0].message.content`.\n\nIf you see an authentication error, check the key. If you see a rate-limit error, wait a minute and retry.",
+              "practice_task_md": "Run the code, then change the question and run it again. Print how many tokens were used (hint: look at `reply.usage`).",
+              "quiz": [
+                {
+                  "question": "Where should the model name come from?",
+                  "options": [
+                    "The user's phone",
+                    "The .env file",
+                    "Typed into every file"
+                  ],
+                  "correct": 1,
+                  "explanation": "Model names change, so keep them in settings."
+                },
+                {
+                  "question": "Where is the answer text in the reply?",
+                  "options": [
+                    "reply.key",
+                    "reply.status",
+                    "reply.choices[0].message.content"
+                  ],
+                  "correct": 2,
+                  "explanation": "The text sits in the first choice's message content."
+                },
+                {
+                  "question": "What is `messages`?",
+                  "options": [
+                    "The conversation so far",
+                    "A list of API keys",
+                    "Your email inbox"
+                  ],
+                  "correct": 0,
+                  "explanation": "messages holds the roles and texts of the conversation."
+                }
+              ]
+            },
+            {
+              "title": "System prompts, temperature, tokens and cost",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## System prompt\n\nA **system** message sets the model's role and rules before the learner speaks: \"You are a friendly Career Guide. Answer in simple English. If you are not sure, say so.\"\n\n```python\nmessages = [\n    {\"role\": \"system\", \"content\": \"You are a friendly tutor. Use simple English.\"},\n    {\"role\": \"user\", \"content\": \"What is a token?\"},\n]\n```\n\n## Temperature\n\nTemperature controls how adventurous the answer is. **Low (0 to 0.3)** gives steady, repeatable answers, good for extracting data. **Higher** gives more varied, creative answers.\n\n## Tokens and cost\n\nYou are charged, or limited, by tokens: both what you send and what comes back. Long prompts cost more and are slower. Keep prompts short, and send only the context the model needs.",
+              "practice_task_md": "Ask the same question at temperature 0 and at 1 three times each. Write down what changed.",
+              "quiz": [
+                {
+                  "question": "What does the system prompt do?",
+                  "options": [
+                    "Shuts down the computer",
+                    "Counts tokens",
+                    "Sets the role and rules for the model"
+                  ],
+                  "correct": 2,
+                  "explanation": "The system prompt tells the model how to behave."
+                },
+                {
+                  "question": "Which temperature suits extracting data reliably?",
+                  "options": [
+                    "It makes no difference",
+                    "Low",
+                    "Very high"
+                  ],
+                  "correct": 1,
+                  "explanation": "Low temperature gives steadier, repeatable answers."
+                },
+                {
+                  "question": "What are costs and limits usually counted in?",
+                  "options": [
+                    "Minutes of video",
+                    "Tokens",
+                    "Pages"
+                  ],
+                  "correct": 1,
+                  "explanation": "Providers count tokens in and out."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Prompt engineering and structured output",
+          "summary": "Write prompts that behave, get JSON back, validate it with Pydantic and test it.",
+          "skills": [
+            "prompt engineering",
+            "structured outputs"
+          ],
+          "lessons": [
+            {
+              "title": "Prompt patterns: role, examples, constraints",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## Three patterns that work\n\n1. **Role:** \"You are a careful assistant for Kwara job seekers.\"\n2. **Examples (few-shot):** show one or two good answers so the model copies the format.\n3. **Constraints:** \"Reply in under 80 words. Do not invent deadlines. If the answer is not in the context, say you do not know.\"\n\n## A prompt with all three\n\n```text\nYou are an assistant for Kwara job seekers.\nUse ONLY the context below. If the answer is not there, say \"I don't know\".\nReply in under 80 words.\n\nExample:\nQuestion: When does the form close?\nAnswer: The context does not say. Please check the official page.\n\nContext: {context}\nQuestion: {question}\n```\n\nSmall, specific rules beat long vague ones. Change one thing at a time so you know what helped.",
+              "practice_task_md": "Write a prompt for an assistant that answers questions about your school's admission rules. Include a role, one example and two constraints.",
+              "quiz": [
+                {
+                  "question": "What is few-shot prompting?",
+                  "options": [
+                    "Using only one word",
+                    "Asking very short questions",
+                    "Showing one or two example answers in the prompt"
+                  ],
+                  "correct": 2,
+                  "explanation": "Examples show the model the format you want."
+                },
+                {
+                  "question": "Which is a good constraint?",
+                  "options": [
+                    "Think harder",
+                    "Do not invent deadlines",
+                    "Be amazing"
+                  ],
+                  "correct": 1,
+                  "explanation": "Specific rules are easy to check."
+                },
+                {
+                  "question": "How should you improve a prompt?",
+                  "options": [
+                    "Make it as long as possible",
+                    "Rewrite everything each time",
+                    "Change one thing at a time"
+                  ],
+                  "correct": 2,
+                  "explanation": "One change at a time shows what worked."
+                }
+              ]
+            },
+            {
+              "title": "Getting JSON back and validating it with Pydantic",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## Why structured output\n\nIf an app reads the model's answer, free text is risky. Ask for **JSON** with fixed fields, then **validate** it.\n\n```python\nfrom pydantic import BaseModel, ValidationError\n\nclass Skill(BaseModel):\n    name: str\n    level: str   # beginner, intermediate or advanced\n\nclass Profile(BaseModel):\n    skills: list[Skill]\n    goals: list[str]\n\ntry:\n    profile = Profile.model_validate_json(model_text)\nexcept ValidationError as error:\n    print(error)   # say what was wrong\n```\n\n## When validation fails\n\n1. Send the error back to the model once: \"Your JSON was invalid: ... Return valid JSON only.\"\n2. If it still fails, **fall back safely** (for example, use the form answers) instead of crashing.\n\nNever trust model output without checking it.",
+              "practice_task_md": "Write a Pydantic model for an opportunity with `title`, `deadline` (optional) and `eligibility`. Test it with one valid and one invalid JSON string.",
+              "quiz": [
+                {
+                  "question": "Why validate the model's JSON?",
+                  "options": [
+                    "It makes the model smarter",
+                    "JSON is always perfect",
+                    "It may be wrong or missing fields"
+                  ],
+                  "correct": 2,
+                  "explanation": "Models sometimes return invalid or incomplete JSON."
+                },
+                {
+                  "question": "What do you do when validation fails the first time?",
+                  "options": [
+                    "Ignore the problem",
+                    "Retry once with the error, then fall back safely",
+                    "Crash the app"
+                  ],
+                  "correct": 1,
+                  "explanation": "Retry once, then use a safe fallback."
+                },
+                {
+                  "question": "Which Pydantic method checks a JSON string?",
+                  "options": [
+                    "print_json",
+                    "model_validate_json",
+                    "make_json"
+                  ],
+                  "correct": 1,
+                  "explanation": "model_validate_json parses and checks JSON text."
+                }
+              ]
+            },
+            {
+              "title": "Testing prompts with fixed examples",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Generative AI for Beginners (21 lessons)",
+                "creator": "Microsoft",
+                "url": "https://github.com/microsoft/generative-ai-for-beginners"
+              },
+              "notes_md": "## Prompts need tests too\n\nA prompt that works once may fail tomorrow. Build a small **test set**: fixed inputs with the answer you expect.\n\n| Input | Expected |\n|---|---|\n| \"I use Excel a little and want remote work\" | skills include Excel, goal is remote work |\n| \"What scholarships close next week?\" (none in the data) | says it does not know |\n\nRun the same set after every change to the prompt. Record the results in a table. If a change fixes one case but breaks two, undo it.\n\n## Include trap questions\n\nAsk things the assistant **should refuse or not know**. A good assistant that is asked for something missing says so instead of inventing.",
+              "practice_task_md": "Write five test questions with expected answers for your capstone assistant, including two trap questions.",
+              "quiz": [
+                {
+                  "question": "What is a test set for a prompt?",
+                  "options": [
+                    "A list of API keys",
+                    "A long prompt",
+                    "Fixed inputs with expected answers"
+                  ],
+                  "correct": 2,
+                  "explanation": "Fixed examples let you compare results after each change."
+                },
+                {
+                  "question": "Why add trap questions?",
+                  "options": [
+                    "To check it does not invent answers",
+                    "To trick users",
+                    "To make tests longer"
+                  ],
+                  "correct": 0,
+                  "explanation": "Trap questions check that it says it does not know."
+                },
+                {
+                  "question": "A prompt change fixes one case but breaks two. What do you do?",
+                  "options": [
+                    "Delete the tests",
+                    "Keep it",
+                    "Undo it and try another change"
+                  ],
+                  "correct": 2,
+                  "explanation": "A change that breaks more than it fixes is a worse prompt."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Embeddings and RAG",
+          "summary": "Turn text into numbers that capture meaning, search it, and build a small question-answering app grounded in your own documents.",
+          "skills": [
+            "embeddings",
+            "rag"
+          ],
+          "lessons": [
+            {
+              "title": "What embeddings are",
+              "est_minutes": 20,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## GPS coordinates for meaning\n\nEvery place on a map has coordinates, and places that are close have similar numbers. An **embedding** does this for text: it turns a sentence into a list of numbers (a **vector**) so that sentences with similar meaning end up close together.\n\n- \"How do I apply for a grant?\" and \"Steps to get funding\" are **close**.\n- \"How do I apply for a grant?\" and \"Jollof rice recipe\" are **far**.\n\n## Measuring closeness\n\nThe usual measure is **cosine similarity**: a number from about 0 to 1, where higher means more similar.\n\nEmbeddings come from a separate small model. A common free one is `sentence-transformers/all-MiniLM-L6-v2`, which gives 384 numbers per text.",
+              "practice_task_md": "Without code: write three sentences that should be close in meaning and one that should be far from them.",
+              "quiz": [
+                {
+                  "question": "What is an embedding?",
+                  "options": [
+                    "A list of numbers that represents meaning",
+                    "A type of video",
+                    "A password"
+                  ],
+                  "correct": 0,
+                  "explanation": "An embedding is a vector that captures the meaning of text."
+                },
+                {
+                  "question": "Which pair should be closest?",
+                  "options": [
+                    "They are all the same",
+                    "\"How do I get funding?\" and \"Steps to apply for a grant\"",
+                    "\"How do I get funding?\" and \"Jollof rice recipe\""
+                  ],
+                  "correct": 1,
+                  "explanation": "Similar meaning gives similar vectors."
+                },
+                {
+                  "question": "What does a higher cosine similarity mean?",
+                  "options": [
+                    "The texts are more similar",
+                    "The model is slower",
+                    "The texts are longer"
+                  ],
+                  "correct": 0,
+                  "explanation": "Higher similarity means closer meaning."
+                }
+              ]
+            },
+            {
+              "title": "Vector search with pgvector",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## Storing vectors in the database\n\n`pgvector` adds a `vector` column type to PostgreSQL. You store each text chunk next to its embedding, then ask the database for the **nearest** chunks to a question.\n\n```sql\n-- 384 numbers per row\nCREATE TABLE chunks (\n  id serial PRIMARY KEY,\n  content text,\n  embedding vector(384)\n);\n\n-- the 4 chunks closest to the question's embedding ($1)\nSELECT content\nFROM chunks\nORDER BY embedding <=> $1\nLIMIT 4;\n```\n\n`<=>` is the **cosine distance** operator: smaller means closer.\n\n## Chunks\n\nLong documents are split into small **chunks** (for example about 500 characters with a small overlap) so each search result is focused and fits the model's context window.",
+              "practice_task_md": "Split a one-page FAQ into chunks of about 500 characters. How many chunks do you get, and does any chunk cut a sentence in half?",
+              "quiz": [
+                {
+                  "question": "What does pgvector add to PostgreSQL?",
+                  "options": [
+                    "A video player",
+                    "A login page",
+                    "A vector column type and search"
+                  ],
+                  "correct": 2,
+                  "explanation": "pgvector stores embeddings and searches by distance."
+                },
+                {
+                  "question": "In `ORDER BY embedding <=> $1`, which rows come first?",
+                  "options": [
+                    "The oldest ones",
+                    "The longest ones",
+                    "The closest ones"
+                  ],
+                  "correct": 2,
+                  "explanation": "Cosine distance is smaller when texts are closer."
+                },
+                {
+                  "question": "Why split documents into chunks?",
+                  "options": [
+                    "To hide the text",
+                    "Each result stays focused and fits the context window",
+                    "To make files bigger"
+                  ],
+                  "correct": 1,
+                  "explanation": "Small focused chunks give better answers."
+                }
+              ]
+            },
+            {
+              "title": "Building a small RAG app",
+              "est_minutes": 40,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## RAG in four steps\n\n**RAG** means Retrieval-Augmented Generation: let the model answer from **your** documents.\n\n1. **Chunk and embed** your documents once. Store them.\n2. **Embed the question.**\n3. **Retrieve** the closest few chunks.\n4. **Ask the model**, putting those chunks in the prompt as CONTEXT with a rule: \"Answer only from the context. If it is not there, say you do not know.\"\n\n```text\nCONTEXT:\n{chunk 1}\n{chunk 2}\n\nQUESTION: {question}\n```\n\n## Why it matters\n\nThe model cannot know your shop's opening hours or a school's rules, and it may invent them. RAG gives it the real text. Show learners **which chunks were used**, so they can check the source.",
+              "practice_task_md": "Sketch your capstone's RAG flow on paper with the four steps, and name the document you will use.",
+              "quiz": [
+                {
+                  "question": "What does RAG stand for?",
+                  "options": [
+                    "Retrieval-Augmented Generation",
+                    "Random Answer Generator",
+                    "Rapid API Gateway"
+                  ],
+                  "correct": 0,
+                  "explanation": "RAG retrieves relevant text, then generates an answer from it."
+                },
+                {
+                  "question": "What rule should the prompt include?",
+                  "options": [
+                    "Ignore the context",
+                    "Always give a confident answer",
+                    "Answer only from the context, otherwise say you do not know"
+                  ],
+                  "correct": 2,
+                  "explanation": "That rule reduces invented answers."
+                },
+                {
+                  "question": "Why show the chunks that were used?",
+                  "options": [
+                    "To slow the app down",
+                    "So people can check the source",
+                    "To use more tokens"
+                  ],
+                  "correct": 1,
+                  "explanation": "Showing sources builds trust and allows checking."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Agents and tool calling",
+          "summary": "How an LLM can use tools safely, and where a human must stay in charge.",
+          "skills": [
+            "ai agents/tool calling",
+            "responsible ai"
+          ],
+          "lessons": [
+            {
+              "title": "What an agent is",
+              "est_minutes": 20,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## From answering to doing\n\nA normal chatbot only **replies**. An **agent** can also **act**: look something up, run a calculation or call another service, then use the result to decide what to do next.\n\nThink of a personal assistant. You say \"find me a flight\". They search, compare, ask you one question, then come back with options. They use tools and make small decisions on the way.\n\n## The loop\n\n1. The model reads the goal.\n2. It chooses a tool, or decides it can answer.\n3. Your code runs the tool and gives the result back.\n4. Repeat until the model gives a final answer.\n\nMore freedom means more risk, so start with **small agents** that have **few tools**.",
+              "practice_task_md": "Describe one small agent for a Kwara business, listing its goal and two tools (for example, \"look up price\" and \"check stock\").",
+              "quiz": [
+                {
+                  "question": "What can an agent do that a simple chatbot cannot?",
+                  "options": [
+                    "Use tools and act",
+                    "Type faster",
+                    "Use less electricity"
+                  ],
+                  "correct": 0,
+                  "explanation": "Agents use tools and take steps toward a goal."
+                },
+                {
+                  "question": "Who runs the tool when the model asks for it?",
+                  "options": [
+                    "Your code",
+                    "The model itself",
+                    "The user's phone"
+                  ],
+                  "correct": 0,
+                  "explanation": "The model requests the tool; your code runs it."
+                },
+                {
+                  "question": "Where should you start?",
+                  "options": [
+                    "Small agents with few tools",
+                    "No testing",
+                    "One agent with every tool"
+                  ],
+                  "correct": 0,
+                  "explanation": "Fewer tools means fewer ways to go wrong."
+                }
+              ]
+            },
+            {
+              "title": "Tool and function calling",
+              "est_minutes": 30,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## Describing a tool\n\nYou tell the model which tools exist, with a name, a description and the inputs it needs. The model does **not** run anything. It replies with a request like \"call `get_price` with `item = 'garri'`\". Your code checks the request, runs the real function, and sends the result back.\n\n```python\ntools = [{\n    \"type\": \"function\",\n    \"function\": {\n        \"name\": \"get_price\",\n        \"description\": \"Get the price of an item from the shop list\",\n        \"parameters\": {\n            \"type\": \"object\",\n            \"properties\": {\"item\": {\"type\": \"string\"}},\n            \"required\": [\"item\"],\n        },\n    },\n}]\n```\n\n## Safety rules\n\n- **Validate** the inputs the model gives you, as you would any user input.\n- Give tools only the **access they need** (read-only where possible).\n- Log every call.",
+              "practice_task_md": "Write the tool description for a function `check_deadline(opportunity_id)` and list what could go wrong if the model passes a bad id.",
+              "quiz": [
+                {
+                  "question": "Does the model run the tool itself?",
+                  "options": [
+                    "Only on phones",
+                    "Yes, directly on the server",
+                    "No, it asks and your code runs it"
+                  ],
+                  "correct": 2,
+                  "explanation": "The model only requests a call; your code decides whether to run it."
+                },
+                {
+                  "question": "What should you do with the inputs the model gives?",
+                  "options": [
+                    "Trust them",
+                    "Validate them",
+                    "Delete them"
+                  ],
+                  "correct": 1,
+                  "explanation": "Model-provided inputs must be checked like any user input."
+                },
+                {
+                  "question": "Which tool access is safest?",
+                  "options": [
+                    "Read-only where possible",
+                    "No logging",
+                    "Full access to everything"
+                  ],
+                  "correct": 0,
+                  "explanation": "Least access limits the damage of a mistake."
+                }
+              ]
+            },
+            {
+              "title": "Guardrails and human-in-the-loop",
+              "est_minutes": 20,
+              "video": null,
+              "resource": {
+                "title": "Hugging Face Learn: LLM Course and Agents Course",
+                "creator": "Hugging Face",
+                "url": "https://huggingface.co/learn"
+              },
+              "notes_md": "## Guardrails\n\nGuardrails are rules that keep the system safe even when the model is wrong.\n\n- **Allow-lists:** the tool can only open pages from approved websites.\n- **Limits:** a maximum number of steps and a maximum cost per request.\n- **Schemas:** outputs must match a Pydantic model.\n- **Refusals:** the assistant says \"I don't know\" when the context has no answer.\n\n## Human-in-the-loop\n\nFor decisions that affect people, a person must approve. Àǹfààní uses this twice: an AI can **extract** the details of an opportunity from a web page, but a human **verifies** it before anyone sees it. And a project's AI score can be **overridden** by a mentor.\n\nRule of thumb: the higher the harm of a mistake, the more human review you need.",
+              "practice_task_md": "Pick one AI feature you would like to build and write which step needs a human to approve, and why.",
+              "quiz": [
+                {
+                  "question": "What is a guardrail?",
+                  "options": [
+                    "A rule that keeps the system safe even when the model is wrong",
+                    "A faster model",
+                    "A type of database"
+                  ],
+                  "correct": 0,
+                  "explanation": "Guardrails limit what can go wrong."
+                },
+                {
+                  "question": "What is human-in-the-loop?",
+                  "options": [
+                    "A person approves important decisions",
+                    "A person types every answer",
+                    "Removing all checks"
+                  ],
+                  "correct": 0,
+                  "explanation": "A human reviews decisions that matter."
+                },
+                {
+                  "question": "When is more human review needed?",
+                  "options": [
+                    "When a mistake could cause more harm",
+                    "When the answer is short",
+                    "Never"
+                  ],
+                  "correct": 0,
+                  "explanation": "Higher harm needs more review."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Shipping an AI app",
+          "summary": "Put your AI feature behind a FastAPI endpoint, give it a simple interface, deploy it and write a README people can follow.",
+          "skills": [
+            "fastapi",
+            "ai app deployment"
+          ],
+          "lessons": [
+            {
+              "title": "A FastAPI backend for an AI feature",
+              "est_minutes": 35,
+              "video": null,
+              "resource": null,
+              "notes_md": "## An endpoint is a doorway\n\nFastAPI lets you turn a Python function into a web address your app can call.\n\n```python\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel, Field\n\napp = FastAPI()\n\nclass Question(BaseModel):\n    text: str = Field(min_length=3, max_length=500)\n\n@app.post(\"/api/ask\")\ndef ask(question: Question):\n    answer = answer_from_documents(question.text)   # your RAG function\n    return {\"answer\": answer}\n```\n\nRun it with `uvicorn main:app --reload`, then open `/docs` for automatic, clickable documentation.\n\n## Keep it safe\n\n- Validate inputs (the `Field` limits above).\n- Keep keys in `.env`.\n- Handle errors with a clear message instead of a crash.\n- Limit how often one user can call it.",
+              "practice_task_md": "Create a `/api/ask` endpoint that returns a fixed answer first. Then connect your real function.",
+              "quiz": [
+                {
+                  "question": "What does FastAPI's /docs page give you?",
+                  "options": [
+                    "A database backup",
+                    "A video lesson",
+                    "Automatic clickable documentation"
+                  ],
+                  "correct": 2,
+                  "explanation": "FastAPI generates interactive docs from your code."
+                },
+                {
+                  "question": "Why add Field(min_length, max_length)?",
+                  "options": [
+                    "To validate input size",
+                    "To log users out",
+                    "To change the colour"
+                  ],
+                  "correct": 0,
+                  "explanation": "Validation protects your app from bad or huge input."
+                },
+                {
+                  "question": "Where do API keys go?",
+                  "options": [
+                    "In the endpoint code",
+                    "In .env",
+                    "In the URL"
+                  ],
+                  "correct": 1,
+                  "explanation": "Keys stay out of code and URLs."
+                }
+              ]
+            },
+            {
+              "title": "A simple chat interface",
+              "est_minutes": 30,
+              "video": null,
+              "resource": null,
+              "notes_md": "## Start simple\n\nYou do not need a big front end. For a capstone, a simple interface is enough:\n\n- **Streamlit** or **Gradio** (Python): a chat page in a few lines.\n- Or a small React page that calls your `/api/ask` endpoint.\n\n## What a good chat screen has\n\n- A clear box to type in and a button to send.\n- A **loading** state while the model thinks.\n- An **error** message if something fails, with a retry.\n- The **sources** used for the answer.\n- A short line saying it is an AI and can be wrong.\n\nTest on a phone-sized screen, because many of your users will be on one.",
+              "practice_task_md": "Build or sketch a screen with a question box, a loading state, an answer and the sources. Take a screenshot for your README.",
+              "quiz": [
+                {
+                  "question": "Which tools build a quick chat page in Python?",
+                  "options": [
+                    "Streamlit or Gradio",
+                    "Photoshop",
+                    "Excel only"
+                  ],
+                  "correct": 0,
+                  "explanation": "Both make simple web interfaces in a few lines."
+                },
+                {
+                  "question": "Which of these should a chat screen show?",
+                  "options": [
+                    "Only the final answer",
+                    "Loading and error states",
+                    "Nothing while it works"
+                  ],
+                  "correct": 1,
+                  "explanation": "People need feedback while waiting and when something fails."
+                },
+                {
+                  "question": "Why test at phone size?",
+                  "options": [
+                    "It is required by Python",
+                    "Many users are on phones",
+                    "Phones are faster"
+                  ],
+                  "correct": 1,
+                  "explanation": "Test on the devices your users actually have."
+                }
+              ]
+            },
+            {
+              "title": "Deploying and writing a great README",
+              "est_minutes": 30,
+              "video": null,
+              "resource": null,
+              "notes_md": "## A README is your shop window\n\nReviewers, employers and clients often only read your README. Include:\n\n1. **What it does and who it is for** (one short paragraph).\n2. **Screenshots** of the app working.\n3. **How to run it**: install, set up `.env` (list the keys, never the values), start.\n4. **How it works**: a small diagram or the main steps.\n5. **Tests**: your questions with expected answers, and the results.\n6. **Limits**: what it cannot do yet. Honesty builds trust.\n\n## Deploying\n\nHosting services such as Render or Railway can run a FastAPI app from your GitHub repository. Put your keys in the service's **environment settings**, never in the repository. A free tier may sleep when idle, so say so in the README.",
+              "practice_task_md": "Write the 'How to run it' section of your README, then ask a friend to follow it exactly. Fix every place they get stuck.",
+              "quiz": [
+                {
+                  "question": "What should a README list for secrets?",
+                  "options": [
+                    "The real values",
+                    "Nothing at all",
+                    "The key names, never the values"
+                  ],
+                  "correct": 2,
+                  "explanation": "Name the keys so others know what to set. Never publish the values."
+                },
+                {
+                  "question": "Why include screenshots?",
+                  "options": [
+                    "They show the app working at a glance",
+                    "They make the repo bigger",
+                    "They are required by GitHub"
+                  ],
+                  "correct": 0,
+                  "explanation": "Screenshots prove it works quickly."
+                },
+                {
+                  "question": "Where do you put production keys on a hosting service?",
+                  "options": [
+                    "In a public file",
+                    "In the repository",
+                    "In its environment settings"
+                  ],
+                  "correct": 2,
+                  "explanation": "Hosts have a private place for environment variables."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ml-engineering",
+      "title": "Machine Learning Engineering",
+      "summary": "Learn to build, test and serve models that make predictions from data. Module 1 is ready; the other modules are outlined and are being added.",
+      "who_its_for": "Learners with Python basics and some maths or statistics who want to build predictive models. A laptop is needed.",
+      "device_needed": "Laptop needed",
+      "skills_taught": [
+        "python",
+        "pandas",
+        "data cleaning",
+        "supervised learning",
+        "model evaluation",
+        "feature engineering",
+        "scikit-learn",
+        "neural network basics",
+        "model deployment"
+      ],
+      "tools": [
+        {
+          "label": "Languages",
+          "items": [
+            "Python",
+            "Basic SQL"
+          ]
+        },
+        {
+          "label": "Tools and libraries",
+          "items": [
+            "NumPy",
+            "pandas",
+            "Matplotlib and Seaborn",
+            "scikit-learn",
+            "An intro to TensorFlow/Keras or PyTorch",
+            "joblib (saving models)",
+            "FastAPI (serving a model)",
+            "Git and GitHub"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "Kaggle notebooks and Google Colab (free, in the browser)",
+            "VS Code for deployment"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "What machine learning is",
+          "summary": "How learning from examples differs from writing rules, the two main kinds of learning, and the idea behind neural networks.",
+          "skills": [
+            "supervised learning",
+            "neural network basics"
+          ],
+          "lessons": [
+            {
+              "title": "Machine learning vs traditional programming",
+              "est_minutes": 25,
+              "video": {
+                "youtube_id": "i_LwzRVP7bg",
+                "title": "Machine Learning for Everybody - Full Course",
+                "creator": "freeCodeCamp.org (Kylie Ying)",
+                "minutes": null
+              },
+              "video_note": "Watch the introduction sections of the course.",
+              "resource": {
+                "title": "Machine Learning Crash Course",
+                "creator": "Google",
+                "url": "https://developers.google.com/machine-learning/crash-course"
+              },
+              "notes_md": "## Rules or examples?\n\n**Traditional programming:** you write the rules. To flag a suspicious bank transfer you might write: \"if the amount is above 500,000 naira and it is after midnight, flag it.\"\n\n**Machine learning:** you give the computer **examples** with the right answers, and it **finds the rules itself**. You show it thousands of past transfers marked \"fine\" or \"fraud\", and it learns the patterns.\n\n| | Traditional | Machine learning |\n|---|---|---|\n| You provide | Rules + data | Data + answers |\n| You get | Answers | Rules (a model) |\n\n## When ML is a good idea\n\n- The rules are too many or too hard to write down.\n- You have plenty of past examples with known answers.\n- A small mistake is acceptable, or a human checks the result.\n\nIf a simple rule works, use the simple rule.",
+              "practice_task_md": "Think of one problem in Ilorin (for example, predicting how much a house rents for). Write down what the examples and the answers would be.",
+              "quiz": [
+                {
+                  "question": "In machine learning, what do you give the computer?",
+                  "options": [
+                    "Data and the right answers",
+                    "Only rules",
+                    "Only a question"
+                  ],
+                  "correct": 0,
+                  "explanation": "The model learns rules from examples with answers."
+                },
+                {
+                  "question": "When is a simple rule better than ML?",
+                  "options": [
+                    "When you have no rules",
+                    "Never",
+                    "When a simple rule already works"
+                  ],
+                  "correct": 2,
+                  "explanation": "Use the simplest tool that works."
+                },
+                {
+                  "question": "Which problem suits ML?",
+                  "options": [
+                    "Spotting fraud from thousands of past examples",
+                    "Adding two numbers",
+                    "Printing a name"
+                  ],
+                  "correct": 0,
+                  "explanation": "Fraud has patterns that are hard to write as rules, but there are many examples."
+                }
+              ]
+            },
+            {
+              "title": "Supervised vs unsupervised learning",
+              "est_minutes": 25,
+              "video": {
+                "youtube_id": "i_LwzRVP7bg",
+                "title": "Machine Learning for Everybody - Full Course",
+                "creator": "freeCodeCamp.org (Kylie Ying)",
+                "minutes": null
+              },
+              "video_note": "Watch the sections on supervised and unsupervised learning.",
+              "resource": {
+                "title": "Machine Learning Crash Course",
+                "creator": "Google",
+                "url": "https://developers.google.com/machine-learning/crash-course"
+              },
+              "notes_md": "## Supervised learning\n\nYou have **labels**: the right answers. The model learns to predict them.\n\n- **Classification:** pick a category. Example: is this message spam or not?\n- **Regression:** predict a number. Example: what is this house's rent?\n\n## Unsupervised learning\n\nYou have **no labels**. The model looks for structure by itself.\n\n- **Clustering:** group similar things. Example: group market customers by what they buy.\n\n## Features and labels\n\n- **Features:** the inputs, such as size, location and number of rooms.\n- **Label:** the answer you want to predict, such as the rent.\n\nMost beginner projects, including the capstone, use supervised learning.",
+              "practice_task_md": "For each idea, say supervised or unsupervised, and classification, regression or clustering: (a) predicting maize price, (b) grouping customers, (c) spotting spam.",
+              "quiz": [
+                {
+                  "question": "Predicting a house's rent in naira is...",
+                  "options": [
+                    "Regression",
+                    "Clustering",
+                    "Classification into categories"
+                  ],
+                  "correct": 0,
+                  "explanation": "Regression predicts a number."
+                },
+                {
+                  "question": "Grouping customers without any labels is...",
+                  "options": [
+                    "Unsupervised learning",
+                    "Supervised learning",
+                    "A spreadsheet"
+                  ],
+                  "correct": 0,
+                  "explanation": "No labels means unsupervised."
+                },
+                {
+                  "question": "What is a label?",
+                  "options": [
+                    "The answer you want to predict",
+                    "A type of chart",
+                    "A column name for dates"
+                  ],
+                  "correct": 0,
+                  "explanation": "A label is the correct answer for an example."
+                }
+              ]
+            },
+            {
+              "title": "How a neural network learns",
+              "est_minutes": 25,
+              "video": {
+                "youtube_id": "aircAruvnKk",
+                "title": "But what is a neural network? Chapter 1, Deep learning",
+                "creator": "3Blue1Brown (Grant Sanderson)",
+                "minutes": 19
+              },
+              "resource": {
+                "title": "Machine Learning Crash Course",
+                "creator": "Google",
+                "url": "https://developers.google.com/machine-learning/crash-course"
+              },
+              "notes_md": "## The idea in plain words\n\nA neural network is a big chain of small calculations. Each small calculation takes numbers in, multiplies them by **weights**, adds them up and passes a result on. At first the weights are random, so the answers are bad.\n\n## Learning is fixing mistakes\n\n1. Show the network an example (for example, a picture of a handwritten digit).\n2. Compare its guess with the right answer. The gap is the **error**, or loss.\n3. Nudge every weight slightly in the direction that makes the error smaller.\n4. Repeat with many examples, many times.\n\nAfter enough repeats the weights capture the pattern. This is called **training**.\n\n## What to remember\n\n- More data and more training usually help, up to a point.\n- A network that memorises the training examples but fails on new ones is **overfitting**. You will test for this in Module 4.",
+              "practice_task_md": "After the video, explain in three sentences how a network goes from random guesses to useful answers.",
+              "quiz": [
+                {
+                  "question": "What are the weights in a neural network?",
+                  "options": [
+                    "The colour of the screen",
+                    "Numbers that are adjusted during training",
+                    "The size of the file"
+                  ],
+                  "correct": 1,
+                  "explanation": "Training adjusts the weights to reduce the error."
+                },
+                {
+                  "question": "What is the error (loss)?",
+                  "options": [
+                    "The training time",
+                    "The number of layers",
+                    "The gap between the guess and the right answer"
+                  ],
+                  "correct": 2,
+                  "explanation": "Loss measures how wrong the guess is."
+                },
+                {
+                  "question": "What is overfitting?",
+                  "options": [
+                    "Training too little",
+                    "Using too little data on purpose",
+                    "Memorising training examples but failing on new ones"
+                  ],
+                  "correct": 2,
+                  "explanation": "An overfit model does not generalise to new data."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Data with pandas",
+          "summary": "Loading, cleaning and exploring data. Suggested free resource: Kaggle Learn (Pandas, Data Cleaning).",
+          "skills": [
+            "pandas",
+            "data cleaning"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Regression and classification",
+          "summary": "Linear and logistic regression and decision trees. Suggested free resources: Kaggle Learn (Intro to ML), Google Machine Learning Crash Course.",
+          "skills": [
+            "supervised learning",
+            "scikit-learn"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Evaluation and features",
+          "summary": "Train/test split, metrics, overfitting and feature engineering. Suggested free resources: Kaggle Learn (Intermediate ML, Feature Engineering).",
+          "skills": [
+            "model evaluation",
+            "feature engineering"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Neural networks",
+          "summary": "Layers, training and when to use deep learning. Suggested free resources: the 3Blue1Brown neural networks playlist, Kaggle Learn (Intro to Deep Learning).",
+          "skills": [
+            "neural network basics"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Deploying a model",
+          "summary": "Saving a model, a FastAPI prediction endpoint and a README.",
+          "skills": [
+            "model deployment"
+          ],
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "slug": "data-analysis",
+      "title": "Data Analysis",
+      "summary": "Learn to turn messy data into clear answers: spreadsheets, SQL and dashboards. You can start on a phone. Module 1 is ready; the other modules are outlined and are being added.",
+      "who_its_for": "Beginners, including phone-only learners (Google Sheets works on a phone). A laptop helps from the SQL and Python modules.",
+      "device_needed": "A phone is enough to start; a laptop is helpful from Module 4",
+      "skills_taught": [
+        "spreadsheets",
+        "data cleaning",
+        "pivot tables",
+        "charts",
+        "sql",
+        "pandas",
+        "dashboards",
+        "data storytelling"
+      ],
+      "tools": [
+        {
+          "label": "Languages",
+          "items": [
+            "SQL",
+            "Python (later modules)"
+          ]
+        },
+        {
+          "label": "Tools and libraries",
+          "items": [
+            "Google Sheets or Excel (cleaning, formulas, pivot tables, charts)",
+            "SQL (SQLite or PostgreSQL)",
+            "pandas",
+            "Looker Studio (free dashboards, web-based)",
+            "Optional: Power BI Desktop (free, Windows only) or Tableau Public (free)"
+          ]
+        },
+        {
+          "label": "Where you practise",
+          "items": [
+            "Google Sheets app on a phone for Modules 1 to 3",
+            "Kaggle and Colab for SQL and Python"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "title": "Thinking like a data analyst",
+          "summary": "What analysts do, first steps in Google Sheets on your phone, and sorting and filtering to answer a question.",
+          "skills": [
+            "spreadsheets"
+          ],
+          "lessons": [
+            {
+              "title": "What data analysts do",
+              "est_minutes": 15,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## From a question to an answer\n\nA data analyst helps people decide using facts. The work follows a loop:\n\n1. **Ask:** what do we need to know? (\"Which drink sells best on Fridays?\")\n2. **Collect:** get the data (sales book, form responses, a downloaded file).\n3. **Clean:** fix mistakes, blanks and duplicates.\n4. **Analyse:** sort, filter, group and calculate.\n5. **Share:** show the answer in a clear chart or short report, with a recommendation.\n\n## Who needs analysts?\n\nShops, schools, clinics, NGOs, banks and government offices all keep records. Someone who can turn records into answers is useful, and much of this work can be done remotely.\n\nYou do not start with big tools. You start with **a good question** and a spreadsheet.",
+              "practice_task_md": "Write one question a small business near you could answer with its own sales records.",
+              "quiz": [
+                {
+                  "question": "What is the first step of the analysis loop?",
+                  "options": [
+                    "Buy software",
+                    "Ask a clear question",
+                    "Make a chart"
+                  ],
+                  "correct": 1,
+                  "explanation": "A good question guides everything else."
+                },
+                {
+                  "question": "What does 'clean' mean?",
+                  "options": [
+                    "Fix mistakes, blanks and duplicates",
+                    "Print the data",
+                    "Delete the whole file"
+                  ],
+                  "correct": 0,
+                  "explanation": "Cleaning makes the data reliable."
+                },
+                {
+                  "question": "Which tool can you start with?",
+                  "options": [
+                    "A spreadsheet",
+                    "Only a supercomputer",
+                    "None of these"
+                  ],
+                  "correct": 0,
+                  "explanation": "Spreadsheets are enough to start."
+                }
+              ]
+            },
+            {
+              "title": "Spreadsheet basics in Google Sheets on a phone",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## Rows, columns and cells\n\nA spreadsheet is a grid. **Columns** have letters (A, B, C), **rows** have numbers (1, 2, 3), and a **cell** is where they meet, such as B2.\n\nGood habits from day one:\n\n- Put **one kind of thing per column** (Date, Item, Quantity, Price).\n- Put the names in **row 1** (the header).\n- Keep **one record per row**.\n- No blank rows or merged cells inside your data.\n\n## Your first formulas\n\nType `=` to start a formula.\n\n- `=B2*C2` multiplies quantity by price.\n- `=SUM(D2:D20)` adds a range.\n- `=AVERAGE(D2:D20)` finds the average.\n\nOn the **Google Sheets** phone app, tap a cell, tap the pencil icon to edit, and tap the cell again to type a formula. You can do real analysis on a phone.",
+              "practice_task_md": "In Google Sheets, make a 5-row table with the columns Item, Quantity and Price. Add a Total column with `=B2*C2` and a SUM at the bottom.",
+              "quiz": [
+                {
+                  "question": "What does a formula start with?",
+                  "options": [
+                    "#",
+                    "@",
+                    "="
+                  ],
+                  "correct": 2,
+                  "explanation": "Every formula begins with an equals sign."
+                },
+                {
+                  "question": "Which is the best layout for data?",
+                  "options": [
+                    "Everything in one cell",
+                    "One record per row with a header in row 1",
+                    "Merged cells and blank rows"
+                  ],
+                  "correct": 1,
+                  "explanation": "A tidy table is easy to sort, filter and analyse."
+                },
+                {
+                  "question": "What does =SUM(D2:D20) do?",
+                  "options": [
+                    "Deletes column D",
+                    "Adds the numbers from D2 to D20",
+                    "Counts the letters"
+                  ],
+                  "correct": 1,
+                  "explanation": "SUM adds a range of cells."
+                }
+              ]
+            },
+            {
+              "title": "Sorting and filtering",
+              "est_minutes": 25,
+              "video": null,
+              "resource": {
+                "title": "Alex The Analyst: free Data Analyst Bootcamp playlist",
+                "creator": "Alex The Analyst",
+                "url": "https://www.youtube.com/@AlexTheAnalyst"
+              },
+              "notes_md": "## Practice data (made up for learning)\n\nThis is an **example table for practice**, not real sales figures.\n\n| Date | Drink | Cups sold |\n|---|---|---|\n| Fri | Zobo | 40 |\n| Fri | Kunu | 25 |\n| Sat | Zobo | 55 |\n| Sat | Tiger-nut drink | 30 |\n\n## Sort\n\nSorting puts rows in order, such as largest to smallest. Select the table, then choose **Sort range**. Sort by *Cups sold*, Z to A, to see the biggest number first.\n\n## Filter\n\nA filter hides rows that do not match, without deleting them. Turn on a filter and choose *Drink = Zobo* to see only zobo rows.\n\n## Answering a question\n\n\"Which drink sold the most on Saturday?\" Filter *Date = Sat*, then sort *Cups sold* from largest to smallest. The first row is the answer. Always say what you filtered on, so someone can check you.",
+              "practice_task_md": "Copy the practice table into Google Sheets, then answer: which drink sold the most on Friday?",
+              "quiz": [
+                {
+                  "question": "What does a filter do?",
+                  "options": [
+                    "Hides rows that do not match",
+                    "Adds up the rows",
+                    "Deletes rows that do not match"
+                  ],
+                  "correct": 0,
+                  "explanation": "A filter only hides rows. The data stays."
+                },
+                {
+                  "question": "To see the biggest number first, you...",
+                  "options": [
+                    "Sort the column from largest to smallest",
+                    "Merge the cells",
+                    "Add a formula"
+                  ],
+                  "correct": 0,
+                  "explanation": "Sorting orders the rows."
+                },
+                {
+                  "question": "Why say what you filtered on?",
+                  "options": [
+                    "It is not needed",
+                    "To make the file bigger",
+                    "So someone can check your answer"
+                  ],
+                  "correct": 2,
+                  "explanation": "Being clear about steps lets others check your work."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Cleaning data",
+          "summary": "Duplicates, blanks and consistent formats. Suggested free resources: Alex The Analyst playlist, Kaggle Learn (Data Cleaning).",
+          "skills": [
+            "data cleaning"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Pivot tables and charts",
+          "summary": "Summaries, and choosing the right chart for the question. Suggested free resource: Alex The Analyst playlist.",
+          "skills": [
+            "pivot tables",
+            "charts"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "SQL basics",
+          "summary": "SELECT, WHERE, GROUP BY and JOIN. Suggested free resources: Kaggle Learn (Intro to SQL), Alex The Analyst SQL videos.",
+          "skills": [
+            "sql"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Python and pandas for analysis",
+          "summary": "Loading CSVs, grouping and plotting. Suggested free resources: Kaggle Learn (Pandas), freeCodeCamp Data Analysis with Python.",
+          "skills": [
+            "pandas"
+          ],
+          "lessons": []
+        },
+        {
+          "title": "Dashboards and storytelling",
+          "summary": "Building a simple dashboard and presenting insights. Suggested free resource: the portfolio-project videos on the Alex The Analyst channel.",
+          "skills": [
+            "dashboards",
+            "data storytelling"
+          ],
+          "lessons": []
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "track_slug": "ai-engineering",
+      "title": "AI assistant for a Kwara business or community",
+      "brief_md": "Build a **RAG-powered question-answering assistant** for a real local context. For example: a shop's product FAQ, a school's admission FAQ, a clinic's opening hours and services, or Kwara opportunity FAQs using only verified data.\n\n**It must include**\n\n- A FastAPI endpoint\n- Embeddings and vector search\n- A system prompt with \"don't invent\" rules\n- At least 5 test questions with expected answers\n- A README with setup steps and screenshots\n\n**What to submit:** your GitHub or GitLab link and a short write-up (what it does, who it is for, your test results, and what you would improve).",
+      "rubric": [
+        {
+          "criterion": "Working app (runs from README instructions)",
+          "max_points": 20,
+          "description": "Someone else can follow the README and run it."
+        },
+        {
+          "criterion": "Retrieval quality (answers grounded in the provided documents)",
+          "max_points": 20,
+          "description": "Answers come from the documents and show their sources."
+        },
+        {
+          "criterion": "Prompt design and safety (refuses to invent; handles out-of-scope)",
+          "max_points": 15,
+          "description": "It says it does not know when the documents have no answer."
+        },
+        {
+          "criterion": "Code quality (structure, secrets in .env, error handling)",
+          "max_points": 15,
+          "description": "Clear structure, no keys in code, helpful errors."
+        },
+        {
+          "criterion": "Testing (at least 5 test questions with expected answers, results shown)",
+          "max_points": 15,
+          "description": "A test table with expected answers and actual results."
+        },
+        {
+          "criterion": "README and presentation (problem, users, screenshots, how to run)",
+          "max_points": 15,
+          "description": "A clear README with screenshots."
+        }
+      ],
+      "skills_verified": [
+        "llm api integration",
+        "prompt engineering",
+        "rag",
+        "embeddings",
+        "fastapi",
+        "python"
+      ]
+    },
+    {
+      "track_slug": "ml-engineering",
+      "title": "Predict something that matters in Nigeria",
+      "brief_md": "Use a **public dataset** (for example house or rent prices, crop yields, customer churn or loan default) to build, evaluate and serve a model.\n\n**It must include**\n\n- A clear problem statement and what the data contains\n- Data cleaning and features\n- A simple baseline model and at least one better model, compared\n- Evaluation with suitable metrics and honest limitations\n- A FastAPI endpoint or a notebook demo\n- A README\n\n**What to submit:** your GitHub or GitLab link and a short write-up with your results and limitations.",
+      "rubric": [
+        {
+          "criterion": "Problem framing and data understanding",
+          "max_points": 15,
+          "description": "A clear question, and a clear description of the data."
+        },
+        {
+          "criterion": "Data cleaning and features",
+          "max_points": 20,
+          "description": "Sensible cleaning and useful features."
+        },
+        {
+          "criterion": "Modelling with a baseline comparison",
+          "max_points": 20,
+          "description": "A baseline and at least one better model, compared fairly."
+        },
+        {
+          "criterion": "Evaluation with suitable metrics and honest limitations",
+          "max_points": 20,
+          "description": "Right metrics, a proper train/test split, and limits stated."
+        },
+        {
+          "criterion": "Deployment (FastAPI endpoint or notebook demo)",
+          "max_points": 10,
+          "description": "The model can be used by someone else."
+        },
+        {
+          "criterion": "README and communication",
+          "max_points": 15,
+          "description": "Clear explanation and instructions."
+        }
+      ],
+      "skills_verified": [
+        "pandas",
+        "data cleaning",
+        "supervised learning",
+        "model evaluation",
+        "scikit-learn"
+      ]
+    },
+    {
+      "track_slug": "data-analysis",
+      "title": "Insight report for a Kwara business or public dataset",
+      "brief_md": "Clean and analyse a **real dataset**: a small business's sales records (with permission) or a public Nigerian dataset, such as NBS data.\n\n**It must include**\n\n- Your question and context\n- A cleaned dataset, with notes on what you fixed\n- A dashboard (Google Sheets, Looker Studio or Power BI)\n- A one-page report with **3 insights and 2 recommendations**\n\n**What to submit:** a link to your dashboard or repository, and your one-page report in the write-up.",
+      "rubric": [
+        {
+          "criterion": "Question and context",
+          "max_points": 15,
+          "description": "A clear question and who it helps."
+        },
+        {
+          "criterion": "Data cleaning",
+          "max_points": 20,
+          "description": "Duplicates, blanks and formats handled, and explained."
+        },
+        {
+          "criterion": "Analysis correctness",
+          "max_points": 20,
+          "description": "Calculations are right and the method is clear."
+        },
+        {
+          "criterion": "Visualisation quality",
+          "max_points": 20,
+          "description": "The right charts, clearly labelled."
+        },
+        {
+          "criterion": "Insights and recommendations",
+          "max_points": 15,
+          "description": "Three insights and two recommendations backed by the data."
+        },
+        {
+          "criterion": "Presentation and README",
+          "max_points": 10,
+          "description": "Easy to read and follow."
+        }
+      ],
+      "skills_verified": [
+        "spreadsheets",
+        "data cleaning",
+        "pivot tables",
+        "charts",
+        "data storytelling"
+      ]
+    }
+  ]
+}

@@ -14,16 +14,39 @@ vi.mock('./lib/supabase', () => ({
 
 let adminAnswer = 200 // what the pretend backend says to "is this person an admin?"
 
+// Pretend answers from the backend, one per address the pages ask for.
+const lessonRef = { id: 'abc', order: 1, title: 'What an AI engineer does', est_minutes: 10, has_video: false, completed: false }
+const fakeAnswers: Record<string, unknown> = {
+  '/api/tracks': [{ slug: 'data-analysis', title: 'Data Analysis', summary: 'Learn data.', device_needed: 'Phone', skills_taught: [], module_count: 1, lesson_count: 1 }],
+  '/api/tracks/data-analysis': {
+    slug: 'data-analysis', title: 'Data Analysis', summary: 'Learn data.', who_its_for: 'Beginners', device_needed: 'Phone',
+    skills_taught: [], tools: [{ label: 'Languages', items: ['SQL'] }], lesson_count: 1, completed_count: 0, next_lesson_id: null,
+    modules: [{ id: 'm1', order: 1, title: 'Thinking like an analyst', summary: 'Start here.', skills: [], lessons: [lessonRef] }],
+  },
+  '/api/lessons/abc': {
+    id: 'abc', title: 'What an AI engineer does', track: { slug: 'ai-engineering', title: 'AI Engineering' }, module: { order: 1, title: 'How LLMs work' },
+    order: 1, notes_md: '## Notes\n\nHello', practice_task_md: 'Write three sentences.', est_minutes: 10, video: null, resource: null,
+    quiz: [{ id: 'q1', question: 'Pick one', options: ['A', 'B', 'C'] }], pass_mark: 60,
+    progress: { completed: false, best_score: null }, previous_lesson_id: null, next_lesson_id: null,
+  },
+  '/api/dashboard': {
+    full_name: 'Aisha Bello', recommended_track_slug: null, needs_onboarding: true, completed_lessons: 0, next_lesson: null,
+    tracks: [{ slug: 'data-analysis', title: 'Data Analysis', lesson_count: 1, completed_count: 0, recommended: false }],
+  },
+}
+
 beforeEach(() => {
   adminAnswer = 200
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
-      if (url.endsWith('/api/admin/check')) {
+      const path = url.replace(/^https?:\/\/[^/]+/, '')
+      if (path === '/api/admin/check') {
         return adminAnswer === 200
           ? new Response(JSON.stringify({ ok: true }), { status: 200 })
           : new Response(JSON.stringify({ detail: 'Not allowed.' }), { status: adminAnswer })
       }
+      if (path in fakeAnswers) return new Response(JSON.stringify(fakeAnswers[path]), { status: 200 })
       return new Response(JSON.stringify({ status: 'ok' }), { status: 200 })
     }),
   )
@@ -37,7 +60,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const heading = (name: RegExp) => screen.getByRole('heading', { level: 1, name })
+const heading = (name: RegExp) => screen.findByRole('heading', { level: 1, name })
 
 // [address, text of the page's main (level 1) heading]
 const openPages: [string, RegExp][] = [
@@ -48,35 +71,35 @@ const openPages: [string, RegExp][] = [
   ['/onboarding', /tell us about you/i],
   ['/p/aisha', /^portfolio$/i],
   ['/tracks', /learning tracks/i],
-  ['/tracks/data-analysis', /^learning track$/i],
+  ['/tracks/data-analysis', /^data analysis$/i],
   ['/opportunities', /^opportunities$/i],
   ['/opportunities/abc', /opportunity details/i],
   ['/design', /design system/i],
 ]
 
 const membersPages: [string, RegExp][] = [
-  ['/dashboard', /^dashboard$/i],
+  ['/dashboard', /^welcome, aisha$/i],
   ['/guide', /career guide/i],
-  ['/lessons/abc', /^lesson$/i],
+  ['/lessons/abc', /^what an ai engineer does$/i],
   ['/projects/abc', /capstone project/i],
   ['/profile', /your profile/i],
   ['/admin', /^admin$/i],
 ]
 
 describe('routes', () => {
-  it.each(openPages)('%s loads for a visitor who is not logged in', (path, expected) => {
+  it.each(openPages)('%s loads for a visitor who is not logged in', async (path, expected) => {
     renderApp(path)
-    expect(heading(expected)).toBeTruthy()
+    expect(await heading(expected)).toBeTruthy()
   })
 
-  it.each(membersPages)('%s loads for a logged-in learner', (path, expected) => {
+  it.each(membersPages)('%s loads for a logged-in learner', async (path, expected) => {
     renderApp(path, loggedInAs(learner))
-    expect(heading(expected)).toBeTruthy()
+    expect(await heading(expected)).toBeTruthy()
   })
 
-  it.each(membersPages)('%s sends a visitor who is not logged in to the login page', (path) => {
+  it.each(membersPages)('%s sends a visitor who is not logged in to the login page', async (path) => {
     renderApp(path)
-    expect(heading(/^log in$/i)).toBeTruthy()
+    expect(await heading(/^log in$/i)).toBeTruthy()
   })
 
   it('waits for the saved login to be checked before deciding', () => {
@@ -85,9 +108,9 @@ describe('routes', () => {
     expect(screen.queryByRole('heading', { level: 1, name: /^log in$/i })).toBeNull()
   })
 
-  it('shows the 404 page for an unknown address', () => {
+  it('shows the 404 page for an unknown address', async () => {
     renderApp('/this-page-does-not-exist')
-    expect(heading(/page not found/i)).toBeTruthy()
+    expect(await heading(/page not found/i)).toBeTruthy()
   })
 
   it('labels every unfinished page with the phase that builds it', () => {
@@ -100,9 +123,17 @@ describe('routes', () => {
     expect(await screen.findByText(/connected\. the backend says/i)).toBeTruthy()
   })
 
-  it('greets the learner by name on the dashboard', () => {
+  it('shows the learner their progress on the dashboard', async () => {
     renderApp('/dashboard', loggedInAs(learner))
-    expect(screen.getByText('Welcome, Aisha Bello.')).toBeTruthy()
+    expect(await screen.findByText(/find my track/i)).toBeTruthy()
+    expect(screen.getByText('0 of 1')).toBeTruthy()
+  })
+
+  it('shows a lesson with its notes, practice task and quiz', async () => {
+    renderApp('/lessons/abc', loggedInAs(learner))
+    expect(await screen.findByText('Write three sentences.')).toBeTruthy()
+    expect(screen.getByText(/pick one/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /check answers/i }).hasAttribute('disabled')).toBe(true) // nothing answered yet
   })
 })
 

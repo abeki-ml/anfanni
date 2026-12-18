@@ -13,6 +13,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import get_engine
 from app.models import Base
 
+# "create_all" makes MISSING tables but never changes an existing one. When a later phase adds a
+# column to a table that already exists in Supabase, it is added here. "IF NOT EXISTS" makes it safe to repeat.
+COLUMN_UPGRADES = [
+    "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS tools jsonb",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_text text",
+]
+
 
 def main() -> int:
     try:
@@ -27,6 +34,8 @@ def main() -> int:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
             # 2. The tables.
             Base.metadata.create_all(connection)
+            for statement in COLUMN_UPGRADES:
+                connection.execute(text(statement))
             # 3. Row Level Security: the database's own lock. With no "policies", Supabase's public
             #    API cannot read any of these tables. Only our backend can (it connects as the owner).
             for table in Base.metadata.sorted_tables:

@@ -334,6 +334,60 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+### Step 2.6 — 2026-12-18 (after Checkpoint A hand-over)
+**Faridat asked:** "When I sign up or log in, the website says 'Could not reach the login service. Check your connection and try again.' I restarted the frontend after creating frontend/.env.local. Explain what this message means in our code, which service it is trying to reach, and give me step-by-step checks to find the cause. Do not read .env files. Log this step."
+**What I did:**
+- Files created: none.
+- Files changed: `AGENT_LOG.md` — this entry only. No code was changed.
+- Read (code only): `frontend/src/lib/forms.ts` (`friendlyAuthError`, line 141), `frontend/src/lib/supabase.ts`, `frontend/src/pages/Auth.tsx` (lines 66 and 91).
+- Looked at, without opening any `.env` file: only the name, size and modified time of `frontend/.env.local` (via `ls -la` and `stat`), and which program listens on ports 5173 and 8000 (via `ss`, and each program's folder).
+**What the message means in our code:**
+- `Auth.tsx` calls `supabase.auth.signInWithPassword(...)` (log in) and `supabase.auth.signUp(...)` (sign up). Both send a request from the browser straight to **Supabase Auth** at `VITE_SUPABASE_URL` + `/auth/v1/...`.
+- If that request cannot complete at all (no answer: wrong host name, no internet, blocked), the Supabase library returns an error whose message contains "fetch" ("Failed to fetch"). `friendlyAuthError` turns any message matching `/fetch|network/i` into "Could not reach the login service...".
+- So it is **not** our FastAPI backend (port 8000), and it is **not** a wrong password. Our backend is not contacted until after login works. A wrong password gives "Wrong email or password.", which means the request did reach Supabase.
+- If the two `VITE_` values were missing, the page would say "Login is not set up yet", not this message. So the values are present but the address they point to does not answer.
+**What I found (facts, not a live test):**
+- `frontend/.env.local` exists in the right folder. It is 120 bytes and was last changed at 15:33. The frontend server (process in `frontend/`) started at 16:47, so it did load that file.
+- 120 bytes matches the earlier placeholder `https://your-project.supabase.co` with a 46-character publishable key, and is too short for a real project URL (a real one is about 8 characters longer). The file has not changed since my Checkpoint A hand-over warned that `VITE_SUPABASE_URL` was still the placeholder. **This is a strong sign, not proof. I did not read the file.**
+- The frontend (port 5173) and backend (port 8000) servers both belong to the `anfanni` project folders (not the old practice project).
+**Commands Faridat needs to run:** none. Checks are in the chat answer (browser DevTools, open `<Project URL>/auth/v1/.well-known/jwks.json` in a browser, compare the URL with Supabase Project Settings → API, restart `npm run dev`).
+**Decisions:** I did not read `.env.local` (the rule says not to read .env files) and did not paste or ask for the key. I gave Faridat ways to check the value herself. Alternative: add a startup warning in code if the URL contains "your-project". Not done yet because she did not ask for a code change; I can add it if she wants.
+**Errors and fixes:** "Could not reach the login service" → very likely `VITE_SUPABASE_URL` is still the placeholder host, which does not exist → paste the real Project URL, restart `npm run dev`. (To be confirmed by Faridat.)
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
+## Phase 3: Learning tracks, lessons, quizzes and progress (built in one go with Phases 4 to 9)
+
+**Context:** Faridat asked: "I'm submitting soon, so build everything now, and make it look professional" (build plan: Phases 3 to 9 in order of importance, tests and a local commit after each phase, brief defaults for every FARIDAT TO DECIDE item, stop only for things only she can do; design rules for every page). Her login problem from Step 2.6 (placeholder Supabase URL) is separate and still hers to fix.
+
+### Step 3.1 (design foundation, applies to every page)
+**What I did:**
+- Files changed: `frontend/src/index.css` (Inter font installed with the app via `@fontsource-variable/inter`, so "Àǹfààní" renders with correct marks and nothing is fetched from Google; ONE type scale 12/14/16/20/24/32/40px by re-pointing Tailwind's text sizes; semibold headings; one icon stroke (1.75); styles for Markdown text), `frontend/src/components/ui.tsx` (rewritten: cards are now 1px-border rounded rectangles with no shadows; smaller calmer buttons and badges; left-aligned empty and error states; new `Section`, `Notice`, `ProgressBar`, `Segmented`, `Table`, `TextAreaField`, `ExternalLink`), `frontend/src/components/Layout.tsx` (calmer sidebar, removed the disabled "Search (coming soon)" box, privacy link in the footer).
+- Files created: none. New packages: `react-markdown`, `@fontsource-variable/inter` (both in the brief or required by it: Inter is the design rule; React Markdown is in the stack).
+**Decisions:** Inter is bundled (npm package) instead of loaded from Google Fonts: no third-party request, works on weak data, and keeps the privacy notice honest. Removed the disabled search box: it was placeholder UI.
+**Errors and fixes:** none.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 3.2 (backend: content, seed and learning routes)
+**What I did:**
+- Files created: `backend/seed/tracks.json` (3 tracks, 27 lessons with notes, a quiz of 3 questions each, practice tasks, 3 capstone projects with the rubrics from the brief; generated from a script, quiz options shuffled so the right answer is not always first), `backend/app/embeddings.py` (the "meaning numbers", chunking and similarity), `backend/app/seed.py` (`python -m app.seed`, safe to repeat), `backend/app/routes_learning.py` (`GET /api/tracks`, `/api/tracks/{slug}` public; `GET /api/lessons/{id}`, `POST /api/lessons/{id}/quiz`, `GET /api/dashboard`), `backend/tests/helpers.py`, `backend/tests/conftest.py` (every test gets a pretend database, fake logins, and ALL secret settings blanked so a test can never call a real service), `backend/tests/test_learning.py` (18 tests).
+- Files changed: `backend/app/config.py` (new settings for Groq, mentor number, WhatsApp, pass marks; `env_ignore_empty` so a blank key in `.env` means "use the default"), `backend/app/models.py` (two new columns: `tracks.tools`, `profiles.onboarding_text`), `backend/app/init_db.py` (adds those columns to tables that already exist: `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, safe to repeat), `backend/app/auth.py` (`get_optional_user` for public pages that show ticks when logged in), `backend/app/main.py` (registers the router), `backend/.env.example` (new empty keys).
+**Commands Faridat needs to run:** `python -m app.init_db` then `python -m app.seed` (in `backend/`, environment on).
+**Decisions (brief defaults for FARIDAT TO DECIDE):** quiz pass mark 60% (`QUIZ_PASS_MARK` default in `config.py`); a worse retake never lowers your best score; the server grades the quiz and only reveals answers after you submit (tested: the lesson endpoint never contains `correct_index`). Embeddings: a light "hashed bag of words" instead of `sentence-transformers` (see `embeddings.py` for the honest explanation): no 100 MB download, works offline, repeatable tests; weaker at matching different words with the same meaning. Only the three video IDs verified in the brief are used (a test fails if any other ID appears). Lessons where the brief says "VIDEO: FARIDAT TO SELECT/RECORD" have no video; where the brief names a verified free course (Kaggle, Microsoft, Hugging Face, Google, Alex The Analyst channel) the lesson links to it instead. Lesson notes and quizzes are AI-drafted and need Faridat's review before launch (her checklist item).
+**Errors and fixes:** my first tests failed with 401 on every login → the test helper was imported twice under two names, so two different signing keys existed → moved the shared helpers into `tests/helpers.py` (imported once).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 3.3 (frontend: tracks, lessons, quiz, dashboard)
+**What I did:**
+- Files created: `frontend/src/pages/Tracks.tsx` (track list and track page with modules, lessons and the "what you will learn to use" table), `frontend/src/pages/Lesson.tsx` (video with creator credit, or a link to the verified free course, notes, practice task, quiz, previous/next, text-only mode), `frontend/src/pages/Dashboard.tsx`, `frontend/src/components/VideoEmbed.tsx` (YouTube privacy mode, never re-hosted), `frontend/src/components/Quiz.tsx`, `frontend/src/components/Markdown.tsx`, `frontend/src/lib/useLoad.ts` (loading/error/ready helper), `frontend/src/lib/textOnly.ts`, `frontend/src/Learning.test.tsx` (4 tests).
+- Files changed: `frontend/src/lib/api.ts` (learning calls; `auth: 'optional'` for public pages; longer timeout option for AI calls), `frontend/src/App.tsx`, `frontend/src/pages/ComingSoonPages.tsx` (removed the three placeholders that are now real pages), `frontend/src/App.test.tsx` (uses pretend backend answers; async checks).
+**Errors and fixes:** TypeScript lost track of "page is ready" inside a nested function → used `setData` captured after the check. The quiz result would have vanished if the page reloaded after grading → the page now updates in place instead of reloading.
+**My own test runs (not Faridat's check):** backend `pytest` 63 passed; frontend `npm test` 80 passed; `npm run build` and `npm run lint` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

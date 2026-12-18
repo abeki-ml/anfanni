@@ -9,7 +9,6 @@ import {
   GraduationCap,
   House,
   Moon,
-  Search,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -40,8 +39,8 @@ function useNavItems(): NavItem[] {
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 rounded-lg text-xl font-bold text-brand">
-      <img src="/favicon.svg" alt="" className="h-8 w-8" />
+    <Link to="/" className="flex items-center gap-2 rounded-lg text-xl font-semibold text-ink">
+      <img src="/favicon.svg" alt="" className="h-7 w-7" />
       Àǹfààní
     </Link>
   )
@@ -55,7 +54,7 @@ function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={goingDark ? 'Switch to dark mode' : 'Switch to light mode'}
-      className="flex h-11 w-11 items-center justify-center rounded-xl text-ink transition hover:bg-ink/10"
+      className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/5 hover:text-ink"
     >
       {goingDark ? <Moon aria-hidden="true" className="h-5 w-5" /> : <Sun aria-hidden="true" className="h-5 w-5" />}
     </button>
@@ -80,11 +79,11 @@ export function AppLayout() {
   const items = useNavItems()
   const { session } = useAuth()
   return (
-    <div className="min-h-screen lg:pl-64">
+    <div className="min-h-screen lg:pl-60">
       <SkipLink />
 
       {/* Sidebar: laptops only (hidden below the "lg" breakpoint, 1024px). */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
         <div className="px-2 py-2">
           <Logo />
         </div>
@@ -94,12 +93,12 @@ export function AppLayout() {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium transition ${
-                  isActive ? 'bg-primary text-white' : 'text-muted hover:bg-ink/5 hover:text-ink'
+                `flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                  isActive ? 'bg-ink/[0.07] text-ink' : 'text-muted hover:bg-ink/5 hover:text-ink'
                 }`
               }
             >
-              <Icon aria-hidden="true" className="h-5 w-5" />
+              <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
               {label}
             </NavLink>
           ))}
@@ -107,27 +106,17 @@ export function AppLayout() {
       </aside>
 
       {/* Top bar */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-2 backdrop-blur lg:px-8">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:justify-end lg:px-8">
         <div className="lg:hidden">
           <Logo />
         </div>
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative ml-auto hidden max-w-md flex-1 sm:block lg:ml-0">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-          <input
-            type="search"
-            disabled
-            aria-label="Search (coming in a later phase)"
-            placeholder="Search (coming soon)"
-            className="min-h-11 w-full rounded-xl bg-background pl-10 pr-3 text-base text-ink ring-1 ring-line placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-70"
-          />
-        </form>
-        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <ThemeToggle />
           {session ? (
             <Link
               to="/profile"
               aria-label="Your profile"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink transition hover:bg-ink/10"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/5 hover:text-ink"
             >
               <UserRound aria-hidden="true" className="h-5 w-5" />
             </Link>
@@ -139,7 +128,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 lg:px-8 lg:pb-10">
+      <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8 pb-28 lg:px-8 lg:pb-12">
         <Outlet />
       </main>
 
@@ -155,11 +144,11 @@ export function AppLayout() {
             to={to}
             className={({ isActive }) =>
               `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium leading-tight transition ${
-                isActive ? 'text-brand' : 'text-muted'
+                isActive ? 'text-ink' : 'text-muted'
               }`
             }
           >
-            <Icon aria-hidden="true" className="h-6 w-6" />
+            <Icon aria-hidden="true" className="h-5 w-5" />
             {label}
           </NavLink>
         ))}
@@ -197,8 +186,13 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-line py-6 text-center text-sm text-muted">
-        Àǹfààní · Built in Ilorin for young people in Kwara State
+      <footer className="border-t border-line py-6 text-sm text-muted">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 sm:flex-row sm:justify-between sm:px-6">
+          <span>Àǹfààní. Built in Ilorin for young people in Kwara State.</span>
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-ink">
+            Privacy notice
+          </Link>
+        </div>
       </footer>
     </div>
   )
