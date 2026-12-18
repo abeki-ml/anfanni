@@ -56,6 +56,18 @@ This project was built with an AI coding agent, one phase at a time. [AGENT_BRIE
 the specification the agent followed, and [AGENT_LOG.md](AGENT_LOG.md) records every step, decision,
 error and fix. [AGENTS.md](AGENTS.md) holds the rules the agent had to obey.
 
+## Speed
+
+The app is built to feel quick on a phone and a slow connection. What was done, and where to find it:
+
+- **Fewer trips to the database.** Each trip to a remote database costs time, so the busiest pages were rewritten to ask once instead of many times (`/api/matches` went from about 121 database statements to 6; the admin overview from 17 to 3; the dashboard from 8 to 2). The tests in `backend/tests/test_speed.py` set a maximum number of statements per page, so it cannot quietly get slow again.
+- **Indexes** (the index at the back of a book) on the columns the pages look things up by. They are declared in `backend/app/models.py` and added to your database by `python -m app.init_db`.
+- **Small in-memory notes** (`backend/app/cache.py`): the list of tracks for 60 seconds, who is an admin and who has a profile for 30 seconds, and "have we closed past-deadline opportunities?" for 30 seconds. Saving a profile clears the profile notes at once. If you re-run `python -m app.seed` while the server is running, new tracks show up within a minute.
+- **Login keys and the database connection are prepared when the server starts**, so the first learner does not wait. Database connections are kept open and reused; a connection that sat idle for 30 seconds is checked before it is used.
+- **Big answers are compressed** (not the live AI answers).
+- **On the website:** pages are downloaded only when needed (the first visit to the landing page is about half the size), the login library is downloaded only if someone is logged in or presses Log in, answers already loaded are shown again at once while a fresh copy is fetched in the background (`frontend/src/lib/useLoad.ts`), the next page is prepared while a finger or the mouse is over its link (`frontend/src/lib/prefetch.ts`), grey outlines show while data loads, and roadmap ticks appear before the server has saved them.
+- Measure the production build with `npm run build` and then `npm run preview` (the development server, `npm run dev`, is always slower).
+
 ## Run it on your computer
 
 You need **Node.js** and **Python 3**. Use two terminals.
@@ -66,7 +78,7 @@ You need **Node.js** and **Python 3**. Use two terminals.
 python3 -m venv .venv                  # first time only
 source .venv/bin/activate              # every new terminal (Windows: .venv\Scripts\activate)
 pip install -r requirements.txt        # first time only
-python -m app.init_db                  # create or update the tables (safe to repeat)
+python -m app.init_db                  # create or update the tables and speed indexes (safe to repeat)
 python -m app.seed                     # load lessons, quizzes, projects, the mentor card, and 39 UNVERIFIED opportunities
 uvicorn app.main:app --reload --port 8000
 ```
@@ -126,7 +138,7 @@ real WhatsApp message works. Check those by hand with your own keys.
 - Uploading project files (learners paste a link and a write-up; the AI reviews the write-up only and says so).
 - A contact form on the portfolio page, and a "delete my account" button (the privacy notice says so).
 - Editing quizzes and lesson notes from the admin pages (notes and quizzes are loaded from `backend/seed/tracks.json`; video ids can be set in Admin).
-- Machine Learning and Data Analysis have Module 1 as full lessons; the other modules are outlined.
+- Every track except AI Engineering has Module 1 as full lessons; their other modules are outlined.
 - Using a real WhatsApp number needs Meta's business set-up and template approval.
 
 ## Known limitations

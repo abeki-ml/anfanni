@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import ai
-from app.auth import AuthUser, get_current_user, get_optional_user
+from app.auth import AuthUser, get_current_user, get_optional_user, has_profile
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, Project, Submission, Track, UserSkill
@@ -219,7 +219,7 @@ def get_project(project_id: uuid.UUID, user: AuthUser = Depends(get_current_user
 def project_guide(project_id: uuid.UUID, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     """AI project ideas and a build plan for this capstone."""
     project = get_project_or_404(db, project_id)
-    if db.get(Profile, user.id) is None:
+    if not has_profile(db, user.id):
         raise HTTPException(status_code=409, detail="Finish creating your profile first.")
     ai.check_rate_limit(db, user.id)
     try:
@@ -234,7 +234,7 @@ def project_guide(project_id: uuid.UUID, user: AuthUser = Depends(get_current_us
 def submit_project(project_id: uuid.UUID, data: SubmissionIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     """Saves the submission, asks the AI to score it against the rubric, and verifies skills on a pass."""
     project = get_project_or_404(db, project_id)
-    if db.get(Profile, user.id) is None:
+    if not has_profile(db, user.id):
         raise HTTPException(status_code=409, detail="Finish creating your profile first.")
     ai.check_rate_limit(db, user.id)
 

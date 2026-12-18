@@ -23,6 +23,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -361,3 +362,23 @@ class Notification(Timestamps, Base):
     status: Mapped[str] = mapped_column(String(15), default="queued")
     error: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------------------------------------------------------------- indexes (speed)
+# An index is the index at the back of a book: instead of reading every page to find "photosynthesis", the database looks
+# it up and jumps to the right page. PostgreSQL makes one by itself for a primary key and for a UNIQUE rule, but NOT for a
+# column that merely points at another table, so the lookups the app does on every page are listed here.
+# `python -m app.init_db` adds any that are missing to an existing database (safe to repeat).
+Index("ix_modules_track_order", Module.track_id, Module.order)
+Index("ix_lessons_module_order", Lesson.module_id, Lesson.order)
+Index("ix_quiz_questions_lesson", QuizQuestion.lesson_id)
+Index("ix_projects_track", Project.track_id)
+Index("ix_submissions_user_project", Submission.user_id, Submission.project_id)
+Index("ix_submissions_project", Submission.project_id)
+Index("ix_chat_messages_history", ChatMessage.user_id, ChatMessage.context, ChatMessage.created_at)  # the saved conversation
+Index("ix_chat_messages_rate", ChatMessage.user_id, ChatMessage.created_at)  # "how many questions this hour"
+Index("ix_notifications_user_item", Notification.user_id, Notification.opportunity_id)  # "was this learner already told?"
+Index("ix_notifications_status", Notification.status)
+Index("ix_matches_opportunity", Match.opportunity_id)
+Index("ix_opportunities_public", Opportunity.is_verified, Opportunity.status)  # what the public pages may show
+Index("ix_mentor_requests_user", MentorRequest.user_id)

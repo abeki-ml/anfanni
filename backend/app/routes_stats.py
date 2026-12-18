@@ -21,37 +21,52 @@ from app.routes_opps import visible
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
 
-def count(db: Session, *conditions, table=None) -> int:
-    return db.scalar(select(func.count()).select_from(table).where(*conditions)) or 0
+def count_of(table, *conditions):
+    """A "how many rows" question that can be asked inside a bigger statement (a scalar sub-select)."""
+    return select(func.count()).select_from(table).where(*conditions).scalar_subquery()
 
 
 @router.get("/stats")
 def stats(db: Session = Depends(get_db)) -> dict:
+    """Three database statements in total: every number as one statement, the drafts, and the public items.
+    (It used to be 17, one per number.)"""
     now = utcnow()
     today = now.date()
     public = [*visible()]
-    drafts = list(db.scalars(select(Opportunity).where(Opportunity.is_verified.is_(False), Opportunity.status.not_in(["closed", "past"])).order_by(Opportunity.title)))
-    closing = list(
-        db.scalars(
-            select(Opportunity).where(*public, Opportunity.type != "event", Opportunity.deadline.is_not(None),
-                                      Opportunity.deadline >= today, Opportunity.deadline <= today + timedelta(days=7)).order_by(Opportunity.deadline)
+    numbers = db.execute(
+        select(
+            count_of(Profile, Profile.role == "learner").label("users"),
+            count_of(Profile, Profile.whatsapp_opt_in.is_(True)).label("whatsapp_opt_ins"),
+            count_of(Profile, Profile.event_alerts_opt_in.is_(True)).label("event_alert_opt_ins"),
+            count_of(Progress, Progress.completed_at.is_not(None)).label("lessons_completed"),
+            count_of(Submission, Submission.status == "passed").label("projects_passed"),
+            count_of(Match).label("matches"),
+            count_of(Notification, Notification.status.in_(["sent", "delivered"]), Notification.opportunity_id.is_not(None)).label("alerts_sent"),
+            count_of(MentorRequest).label("mentor_chats"),
+            count_of(Notification, Notification.status == "failed").label("failed_messages"),
+            count_of(Submission, Submission.reviewed_by_mentor.is_(False)).label("submissions_to_review"),
+            (count_of(Mentor, Mentor.is_active.is_(True)) > 0).label("mentor_available"),
         )
+    ).one()
+    drafts = list(db.scalars(select(Opportunity).where(Opportunity.is_verified.is_(False), Opportunity.status.not_in(["closed", "past"])).order_by(Opportunity.title)))
+    live = list(db.scalars(select(Opportunity).where(*public)))  # the one list the next three numbers come from
+    closing = sorted(
+        (o for o in live if o.type != "event" and o.deadline is not None and today <= o.deadline <= today + timedelta(days=7)),
+        key=lambda o: o.deadline,
     )
-    stale = [o for o in db.scalars(select(Opportunity).where(*public)) if admin_payload(o)["needs_recheck"]]
-    failed = count(db, Notification.status == "failed", table=Notification)
-    waiting_review = count(db, Submission.reviewed_by_mentor.is_(False), table=Submission)
+    stale = [o for o in sorted(live, key=lambda o: o.title) if admin_payload(o)["needs_recheck"]]
     return {
         "impact": {
-            "users": count(db, Profile.role == "learner", table=Profile),
-            "whatsapp_opt_ins": count(db, Profile.whatsapp_opt_in.is_(True), table=Profile),
-            "event_alert_opt_ins": count(db, Profile.event_alerts_opt_in.is_(True), table=Profile),
-            "lessons_completed": count(db, Progress.completed_at.is_not(None), table=Progress),
-            "projects_passed": count(db, Submission.status == "passed", table=Submission),
-            "matches": count(db, table=Match),
-            "alerts_sent": count(db, Notification.status.in_(["sent", "delivered"]), Notification.opportunity_id.is_not(None), table=Notification),
-            "mentor_chats": count(db, table=MentorRequest),
-            "opportunities_listed": count(db, *public, Opportunity.type != "event", table=Opportunity),
-            "events_listed": count(db, *public, Opportunity.type == "event", table=Opportunity),
+            "users": numbers.users,
+            "whatsapp_opt_ins": numbers.whatsapp_opt_ins,
+            "event_alert_opt_ins": numbers.event_alert_opt_ins,
+            "lessons_completed": numbers.lessons_completed,
+            "projects_passed": numbers.projects_passed,
+            "matches": numbers.matches,
+            "alerts_sent": numbers.alerts_sent,
+            "mentor_chats": numbers.mentor_chats,
+            "opportunities_listed": sum(1 for o in live if o.type != "event"),
+            "events_listed": sum(1 for o in live if o.type == "event"),
         },
         "attention": {
             "drafts": [{"id": str(o.id), "title": o.title, "type": o.type} for o in drafts[:20]],
@@ -59,24 +74,33 @@ def stats(db: Session = Depends(get_db)) -> dict:
             "closing_soon": [{"id": str(o.id), "title": o.title, "deadline": o.deadline.isoformat()} for o in closing],
             "needs_recheck": [{"id": str(o.id), "title": o.title} for o in stale],
             "stale_after_days": STALE_AFTER_DAYS,
-            "failed_messages": failed,
-            "submissions_to_review": waiting_review,
+            "failed_messages": numbers.failed_messages,
+            "submissions_to_review": numbers.submissions_to_review,
         },
         "services": {
             "database": True,  # we just read from it
             "ai": ai.ai_is_configured(),
             "whatsapp": whatsapp.is_configured() and bool(settings.whatsapp_template_name.strip()),
             "whatsapp_webhook_secret": bool(settings.whatsapp_app_secret.strip() and settings.whatsapp_verify_token.strip()),
-            "mentor_available": count(db, Mentor.is_active.is_(True), table=Mentor) > 0,
+            "mentor_available": bool(numbers.mentor_available),
         },
     }
 
 
 @router.get("/users")
 def users(q: str | None = Query(default=None, max_length=60), db: Session = Depends(get_db)) -> dict:
-    """Counts by track, area and device, plus a searchable list. NO email, phone or other private data."""
-    learners = select(Profile).where(Profile.role == "learner")
-    tracks = dict(db.execute(select(Track.id, Track.title)).all())
+    """Counts by track, area and device, plus a searchable list. NO email, phone or other private data.
+
+    One database statement, and only the few columns that are shown (not whole profiles with their big AI vectors)."""
+    finished = (
+        select(func.count()).select_from(Progress).where(Progress.user_id == Profile.id, Progress.completed_at.is_not(None)).correlate(Profile).scalar_subquery()
+    )
+    everyone = db.execute(
+        select(Profile.full_name, Profile.username, Profile.lga, Profile.device_access, Profile.created_at, Track.title, finished)
+        .select_from(Profile)
+        .outerjoin(Track, Track.id == Profile.recommended_track_id)
+        .where(Profile.role == "learner")
+    ).all()
 
     def tally(values) -> list[dict]:
         counts: dict[str, int] = {}
@@ -84,21 +108,19 @@ def users(q: str | None = Query(default=None, max_length=60), db: Session = Depe
             counts[value] = counts.get(value, 0) + 1
         return [{"label": label, "count": n} for label, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
 
-    everyone = list(db.scalars(learners))
-    completed = dict(db.execute(select(Progress.user_id, func.count()).where(Progress.completed_at.is_not(None)).group_by(Progress.user_id)).all())
     needle = (q or "").strip().lower()
-    shown = [p for p in everyone if not needle or needle in p.full_name.lower() or needle in p.username.lower()]
-    shown.sort(key=lambda p: p.created_at, reverse=True)
+    shown = [row for row in everyone if not needle or needle in row.full_name.lower() or needle in row.username.lower()]
+    shown.sort(key=lambda row: row.created_at, reverse=True)
     return {
         "total": len(everyone),
-        "by_track": tally(tracks.get(p.recommended_track_id, "No track chosen yet") for p in everyone),
-        "by_lga": tally(p.lga or "Not given" for p in everyone),
-        "by_device": tally((p.device_access or "not given").replace("_", " ") for p in everyone),
+        "by_track": tally(row.title or "No track chosen yet" for row in everyone),
+        "by_lga": tally(row.lga or "Not given" for row in everyone),
+        "by_device": tally((row.device_access or "not given").replace("_", " ") for row in everyone),
         "users": [
             {
-                "name": p.full_name, "username": p.username, "lga": p.lga, "track": tracks.get(p.recommended_track_id),
-                "lessons_completed": completed.get(p.id, 0), "joined": p.created_at.date().isoformat() if p.created_at else None,
+                "name": row.full_name, "username": row.username, "lga": row.lga, "track": row.title,
+                "lessons_completed": row[-1] or 0, "joined": row.created_at.date().isoformat() if row.created_at else None,
             }
-            for p in shown[:50]
+            for row in shown[:50]
         ],
     }

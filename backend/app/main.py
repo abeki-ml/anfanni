@@ -4,27 +4,66 @@ Think of the API as a waiter: the website (customer) asks for something, the
 waiter goes to the kitchen (database, AI) and brings back the answer.
 """
 
+import logging
 import re
 import secrets
+import threading
 import unicodedata
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from app.auth import AuthUser, get_current_user, require_admin
+from app import cache
+from app.auth import AuthUser, get_current_user, require_admin, warm_up_login_keys
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, utcnow
 from app import routes_admin, routes_ai, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_roadmap, routes_stats, whatsapp
 from app.schemas import ProfileIn, ProfileOut
 
-app = FastAPI(title="Àǹfààní API", version="0.2.0")
+logger = logging.getLogger("anfanni.main")
+
+
+def warm_up() -> None:
+    """Gets the slow first-time work out of the way while the server starts, so the first learner does not wait for it:
+    downloading Supabase's public login keys, and opening the first database connection."""
+    warm_up_login_keys()
+    try:
+        from app.database import get_engine
+
+        with get_engine().connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+    except Exception as error:  # noqa: BLE001 - a warm-up must never stop the server from starting
+        logger.info("Database warm-up skipped (%s).", type(error).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    threading.Thread(target=warm_up, name="warm-up", daemon=True).start()  # in the background: the server is ready at once
+    yield
+
+
+app = FastAPI(title="Àǹfààní API", version="0.2.0", lifespan=lifespan)
+
+# Squeeze big answers (the opportunity lists are 15 to 45 KB of text) so they arrive faster on a slow phone connection.
+# NOT the live AI answers (".../stream"): compression would hold their words back until a buffer fills.
+class GZipExceptStreams(GZipMiddleware):
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and scope["path"].endswith("/stream"):
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
+app.add_middleware(GZipExceptStreams, minimum_size=1000)
 
 # CORS = the browser's safety rule that stops random websites from calling our
 # backend. We tell it: only the Àǹfààní website may call us.
@@ -125,6 +164,7 @@ def put_me(data: ProfileIn, user: AuthUser = Depends(get_current_user), db: Sess
         profile.event_alerts_opt_in_at = None
     profile.event_alerts_opt_in = data.event_alerts_opt_in
 
+    cache.profiles.delete(user.id)  # whatever was remembered about this person is now out of date
     try:
         db.commit()
     except IntegrityError as error:

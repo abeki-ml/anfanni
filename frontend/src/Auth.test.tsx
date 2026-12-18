@@ -29,6 +29,12 @@ const savedProfile = {
 
 let fetchMock: ReturnType<typeof vi.fn>
 
+// The login page is downloaded on demand, so wait until it has appeared before the test looks at it.
+async function openAuth(path: string) {
+  renderApp(path)
+  await screen.findByRole('heading', { level: 1 })
+}
+
 beforeEach(() => {
   auth.signUp.mockReset()
   auth.signInWithPassword.mockReset()
@@ -56,8 +62,8 @@ function fillSignupForm() {
 }
 
 describe('log in', () => {
-  it('shows what is missing and does not call the login service', () => {
-    renderApp('/auth')
+  it('shows what is missing and does not call the login service', async () => {
+    await openAuth('/auth')
     fireEvent.click(document.querySelector('button[type=submit]')!)
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
     expect(screen.getByText('Enter your password.')).toBeTruthy()
@@ -66,7 +72,7 @@ describe('log in', () => {
 
   it('sends the cleaned email and the password', async () => {
     auth.signInWithPassword.mockResolvedValue({ error: null })
-    renderApp('/auth')
+    await openAuth('/auth')
     type('Email', ' aisha@example.com ')
     type('Password', 'correct-horse')
     fireEvent.click(document.querySelector('button[type=submit]')!)
@@ -77,7 +83,7 @@ describe('log in', () => {
 
   it('explains a wrong password in plain English', async () => {
     auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } })
-    renderApp('/auth')
+    await openAuth('/auth')
     type('Email', 'aisha@example.com')
     type('Password', 'wrong-password')
     fireEvent.click(document.querySelector('button[type=submit]')!)
@@ -86,8 +92,8 @@ describe('log in', () => {
 })
 
 describe('sign up', () => {
-  it('asks for everything that is required, including the privacy notice', () => {
-    renderApp('/auth?mode=signup')
+  it('asks for everything that is required, including the privacy notice', async () => {
+    await openAuth('/auth?mode=signup')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
     expect(screen.getByText('Use at least 8 characters.')).toBeTruthy()
@@ -98,8 +104,8 @@ describe('sign up', () => {
     expect(auth.signUp).not.toHaveBeenCalled()
   })
 
-  it('keeps both WhatsApp boxes unticked by default, and events locked until WhatsApp is ticked', () => {
-    renderApp('/auth?mode=signup')
+  it('keeps both WhatsApp boxes unticked by default, and events locked until WhatsApp is ticked', async () => {
+    await openAuth('/auth?mode=signup')
     const whatsapp = screen.getByLabelText(/Yes, send me opportunities/) as HTMLInputElement
     const events = screen.getByLabelText(/Also send me tech events/) as HTMLInputElement
     expect(whatsapp.checked).toBe(false)
@@ -116,8 +122,8 @@ describe('sign up', () => {
     expect(events.disabled).toBe(true)
   })
 
-  it('shows the approved WhatsApp wording', () => {
-    renderApp('/auth?mode=signup')
+  it('shows the approved WhatsApp wording', async () => {
+    await openAuth('/auth?mode=signup')
     expect(
       screen.getByText(
         'Yes, send me opportunities that match my profile on WhatsApp. I can stop anytime by replying STOP or changing my settings.',
@@ -128,7 +134,7 @@ describe('sign up', () => {
 
   it('creates the login, then saves the profile with a cleaned-up WhatsApp number', async () => {
     auth.signUp.mockResolvedValue({ data: { session: { access_token: 'tok' } }, error: null })
-    renderApp('/auth?mode=signup')
+    await openAuth('/auth?mode=signup')
     fillSignupForm()
     tick(/Yes, send me opportunities/)
     tick(/I have read and accept/)
@@ -159,7 +165,7 @@ describe('sign up', () => {
 
   it('does not call the backend when the account already exists', async () => {
     auth.signUp.mockResolvedValue({ data: { session: null }, error: { code: 'user_already_exists', message: 'User already registered' } })
-    renderApp('/auth?mode=signup')
+    await openAuth('/auth?mode=signup')
     fillSignupForm()
     tick(/I have read and accept/)
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -169,7 +175,7 @@ describe('sign up', () => {
 
   it('tells people to check their email when the project asks for confirmation', async () => {
     auth.signUp.mockResolvedValue({ data: { session: null }, error: null })
-    renderApp('/auth?mode=signup')
+    await openAuth('/auth?mode=signup')
     fillSignupForm()
     tick(/I have read and accept/)
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -177,8 +183,8 @@ describe('sign up', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('can switch between log in and sign up', () => {
-    renderApp('/auth')
+  it('can switch between log in and sign up', async () => {
+    await openAuth('/auth')
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
     expect(screen.getByRole('heading', { level: 1, name: /create your account/i })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))

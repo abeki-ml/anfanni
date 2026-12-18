@@ -279,7 +279,53 @@ export function Skeleton({ className = '' }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-md bg-ink/10 ${className}`} />
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+// A grey outline of what is coming, so the page does not jump when the real content arrives.
+//   card (default): one card.   list: a stack of rows.   grid: a grid of cards.   page: a title and a few paragraphs.
+export function LoadingState({ label = 'Loading…', variant = 'card' }: { label?: string; variant?: 'card' | 'list' | 'grid' | 'page' }) {
+  if (variant === 'grid') {
+    return (
+      <div role="status" aria-busy="true" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <span className="sr-only">{label}</span>
+        {Array.from({ length: 6 }, (_, i) => (
+          <Card key={i} className="flex flex-col gap-3">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="mt-2 h-4 w-1/2" />
+          </Card>
+        ))}
+      </div>
+    )
+  }
+  if (variant === 'list') {
+    return (
+      <div role="status" aria-busy="true" className="flex flex-col gap-3">
+        <span className="sr-only">{label}</span>
+        {Array.from({ length: 4 }, (_, i) => (
+          <Card key={i} className="flex flex-col gap-2">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </Card>
+        ))}
+      </div>
+    )
+  }
+  if (variant === 'page') {
+    return (
+      <div role="status" aria-busy="true" className="flex max-w-2xl flex-col gap-4">
+        <span className="sr-only">{label}</span>
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+        <Skeleton className="mt-4 h-24 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    )
+  }
   return (
     <Card>
       <div role="status" aria-busy="true" className="flex flex-col gap-3">
@@ -289,6 +335,19 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
         <Skeleton className="h-4 w-5/6" />
       </div>
     </Card>
+  )
+}
+
+// The grey outline of a dashboard section (its real title, then two rows), shown while that section's data is on its way.
+export function SectionSkeleton({ title }: { title: string }) {
+  return (
+    <Section title={title}>
+      <div role="status" aria-busy="true" className="flex flex-col gap-3">
+        <span className="sr-only">Loading {title.toLowerCase()}…</span>
+        <Skeleton className="h-[74px] w-full" />
+        <Skeleton className="h-[74px] w-full" />
+      </div>
+    </Section>
   )
 }
 

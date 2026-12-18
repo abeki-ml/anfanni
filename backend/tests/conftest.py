@@ -34,6 +34,16 @@ def no_real_secrets(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def fresh_caches():
+    """Every test starts with empty in-memory caches (see app/cache.py), so one test's notes never leak into the next."""
+    from app import cache
+
+    cache.clear_all()
+    yield
+    cache.clear_all()
+
+
+@pytest.fixture(autouse=True)
 def no_real_ai_calls(monkeypatch):
     """The one door to Groq is shut in every test. A test that wants an answer replaces ai.chat / ai.chat_tools itself;
     one that forgets gets a clear failure instead of a real request to the internet."""

@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Lesson, Module, Opportunity, Track
 from app.routes_learning import ordered_tracks
-from app.routes_opps import expire_stale, iso, select_events, time_is_known, visible
+from app.routes_opps import iso, select_events, sweep_if_due, time_is_known, visible
 
 # ---------------------------------------------------------------- the verified resources list (brief Section 18)
 
@@ -173,7 +173,7 @@ ONLY_THESE_NOTE = "These are the ONLY listings you may mention. Copy their detai
 
 
 def search_opportunities(db: Session, *, type: str | None = None, topic: str | None = None, location: str | None = None, **_: object) -> ToolOutcome:
-    expire_stale(db)
+    sweep_if_due(db)
     statement = select(Opportunity).where(*visible(), Opportunity.type != "event")
     if type:
         statement = statement.where(Opportunity.type == type)

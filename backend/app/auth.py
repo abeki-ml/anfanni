@@ -18,6 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import cache
 from app.config import settings
 from app.database import get_db
 from app.models import Profile
@@ -42,11 +43,29 @@ def _unauthorised(message: str = "Please log in again.") -> HTTPException:
     return HTTPException(status_code=401, detail=message, headers={"WWW-Authenticate": "Bearer"})
 
 
+# How long the downloaded public keys are trusted before they are fetched again. Supabase rarely rotates them, and a token
+# signed with a key we have not seen (a rotation) makes PyJWT fetch the list again straight away, so a long time is safe.
+JWKS_LIFESPAN_SECONDS = 6 * 3600
+
+
 @lru_cache
 def _jwks_client() -> jwt.PyJWKClient:
     # Supabase publishes its PUBLIC signing keys at this address. They can only check
-    # signatures, never create them. The client caches them for an hour.
-    return jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=3600)
+    # signatures, never create them. The client keeps them in memory, so the address is visited once, not on every request.
+    return jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=JWKS_LIFESPAN_SECONDS)
+
+
+def warm_up_login_keys() -> bool:
+    """Downloads the public keys now (when the server starts) so the first learner to log in does not wait for it.
+    Never raises: if Supabase is unreachable the keys are simply fetched on the first request, as before."""
+    if not settings.supabase_url:
+        return False
+    try:
+        _jwks_client().get_signing_keys()
+        return True
+    except Exception as error:  # noqa: BLE001 - a warm-up must never stop the server from starting
+        logger.warning("Could not pre-load the login keys (%s); they will load on the first request.", type(error).__name__)
+        return False
 
 
 def _signing_key(token: str):
@@ -102,9 +121,27 @@ def get_optional_user(credentials: HTTPAuthorizationCredentials | None = Depends
         return None  # a bad or expired token on a public page just means "treat as a visitor"
 
 
+def role_of(db: Session, user_id: uuid.UUID) -> str | None:
+    """The saved role of this person ("learner" or "admin"), or None if they have no profile yet.
+
+    Remembered for a few seconds (see app/cache.py) because nearly every admin click asks. Only people who HAVE a profile
+    are remembered, so a learner who has just saved theirs is recognised straight away."""
+    known = cache.profiles.get(user_id)
+    if known is not None:
+        return known["role"]
+    role = db.scalar(select(Profile.role).where(Profile.id == user_id))
+    if role is not None:
+        cache.profiles.set(user_id, {"role": role})
+    return role
+
+
+def has_profile(db: Session, user_id: uuid.UUID) -> bool:
+    """Has this person finished creating their profile? (Used by routes that save things that point at the profile.)"""
+    return role_of(db, user_id) is not None
+
+
 def require_admin(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> AuthUser:
-    """Use on every admin route. The role is read from the DATABASE, never from the website."""
-    role = db.scalar(select(Profile.role).where(Profile.id == user.id))
-    if role != "admin":
+    """Use on every admin route. The role is read from the DATABASE (remembered for at most 30 seconds), never from the website."""
+    if role_of(db, user.id) != "admin":
         raise HTTPException(status_code=403, detail="Not allowed.")
     return user

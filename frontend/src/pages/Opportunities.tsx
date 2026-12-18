@@ -13,6 +13,7 @@ import {
   COST_LABELS, EVENT_TOPICS, MODE_LABELS, SCOPE_LABELS, SOURCE_LABELS, TYPE_LABELS, formatChecked, formatDay, formatEventWhen, titleCase,
 } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+import { CACHE } from '../lib/prefetch'
 
 /* ---------- small pieces used by both lists ---------- */
 
@@ -95,7 +96,7 @@ function OpportunitiesTab() {
   const [type, setType] = useState('')
   const [scope, setScope] = useState('')
   const [search, setSearch] = useState('')
-  const page = useLoad(() => getOpportunities({ type: type || undefined, scope: scope || undefined }), [type, scope])
+  const page = useLoad(() => getOpportunities({ type: type || undefined, scope: scope || undefined }), [type, scope], { cache: CACHE.opportunities })
 
   const needle = search.trim().toLowerCase()
   const items = page.status === 'ready' ? page.data.filter((o) => !needle || `${o.title} ${o.organisation ?? ''}`.toLowerCase().includes(needle)) : []
@@ -125,7 +126,7 @@ function OpportunitiesTab() {
         <TextField label="Search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Title or organisation" />
       </div>
 
-      {page.status === 'loading' && <LoadingState label="Loading opportunities…" />}
+      {page.status === 'loading' && <LoadingState label="Loading opportunities…" variant="list" />}
       {page.status === 'error' && <ErrorState message={page.message} onRetry={page.retry} />}
       {page.status === 'ready' &&
         (items.length === 0 ? (
@@ -165,8 +166,9 @@ function EventsTab() {
   const page = useLoad(
     () => getEvents({ when: when || undefined, topic: topic || undefined, cost: cost || undefined, mode: mode || undefined }),
     [when, topic, cost, mode],
+    { cache: CACHE.events },
   )
-  const communities = useLoad(getCommunities, [])
+  const communities = useLoad(getCommunities, [], { cache: CACHE.communities })
 
   return (
     <div className="flex flex-col gap-10">
@@ -197,7 +199,7 @@ function EventsTab() {
         </div>
       </div>
 
-      {page.status === 'loading' && <LoadingState label="Loading events…" />}
+      {page.status === 'loading' && <LoadingState label="Loading events…" variant="list" />}
       {page.status === 'error' && <ErrorState message={page.message} onRetry={page.retry} />}
       {page.status === 'ready' && (
         <>
@@ -289,7 +291,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 export function OpportunityDetail() {
   const { id = '' } = useParams()
-  const page = useLoad(() => getOpportunity(id), [id])
+  const page = useLoad(() => getOpportunity(id), [id], { cache: CACHE.opportunity })
 
   if (page.status === 'loading') return <LoadingState label="Loading…" />
   if (page.status === 'error') {

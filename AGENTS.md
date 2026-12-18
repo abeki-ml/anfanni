@@ -65,7 +65,7 @@ Update this section as each phase adds them, so any agent or person can run the 
   - every new terminal: `source .venv/bin/activate`
   - run: `uvicorn app.main:app --reload --port 8000` (health check: http://localhost:8000/api/health, docs: http://localhost:8000/docs)
 - Database (from `backend/`, environment activated; needs `DATABASE_URL` in `backend/.env`):
-  - create/update tables: `python -m app.init_db` (safe to repeat)
+  - create/update tables and speed indexes: `python -m app.init_db` (safe to repeat)
   - load lessons, quizzes, projects, the mentor card and 39 UNVERIFIED opportunities: `python -m app.seed` (safe to repeat; never overwrites edits)
   - make an account admin: `python -m app.make_admin you@example.com`
 - AI check (from `backend/`): `python -m app.ai_eval --check-data` (offline), `python -m app.ai_eval` (uses the Groq key, about 40 calls)

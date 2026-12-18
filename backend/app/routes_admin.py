@@ -10,12 +10,12 @@ import re
 import uuid
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import ai, alerts, extract
+from app import ai, alerts, cache, extract
 from app.auth import AuthUser, require_admin
 from app.database import get_db
 from app.embeddings import embed
@@ -23,7 +23,15 @@ from app.models import Lesson, Mentor, MentorRequest, Module, Opportunity, Profi
 from app.routes_opps import as_utc, card, expire_stale, iso
 from app.routes_projects import apply_outcome, effective_score
 
-router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
+def sweep_again_after_changes(request: Request):
+    """After an admin creates, edits, publishes or closes anything, the public pages must re-check deadlines at once
+    (they normally check only every 30 seconds)."""
+    yield
+    if request.method != "GET":
+        cache.sweeps.clear()
+
+
+router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin), Depends(sweep_again_after_changes)])
 
 TYPES = ("grant", "government_programme", "internship", "fellowship", "training", "job", "competition", "event")
 STATUSES = ("open", "upcoming", "happening_now", "watch", "closed", "past")

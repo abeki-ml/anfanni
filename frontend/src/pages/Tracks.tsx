@@ -6,16 +6,17 @@ import { Badge, ButtonLink, Card, EmptyState, ErrorState, LoadingState, PageHead
 import { getTrack, getTracks } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useLoad } from '../lib/useLoad'
+import { CACHE } from '../lib/prefetch'
 
 export function TrackList() {
-  const page = useLoad(getTracks, [])
+  const page = useLoad(getTracks, [], { cache: CACHE.tracks })
   return (
     <>
       <PageHeader
         title="Learning tracks"
         subtitle="Pick a path. Each lesson has a short note, a video or free course, a quiz and a practice task. Start free, on your phone if that is what you have."
       />
-      {page.status === 'loading' && <LoadingState label="Loading tracks…" />}
+      {page.status === 'loading' && <LoadingState label="Loading tracks…" variant="grid" />}
       {page.status === 'error' && <ErrorState message={page.message} onRetry={page.retry} />}
       {page.status === 'ready' &&
         (page.data.length === 0 ? (
@@ -66,9 +67,9 @@ export function TrackList() {
 export function TrackPage() {
   const { slug = '' } = useParams()
   const { session } = useAuth()
-  const page = useLoad(() => getTrack(slug), [slug, Boolean(session)])
+  const page = useLoad(() => getTrack(slug), [slug, Boolean(session)], { cache: CACHE.track })
 
-  if (page.status === 'loading') return <LoadingState label="Loading track…" />
+  if (page.status === 'loading') return <LoadingState label="Loading track…" variant="page" />
   if (page.status === 'error') {
     return page.status_code === 404 ? (
       <EmptyState

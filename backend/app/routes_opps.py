@@ -16,6 +16,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import cache
 from app.database import get_db
 from app.models import Opportunity, utcnow
 
@@ -69,6 +70,15 @@ def expire_stale(db: Session, now: datetime | None = None) -> int:
     if changed:
         db.commit()
     return changed
+
+
+def sweep_if_due(db: Session) -> None:
+    """`expire_stale` for the public pages: at most once every 30 seconds, instead of on every single visit.
+    (The admin "run now" button and the tests call `expire_stale` directly, so they always run it.)"""
+    if cache.sweeps.get("done"):
+        return
+    expire_stale(db)
+    cache.sweeps.set("done", True)
 
 
 # ---------------------------------------------------------------- what the public may see
@@ -138,7 +148,7 @@ def list_opportunities(
     db: Session = Depends(get_db),
 ) -> list[dict]:
     """Public: verified, not-closed opportunities (events have their own list). Soonest deadline first."""
-    expire_stale(db)
+    sweep_if_due(db)
     statement = select(Opportunity).where(*visible(), Opportunity.type != "event")
     if type:
         statement = statement.where(Opportunity.type == type)
@@ -155,7 +165,7 @@ def list_opportunities(
 @router.get("/opportunities/{opportunity_id}")
 def get_opportunity(opportunity_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
     """Public detail page data. Unverified, closed or past rows are a plain 404."""
-    expire_stale(db)
+    sweep_if_due(db)
     opp = db.scalar(select(Opportunity).where(Opportunity.id == opportunity_id, *visible()))
     if opp is None:
         raise HTTPException(status_code=404, detail="This opportunity is not available.")
@@ -166,7 +176,7 @@ def select_events(
     db: Session, *, when: str | None = None, topic: str | None = None, cost: str | None = None, mode: str | None = None
 ) -> tuple[list[Opportunity], list[Opportunity]]:
     """Verified events, as (dated in date order, watch = recurring with no date yet). Used by the page AND by the AI tool."""
-    expire_stale(db)
+    sweep_if_due(db)
     now = utcnow()
     rows = list(db.scalars(select(Opportunity).where(*visible(), Opportunity.type == "event")))
     if topic:

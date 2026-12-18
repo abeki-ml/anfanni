@@ -710,6 +710,105 @@ This replaces the Section 12 rule "only answer from CONTEXT" and the lesson-sear
 
 ---
 
+## Phase 13: Speed — requested by Faridat, 18 Dec 2026
+
+### Step 13.1 (measure, fix, measure again)
+**Faridat asked:** "Clicking buttons feels slow. Make the app feel instant. First MEASURE: time the slowest pages and API calls (frontend and backend) and show me the numbers. Cache Supabase's login keys (JWKS) and the user's profile instead of fetching them on every request. Run independent database queries together, add database indexes where needed, reuse database connections. Frontend: cache already-loaded data, prefetch the next likely page, instant feedback (button spinner, skeletons, optimistic updates), split large pages. Test the production build (`npm run build`, then `npm run preview`). Measure again and show before/after numbers. Run all tests, commit, and log this step."
+
+**How I measured (all on my machine; none of these are Faridat's checks):**
+- Backend: the real app code, a real throwaway PostgreSQL 17 (Docker, started and stopped by me), a local server that serves real ES256 login keys (JWKS) with a pretend 150 ms delay, and real signed tokens. Each call was made 15 times (5 with the pretend delay) after one first call. I counted the database statements each call made. "30 ms database trip" means every statement waits 30 ms, like a database in another country. **I could not measure your real Supabase** (that needs `backend/.env`, which I must not read), so multiply the statement counts by your real round-trip time to estimate your numbers.
+- Frontend: production builds (`vite build`, then `vite preview`) driven by headless Google Chrome. "Slow phone" = Chrome's Fast 3G setting (1.6 Mbps, 150 ms delay) with a processor 4 times slower. Page-to-page clicks used a normal connection and the backend with the 30 ms database trip. The same measuring script ran on the old code (commit `2cb53f8`, built separately) and the new code.
+
+**What the measurements found (the real causes, not guesses):**
+1. `/api/matches` made **121 database statements** per call (3 for every opportunity: the learner's skills, their track, and the saved match, all asked again for each item). With a 30 ms trip that is **3.9 seconds** for one dashboard section. Cause of the "slow buttons".
+2. The admin overview made 17 statements, the track list 11, the dashboard 8 (it also loaded every lesson's long notes just to count lessons), the lesson page 6 (the same notes again).
+3. The login keys (JWKS) were **already** cached by the library: 1 download in 114 requests. So "fetched on every request" was not true. The real cost was that the first learner after a server start waited for it (224 ms → 46 ms now), and the keys expired every hour.
+4. Every public page also re-checked "has any deadline passed?" (an extra database statement) on every visit.
+5. Frontend: one 758 KB file (218 KB squeezed) had to download before anything showed, and every page revisit asked the server again.
+
+**Backend results (median per call; statements per call; "→" = before → after):**
+
+| API call | database statements | with a 30 ms database trip | with a local database |
+|---|---|---|---|
+| health | 0 → 0 | 4.8 ms → 4 ms | 3.7 ms → 3.2 ms |
+| me (profile) | 1 → 1 | 43.9 ms → 41.4 ms | 5.9 ms → 8.7 ms |
+| dashboard | 8 → 2 | 275.7 ms → 74.7 ms | 22.1 ms → 11.6 ms |
+| tracks list (public) | 11 → 0 | 369.9 ms → 5.5 ms | 24.5 ms → 4.9 ms |
+| track page (logged in) | 5 → 2 | 175.8 ms → 77.6 ms | 17.1 ms → 14 ms |
+| lesson | 6 → 3 | 206.5 ms → 118.8 ms | 17.8 ms → 14.3 ms |
+| opportunities list (public) | 2 → 1 | 80.5 ms → 44.7 ms | 15.7 ms → 12.1 ms |
+| opportunity detail | 2 → 1 | 77.9 ms → 41.3 ms | 13.8 ms → 8.8 ms |
+| events | 2 → 1 | 80.8 ms → 44.6 ms | 16.6 ms → 11.7 ms |
+| **matches** | **121 → 6** | **3936 ms → 221.8 ms** | 135.7 ms → 28.9 ms |
+| roadmap | 3 → 3 | 108.4 ms → 107.2 ms | 11.5 ms → 12.3 ms |
+| onboarding (saved) | 3 → 3 | 108.6 ms → 106.6 ms | 11.7 ms → 11.4 ms |
+| project | 3 → 3 | 108.4 ms → 106.5 ms | 11.8 ms → 12.1 ms |
+| guide history | 1 → 1 | 44.7 ms → 42 ms | 10.1 ms → 9.8 ms |
+| portfolio (public) | 5 → 5 | 172.1 ms → 167.7 ms | 13.7 ms → 14.2 ms |
+| admin check | 1 → 0 | 42.8 ms → 5 ms | 8.8 ms → 5.2 ms |
+| admin overview | 17 → 3 | 571.1 ms → 117.4 ms | 37.4 ms → 22.5 ms |
+| admin opportunities | 2 → 1 | 84.5 ms → 51.8 ms | 17.8 ms → 18.3 ms |
+| admin users | 4 → 1 | 140.7 ms → 43.6 ms | 13.1 ms → 11.2 ms |
+
+First request after the server starts (the one that used to download the login keys): 224.5 ms → 46.2 ms. Roadmap, onboarding, project and portfolio were **not changed** (3 to 5 statements; about 107 to 170 ms with a 30 ms trip): candidates for a later pass.
+
+**Frontend results (production build, headless Chrome):**
+
+| Measure | before → after |
+|---|---|
+| First-time visitor opens the landing page, slow phone: first content on screen | 1604 ms → 1024 ms |
+| …JavaScript downloaded (squeezed) | 211 KB → 106 KB (this includes the code of Learn and Opportunities fetched while the phone is idle) |
+| Logged-in learner opens the dashboard first thing, slow phone: dashboard complete | 4425 ms → 2851 ms |
+| …first content on screen | 1588 ms → 992 ms |
+| …JavaScript downloaded | 211 KB → 165 KB |
+| Click "Learn" (normal connection, first time) | 378 ms → 56 ms |
+| Click a track | 178 ms → 96 ms |
+| Click the first lesson | 233 ms → 176 ms (the lesson reader is now downloaded here, on first use) |
+| Click "Opportunities" | 110 ms → 72 ms |
+| Go back to Dashboard within 15 seconds | 2023 ms → 5 ms |
+| Revisit Learn, the track, Opportunities, Dashboard (second visits) | 358 / 168 / 79 / 2011 ms → 7 / 0 / 0 / 0 ms |
+| Time until anything changes after a click (a grey outline counts) | 4 to 12 ms before; 7 to 44 ms after (still instant: the first lesson takes longest because its code is fetched) |
+
+The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, kept by the browser between visits), `index` 45 KB (15 KB), the login library 219 KB (57 KB; only downloaded for someone logged in or logging in), the lesson Markdown reader 117 KB (35 KB; only when a page shows lesson text), and each page as its own file (the biggest is Admin at 39 KB).
+
+**What I did (files):**
+- Created `backend/app/cache.py` — a small in-memory "sticky note" with an expiry (thread-safe, size-limited). Notes: track list 60 s; who is an admin / who has a profile 30 s (only people WITH a profile are stored; saving a profile clears it); "closed past-deadline opportunities?" check 30 s (any admin change clears it).
+- Changed `backend/app/auth.py` — `role_of()` / `has_profile()` use the notes; `require_admin` still reads the role from the database (at most 30 s old), never from the website; login keys are trusted for 6 hours (was 1) and `warm_up_login_keys()` downloads them at start-up.
+- Changed `backend/app/main.py` — start-up warm-up in the background (login keys and the first database connection); compressed answers (gzip) except the live AI streams (compression would hold their words back); saving a profile clears its note.
+- Changed `backend/app/database.py` — connection pool 5 (+5 more when busy), connections replaced after 30 min, most-recently-used first; **removed `pool_pre_ping`** (it asked the database "are you there?" before EVERY request, an extra round trip) and replaced it with a check only for a connection that sat idle for 30 seconds.
+- Changed `backend/app/models.py` + `backend/app/init_db.py` — 13 indexes (modules, lessons, quiz questions, projects, submissions, chat history and hourly limit, notifications, matches, public opportunities, mentor requests), declared once in the models; `init_db` adds missing ones to an existing database (`CREATE INDEX IF NOT EXISTS`, safe to repeat). Checked on a real PostgreSQL 17 with pgvector: all 13 were created.
+- Changed `backend/app/routes_learning.py` — track list (1 statement, then remembered), track page (2), lesson (3; no longer loads every lesson's notes to find the next lesson), dashboard (2).
+- Changed `backend/app/alerts.py` — matches: the learner's skills and saved matches are loaded once, not once per opportunity (the 121 → 6).
+- Changed `backend/app/routes_stats.py` — admin overview (all the counts in one statement, 3 in total) and admin users (1 statement, only the shown columns, so the large AI "meaning vectors" are no longer downloaded for every learner).
+- Changed `backend/app/routes_opps.py`, `ai_tools.py`, `routes_admin.py` — public pages and the AI tools check past deadlines at most every 30 s (`sweep_if_due`); the admin "run now" button and any admin change still run it at once.
+- Created `backend/tests/test_speed.py` (30 tests: the cache and its expiry, role revoked within 30 s, no profile never remembered, warm-up never stops the server, idle-connection check, indexes created and repeatable, statement budgets for each busy page, same answers as before, compression on but not for streams, deadline sweep). Changed `backend/tests/conftest.py` — every test starts with empty caches.
+- Frontend: created `src/lib/lazyPages.ts`, `src/lib/prefetch.ts`, `src/test-setup.ts`, `src/Speed.test.tsx`, `src/lib/supabase.test.ts`; changed `src/lib/useLoad.ts` (remembered answers, shown at once and refreshed in the background; one trip when two pages ask the same thing; a failed refresh keeps showing the old answer), `src/App.tsx` + `src/components/Layout.tsx` (lazy pages; the menu stays on screen while a page downloads), `src/lib/supabase.ts` (front desk that loads the login library only when needed), `src/lib/api.ts` (any saved change makes the app forget what it remembered), `src/components/AuthProvider.tsx` (forget on logout or a different person), `src/components/ui.tsx` (skeleton shapes: cards, list, grid, page; dashboard section outlines), `src/pages/*` (Dashboard, Tracks, Lesson, Roadmap, Opportunities, Project use the remembered answers), `src/lib/roadmap.ts` + `src/pages/Roadmap.tsx` (roadmap ticks show at once and go back with a message if saving fails), `src/main.tsx`, `vite.config.ts` (vendor file; test set-up), `src/Auth.test.tsx` (waits for the on-demand login page).
+- Docs: `README.md` (new "Speed" section), `AGENT_BRIEF.md` (new "Performance rules"), `AGENTS.md` (init_db note).
+**Commands Faridat needs to run:**
+- `python -m app.init_db` (in folder: `backend`, environment activated) — creates the 13 new indexes (and the earlier Phase 11 columns if not yet done). Safe to repeat.
+- `python -m app.seed` (in folder: `backend`, environment activated) — if not yet run for the two new tracks.
+- Restart the backend (`uvicorn app.main:app --reload --port 8000`), then in `frontend/`: `npm run build` and `npm run preview` (opens on http://localhost:4173) to feel the production speed. `npm run dev` is always slower.
+- Log in, log out, log in again, and sign up with a test email on the preview, to check the login still works (see "Not verified").
+**Decisions:**
+- "Run independent queries together" → combined them into single statements (joins and counted sub-selects) instead of running them in parallel threads — the database driver is synchronous, Supabase limits connections, and one round trip beats several overlapping ones; the cost is slightly longer SQL.
+- "Cache the profile" → only the two things asked on almost every request are remembered (admin role; has-a-profile), for 30 s, positive answers only. Routes that need the whole profile still read it, because a remembered copy of a changing row would risk showing old data. Cost: a removed admin keeps access for up to 30 s (`make_admin` runs in another process and cannot clear the note).
+- Removing `pool_pre_ping` — alternative: keep it (safest, slowest) — replaced with an idle-only check, so a dropped connection is still replaced instead of failing a request.
+- Login library on demand — alternative: swap `@supabase/supabase-js` for the smaller `@supabase/auth-js` (saves more, but changes login code that I cannot test against your real Supabase) — the front desk keeps the exact same calls and defers the download only.
+- Remembered answers are trusted for 15 s on the website (then refreshed in the background) and everything is forgotten after any save or log-out/different person — alternative: per-item clearing (more code, more ways to show old data).
+- Not changed on purpose: roadmap/onboarding/project/portfolio statements (see above), embeddings, and the AI calls (the AI itself takes seconds; that is not something this step can change).
+**Errors and fixes:**
+- Tests that expected an exact statement count included the setup statements → reset the counter before the call being measured.
+- A test of the pool used an SQLite address, which does not accept pool options → used a never-connected PostgreSQL address.
+- Auth tests looked at the login page before its code had downloaded → they now wait for it (the page is lazy).
+- My first frontend test reset the memory inside `renderApp`, which also wiped it between two renders in one test → moved the reset to a global test set-up file.
+- The optimistic-tick test answered before the request had been sent → it now waits for the request first.
+- First measuring script left old preview servers running → my runner now stops only the two listeners it started (ports 8001 and 5199).
+**Not verified (needs Faridat):** the real Supabase round-trip time and your real numbers; log in / sign up / log out against your real Supabase with the on-demand login library (unit-tested with a stand-in library only); `python -m app.init_db` on your real database (run only on a local PostgreSQL 17 here); that the pool and idle check behave through Supabase's connection pooler if your `DATABASE_URL` uses one (I could only try a plain local PostgreSQL).
+**My own test runs (not Faridat's check):** backend `pytest` 521 passed; frontend `npm test` 170 passed; `npx tsc -b`, `npm run lint`, `npm run build` clean; `npm run preview` served the production build (HTTP 200); `python -m app.ai_eval --check-data` passed. The throwaway PostgreSQL container was stopped by me (the `pgvector/pgvector:pg17` image is kept); no other process of mine is running.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

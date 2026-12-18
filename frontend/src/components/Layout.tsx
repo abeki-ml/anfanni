@@ -3,6 +3,7 @@
 //   PublicLayout = a simple header and footer. For the landing page, login and portfolios.
 // Each page renders inside the <Outlet /> (the empty slot in the middle of the frame).
 
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import {
   Briefcase,
@@ -15,7 +16,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
-import { ButtonLink } from './ui'
+import { ButtonLink, LoadingState } from './ui'
 import { useAuth } from '../lib/authContext'
 import { useTheme } from '../lib/theme'
 
@@ -129,7 +130,10 @@ export function AppLayout() {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8 pb-28 lg:px-8 lg:pb-12">
-        <Outlet />
+        {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
+        <Suspense fallback={<LoadingState label="Loading the page…" variant="list" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Bottom bar: phones and tablets only. */}
@@ -183,7 +187,10 @@ export function PublicLayout() {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-        <Outlet />
+        {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
+        <Suspense fallback={<LoadingState label="Loading the page…" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="border-t border-line py-6 text-sm text-muted">

@@ -9,8 +9,9 @@ import {
   adjustRoadmap, ApiError, createRoadmap, getRoadmap, tickRoadmapStep,
   type Roadmap, type RoadmapInput, type RoadmapState,
 } from '../lib/api'
-import { DEVICE_LABELS, HOUR_CHOICES, parseSkills, percentDone, weeksLabel } from '../lib/roadmap'
+import { DEVICE_LABELS, HOUR_CHOICES, parseSkills, percentDone, weeksLabel, withStepDone } from '../lib/roadmap'
 import { useLoad } from '../lib/useLoad'
+import { CACHE } from '../lib/prefetch'
 
 const FALLBACK_DEFAULTS = { skills: [], hours_per_week: 5, device_access: 'laptop_sometimes' }
 const CHANGE_IDEAS = ['Make it slower', 'Add more practice', 'Focus more on SQL', 'Fewer topics each week']
@@ -114,12 +115,17 @@ function RoadmapView({ initial, defaults }: { initial: Roadmap; defaults: Roadma
   const [changed, setChanged] = useState(false)
   const [starting, setStarting] = useState(false)
 
+  // The tick shows at once (so it feels instant); the server saves it in the background, and its answer replaces ours.
+  // If saving fails, the tick goes back to how it was and a message says so.
   async function toggle(stepId: string, done: boolean) {
+    const before = roadmap
     setPending(stepId)
     setError(null)
+    setRoadmap(withStepDone(before, stepId, done))
     try {
       setRoadmap((await tickRoadmapStep(stepId, done)).roadmap)
     } catch (e) {
+      setRoadmap(before)
       setError(e instanceof ApiError ? e.message : 'Could not save that tick. Please try again.')
     } finally {
       setPending(null)
@@ -281,7 +287,7 @@ function RoadmapLoaded({ state }: { state: RoadmapState }) {
 }
 
 export default function RoadmapPage() {
-  const page = useLoad(getRoadmap, [])
+  const page = useLoad(getRoadmap, [], { cache: CACHE.roadmap })
   return (
     <>
       <PageHeader title="My roadmap" subtitle="A week-by-week plan from where you are to your goal, built from your skills, your hours and your device." />

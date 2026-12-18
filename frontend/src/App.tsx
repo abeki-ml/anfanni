@@ -1,23 +1,29 @@
-import { useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { RequireAuth } from './components/AuthProvider'
 import { AppLayout, PublicLayout } from './components/Layout'
+import { pages } from './lib/lazyPages'
 import Landing from './pages/Landing'
-import Admin from './pages/Admin'
-import Auth from './pages/Auth'
-import DesignSystem from './pages/DesignSystem'
-import Privacy from './pages/Privacy'
-import Profile from './pages/Profile'
-import Dashboard from './pages/Dashboard'
-import Guide from './pages/Guide'
-import Onboarding from './pages/Onboarding'
-import Portfolio from './pages/Portfolio'
-import Project from './pages/Project'
-import RoadmapPage from './pages/Roadmap'
-import Lesson from './pages/Lesson'
-import { TrackList, TrackPage } from './pages/Tracks'
 import { NotFound } from './pages/NotFound'
-import { OpportunityDetail, Opportunities } from './pages/Opportunities'
+
+// Only the landing page and the frames are in the first download. Every other page is its own small file that is
+// fetched when it is needed (or a moment earlier: see lib/prefetch.ts).
+const Admin = lazy(pages.admin)
+const Auth = lazy(pages.auth)
+const DesignSystem = lazy(pages.design)
+const Privacy = lazy(pages.privacy)
+const Profile = lazy(pages.profile)
+const Dashboard = lazy(pages.dashboard)
+const Guide = lazy(pages.guide)
+const Onboarding = lazy(pages.onboarding)
+const Portfolio = lazy(pages.portfolio)
+const Project = lazy(pages.project)
+const RoadmapPage = lazy(pages.roadmap)
+const Lesson = lazy(pages.lesson)
+const TrackList = lazy(() => pages.tracks().then((m) => ({ default: m.TrackList })))
+const TrackPage = lazy(() => pages.tracks().then((m) => ({ default: m.TrackPage })))
+const Opportunities = lazy(() => pages.opportunities().then((m) => ({ default: m.Opportunities })))
+const OpportunityDetail = lazy(() => pages.opportunities().then((m) => ({ default: m.OpportunityDetail })))
 
 // When you open a new page, start at the top (like turning to a fresh page in a book).
 function ScrollToTop() {

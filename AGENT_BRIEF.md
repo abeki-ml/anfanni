@@ -340,6 +340,13 @@ Each feature lists what it does, where AI is used, and acceptance criteria (how 
 
 **Model choice:** do not hard-code a Groq model name. Read it from `GROQ_MODEL` in `.env`, and pick a current model from Groq's model list at build time.
 
+### Performance rules (added in Phase 13)
+- **Budget statements, not just seconds.** A page that needs the database must not ask once per row. Busiest pages: `/api/matches` ≤ 9 statements, dashboard 2, lesson 3, track page 2, track list 1 (0 while cached), admin overview 3, admin users 1. `backend/tests/test_speed.py` enforces this.
+- **Combine independent reads into one statement** (joins and scalar sub-selects) rather than running them in parallel threads: the database driver is synchronous, Supabase limits connections, and one round trip beats several overlapping ones.
+- **In-memory caches (`app/cache.py`)** are allowed only for data that changes rarely, with a short expiry: track list 60 s, role and "has a profile" 30 s (only positive answers are stored; saving a profile clears it), "closed past deadlines" sweep 30 s (any admin change clears it). The login public keys (JWKS) are kept for 6 hours and downloaded at start-up.
+- **Connections:** pool of 5 (+5), recycled after 30 minutes, checked with `SELECT 1` only if idle for 30 seconds. Indexes are declared in `models.py` and created by `init_db`.
+- **Frontend:** lazy-load pages (`lib/lazyPages.ts`), remember answers for 15 s and show them while refreshing (`useLoad(..., { cache })`), forget everything after any save and on logout, prefetch on hover/touch (`lib/prefetch.ts`), skeleton screens, optimistic roadmap ticks, and load the Supabase library only when a login exists or is attempted.
+
 ### Architecture
 
 ```

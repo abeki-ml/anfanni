@@ -23,6 +23,14 @@ COLUMN_UPGRADES = [
 ]
 
 
+def create_missing_indexes(connection) -> None:
+    """Adds every index declared in models.py that the database does not have yet (they speed up the pages; nothing is
+    removed or changed). `create_all` only builds indexes for tables it creates, so existing tables need this."""
+    for table in Base.metadata.sorted_tables:
+        for index in sorted(table.indexes, key=lambda i: i.name or ""):
+            index.create(connection, checkfirst=True)
+
+
 def main() -> int:
     try:
         engine = get_engine()
@@ -38,6 +46,7 @@ def main() -> int:
             Base.metadata.create_all(connection)
             for statement in COLUMN_UPGRADES:
                 connection.execute(text(statement))
+            create_missing_indexes(connection)
             # 3. Row Level Security: the database's own lock. With no "policies", Supabase's public
             #    API cannot read any of these tables. Only our backend can (it connects as the owner).
             for table in Base.metadata.sorted_tables:
@@ -56,7 +65,7 @@ def main() -> int:
         print(f"Some tables are missing: {', '.join(missing)}")
         return 1
 
-    print(f"Done. {len(expected)} tables are ready, with Row Level Security switched on:")
+    print(f"Done. {len(expected)} tables are ready, with their speed indexes and Row Level Security switched on:")
     print("  " + ", ".join(sorted(expected)))
     return 0
 

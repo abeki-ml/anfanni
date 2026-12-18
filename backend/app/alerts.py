@@ -22,7 +22,7 @@ from app.formatting import day_text
 from app.matching import MatchResult, Person, Target
 from app.models import Match, Module, Notification, Opportunity, Profile, Track, UserSkill, utcnow
 from app.recommend import normalise_skill
-from app.routes_opps import as_utc, expire_stale, visible
+from app.routes_opps import as_utc, sweep_if_due, visible
 
 logger = logging.getLogger("anfanni.alerts")
 
@@ -70,7 +70,7 @@ def module_index(db: Session) -> list[dict]:
 
 def public_opportunities(db: Session) -> list[Opportunity]:
     """Everything a learner may see right now (verified, not closed, not past)."""
-    expire_stale(db)
+    sweep_if_due(db)
     return list(db.scalars(select(Opportunity).where(*visible())))
 
 
@@ -81,22 +81,36 @@ def learners(db: Session) -> list[Profile]:
 # ---------------------------------------------------------------- one match, explained
 
 
-def evaluate(db: Session, profile: Profile, opp: Opportunity, modules: list[dict] | None = None) -> tuple[MatchResult, list[dict], str]:
-    """The match, the suggested modules for missing skills, and the one-sentence explanation."""
-    result = matching.score_match(person_from_profile(db, profile), target_from_opportunity(opp))
+def evaluate(
+    db: Session, profile: Profile, opp: Opportunity, modules: list[dict] | None = None, person: Person | None = None
+) -> tuple[MatchResult, list[dict], str]:
+    """The match, the suggested modules for missing skills, and the one-sentence explanation.
+
+    Pass `person` (from `person_from_profile`) when scoring many items for the same learner, so their skills are read
+    from the database once instead of once per item."""
+    result = matching.score_match(person or person_from_profile(db, profile), target_from_opportunity(opp))
     suggestions = matching.suggest_modules(result.missing_skills, modules if modules is not None else module_index(db)) if result.eligible else []
     return result, suggestions, matching.explain(result, suggestions)
 
 
-def store_match(db: Session, user_id: uuid.UUID, opp: Opportunity, result: MatchResult, explanation: str) -> None:
-    row = db.scalar(select(Match).where(Match.user_id == user_id, Match.opportunity_id == opp.id))
+def store_match(
+    db: Session, user_id: uuid.UUID, opp: Opportunity, result: MatchResult, explanation: str,
+    known: dict[uuid.UUID, Match] | None = None,
+) -> None:
+    """Saves (or updates, or removes) the stored match. `known` maps opportunity id -> the match row already loaded, so a
+    loop over many items does not ask the database about each one."""
+    row = known.get(opp.id) if known is not None else db.scalar(select(Match).where(Match.user_id == user_id, Match.opportunity_id == opp.id))
     if not result.eligible:
         if row is not None:
             db.delete(row)  # they no longer qualify (for example, they changed their answers)
+            if known is not None:
+                known.pop(opp.id, None)
         return
     if row is None:
         row = Match(user_id=user_id, opportunity_id=opp.id)
         db.add(row)
+        if known is not None:
+            known[opp.id] = row
     row.score = float(result.score)
     row.matched_skills = result.matched_skills
     row.missing_skills = result.missing_skills
@@ -106,10 +120,12 @@ def store_match(db: Session, user_id: uuid.UUID, opp: Opportunity, result: Match
 def compute_for_user(db: Session, profile: Profile) -> list[tuple[Opportunity, MatchResult, str]]:
     """Refreshes this learner's stored matches for everything public. Returns the eligible ones, best first."""
     modules = module_index(db)
+    person = person_from_profile(db, profile)  # read the learner's skills once, not once per item
+    known = {m.opportunity_id: m for m in db.scalars(select(Match).where(Match.user_id == profile.id))}  # and their saved matches
     found = []
     for opp in public_opportunities(db):
-        result, _, explanation = evaluate(db, profile, opp, modules)
-        store_match(db, profile.id, opp, result, explanation)
+        result, _, explanation = evaluate(db, profile, opp, modules, person)
+        store_match(db, profile.id, opp, result, explanation, known)
         if result.eligible:
             found.append((opp, result, explanation))
     db.commit()

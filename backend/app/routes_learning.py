@@ -7,10 +7,11 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, false, func, select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthUser, get_current_user, get_optional_user
+from app import cache
+from app.auth import AuthUser, get_current_user, get_optional_user, has_profile
 from app.config import settings
 from app.database import get_db
 from app.models import Lesson, Module, Profile, Progress, Project, QuizQuestion, Track, utcnow
@@ -57,58 +58,77 @@ def lesson_has_video(lesson: Lesson) -> bool:
 
 @router.get("/tracks")
 def list_tracks(db: Session = Depends(get_db)) -> list[dict]:
-    """Public. The learning tracks with how much is built so far."""
-    result = []
-    for track in db.scalars(ordered_tracks()):
-        modules = db.scalar(select(func.count()).select_from(Module).where(Module.track_id == track.id)) or 0
-        lessons = len(ordered_lessons(db, track.id))
-        result.append(
-            {
-                "slug": track.slug,
-                "title": track.title,
-                "level": track.level,
-                "summary": track.summary,
-                "device_needed": track.device_needed,
-                "skills_taught": track.skills_taught or [],
-                "module_count": modules,
-                "lesson_count": lessons,
-            }
-        )
+    """Public. The learning tracks with how much is built so far.
+
+    One database statement (the module and lesson counts are worked out inside it), and the answer is remembered for a
+    minute because the content only changes when the lesson files are re-seeded."""
+    cached = cache.catalogue.get("tracks")
+    if cached is not None:
+        return cached
+    module_count = select(func.count(Module.id)).where(Module.track_id == Track.id).correlate(Track).scalar_subquery()
+    lesson_count = (
+        select(func.count(Lesson.id)).join(Module, Module.id == Lesson.module_id).where(Module.track_id == Track.id).correlate(Track).scalar_subquery()
+    )
+    rows = db.execute(select(Track, module_count, lesson_count).order_by(Track.position, Track.title)).all()
+    result = [
+        {
+            "slug": track.slug,
+            "title": track.title,
+            "level": track.level,
+            "summary": track.summary,
+            "device_needed": track.device_needed,
+            "skills_taught": track.skills_taught or [],
+            "module_count": modules or 0,
+            "lesson_count": lessons or 0,
+        }
+        for track, modules, lessons in rows
+    ]
+    cache.catalogue.set("tracks", result)
     return result
 
 
 @router.get("/tracks/{slug}")
 def get_track(slug: str, user: AuthUser | None = Depends(get_optional_user), db: Session = Depends(get_db)) -> dict:
-    """Public. A track with its modules and lessons. If you are logged in, finished lessons are marked."""
-    track = get_track_or_404(db, slug)
-    done = completed_lesson_ids(db, user.id) if user else set()
-    pairs = ordered_lessons(db, track.id)
+    """Public. A track with its modules and lessons. If you are logged in, finished lessons are marked.
 
-    modules = []
-    for module in db.scalars(select(Module).where(Module.track_id == track.id).order_by(Module.order)):
-        lessons = [lesson for m, lesson in pairs if m.id == module.id]
-        modules.append(
-            {
-                "id": str(module.id),
-                "order": module.order,
-                "title": module.title,
-                "summary": module.summary,
-                "skills": module.skills or [],
-                "lessons": [
-                    {
-                        "id": str(lesson.id),
-                        "order": lesson.order,
-                        "title": lesson.title,
-                        "est_minutes": lesson.est_minutes,
-                        "has_video": lesson_has_video(lesson),
-                        "completed": lesson.id in done,
-                    }
-                    for lesson in lessons
-                ],
-            }
+    Two database statements: the track with all its modules, lessons and (for a logged-in learner) their ticks; then the projects.
+    The lesson NOTES are not loaded here (they can be long); only what the list shows."""
+    done_flag = (Progress.id.is_not(None)) if user else false()
+    query = (
+        select(Track, Module, Lesson.id, Lesson.order, Lesson.title, Lesson.est_minutes, Lesson.video_youtube_id, done_flag)
+        .select_from(Track)
+        .outerjoin(Module, Module.track_id == Track.id)
+        .outerjoin(Lesson, Lesson.module_id == Module.id)
+        .where(Track.slug == slug)
+        .order_by(Module.order, Lesson.order)
+    )
+    if user:
+        query = query.outerjoin(
+            Progress, and_(Progress.lesson_id == Lesson.id, Progress.user_id == user.id, Progress.completed_at.is_not(None))
         )
-    total = len(pairs)
-    finished = sum(1 for _, lesson in pairs if lesson.id in done)
+    rows = db.execute(query).all()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Track not found.")
+    track = rows[0][0]
+
+    modules: list[dict] = []
+    by_module: dict[uuid.UUID, dict] = {}
+    lessons_in_order: list[tuple[uuid.UUID, bool]] = []
+    for _, module, lesson_id, lesson_order, title, minutes, youtube_id, done in rows:
+        if module is None:
+            continue
+        entry = by_module.get(module.id)
+        if entry is None:
+            entry = {"id": str(module.id), "order": module.order, "title": module.title, "summary": module.summary, "skills": module.skills or [], "lessons": []}
+            by_module[module.id] = entry
+            modules.append(entry)
+        if lesson_id is not None:
+            entry["lessons"].append(
+                {"id": str(lesson_id), "order": lesson_order, "title": title, "est_minutes": minutes, "has_video": bool(youtube_id), "completed": bool(done)}
+            )
+            lessons_in_order.append((lesson_id, bool(done)))
+
+    projects = db.execute(select(Project.id, Project.title).where(Project.track_id == track.id).order_by(Project.created_at)).all()
     return {
         "slug": track.slug,
         "title": track.title,
@@ -119,22 +139,35 @@ def get_track(slug: str, user: AuthUser | None = Depends(get_optional_user), db:
         "skills_taught": track.skills_taught or [],
         "tools": track.tools or [],
         "modules": modules,
-        "lesson_count": total,
-        "completed_count": finished,
-        "projects": [{"id": str(p.id), "title": p.title} for p in db.scalars(select(Project).where(Project.track_id == track.id).order_by(Project.created_at))],
-        "next_lesson_id": next((str(lesson.id) for _, lesson in pairs if lesson.id not in done), None) if user else None,
+        "lesson_count": len(lessons_in_order),
+        "completed_count": sum(1 for _, done in lessons_in_order if done),
+        "projects": [{"id": str(project_id), "title": title} for project_id, title in projects],
+        "next_lesson_id": next((str(lesson_id) for lesson_id, done in lessons_in_order if not done), None) if user else None,
     }
 
 
 # ---------------------------------------------------------------- lessons
 
 
-def lesson_payload(db: Session, lesson: Lesson, user_id: uuid.UUID) -> dict:
-    module = db.get(Module, lesson.module_id)
-    track = db.get(Track, module.track_id)
-    pairs = ordered_lessons(db, track.id)
-    position = next(i for i, (_, item) in enumerate(pairs) if item.id == lesson.id)
-    progress = db.scalar(select(Progress).where(Progress.user_id == user_id, Progress.lesson_id == lesson.id))
+def lesson_payload(db: Session, lesson_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
+    """Everything the lesson page shows, in three database statements (the lesson with its module, track and your progress;
+    the ids of the lessons around it; the quiz). None if there is no such lesson."""
+    found = db.execute(
+        select(Lesson, Module, Track, Progress)
+        .select_from(Lesson)
+        .join(Module, Module.id == Lesson.module_id)
+        .join(Track, Track.id == Module.track_id)
+        .outerjoin(Progress, and_(Progress.lesson_id == Lesson.id, Progress.user_id == user_id))
+        .where(Lesson.id == lesson_id)
+    ).first()
+    if found is None:
+        return None
+    lesson, module, track, progress = found
+    # Only the ids (not the long notes) of every lesson in this track, to find the one before and the one after.
+    order = list(
+        db.scalars(select(Lesson.id).join(Module, Module.id == Lesson.module_id).where(Module.track_id == track.id).order_by(Module.order, Lesson.order))
+    )
+    position = order.index(lesson.id)
     questions = db.scalars(select(QuizQuestion).where(QuizQuestion.lesson_id == lesson.id).order_by(QuizQuestion.created_at, QuizQuestion.id))
     return {
         "id": str(lesson.id),
@@ -165,17 +198,17 @@ def lesson_payload(db: Session, lesson: Lesson, user_id: uuid.UUID) -> dict:
             "completed": bool(progress and progress.completed_at),
             "best_score": progress.quiz_score if progress else None,
         },
-        "previous_lesson_id": str(pairs[position - 1][1].id) if position > 0 else None,
-        "next_lesson_id": str(pairs[position + 1][1].id) if position + 1 < len(pairs) else None,
+        "previous_lesson_id": str(order[position - 1]) if position > 0 else None,
+        "next_lesson_id": str(order[position + 1]) if position + 1 < len(order) else None,
     }
 
 
 @router.get("/lessons/{lesson_id}")
 def get_lesson(lesson_id: uuid.UUID, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    lesson = db.get(Lesson, lesson_id)
-    if lesson is None:
+    payload = lesson_payload(db, lesson_id, user.id)
+    if payload is None:
         raise HTTPException(status_code=404, detail="Lesson not found.")
-    return lesson_payload(db, lesson, user.id)
+    return payload
 
 
 class QuizSubmission(BaseModel):
@@ -194,7 +227,7 @@ def submit_quiz(
     lesson = db.get(Lesson, lesson_id)
     if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found.")
-    if db.get(Profile, user.id) is None:
+    if not has_profile(db, user.id):
         raise HTTPException(status_code=409, detail="Finish creating your profile first.")
 
     questions = list(db.scalars(select(QuizQuestion).where(QuizQuestion.lesson_id == lesson_id).order_by(QuizQuestion.created_at, QuizQuestion.id)))
@@ -243,45 +276,63 @@ def submit_quiz(
 
 @router.get("/dashboard")
 def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """What the dashboard shows: recommended track, progress in every track, and the next lesson to do."""
-    profile = db.get(Profile, user.id)
-    if profile is None:
+    """What the dashboard shows: recommended track, progress in every track, and the next lesson to do.
+
+    Two database statements: your name and recommended track; then every track with its modules and lessons and your ticks.
+    (It used to ask once per track and load every lesson's long notes just to count them.)"""
+    me = db.execute(select(Profile.full_name, Profile.recommended_track_id).where(Profile.id == user.id)).first()
+    if me is None:
         raise HTTPException(status_code=404, detail="Profile not found.")
-    done = completed_lesson_ids(db, user.id)
+    full_name, recommended_id = me
+
+    rows = db.execute(
+        select(Track.id, Track.slug, Track.title, Module.title, Lesson.id, Lesson.title, Progress.id.is_not(None))
+        .select_from(Track)
+        .outerjoin(Module, Module.track_id == Track.id)
+        .outerjoin(Lesson, Lesson.module_id == Module.id)
+        .outerjoin(Progress, and_(Progress.lesson_id == Lesson.id, Progress.user_id == user.id, Progress.completed_at.is_not(None)))
+        .order_by(Track.position, Track.title, Module.order, Lesson.order)
+    ).all()
+
+    # One entry per track, in beginner-to-advanced order, with its lessons in teaching order.
+    by_track: dict[uuid.UUID, dict] = {}
+    for track_id, slug, title, module_title, lesson_id, lesson_title, done in rows:
+        entry = by_track.setdefault(track_id, {"id": track_id, "slug": slug, "title": title, "lessons": []})
+        if lesson_id is not None:
+            entry["lessons"].append({"id": lesson_id, "title": lesson_title, "module_title": module_title, "done": bool(done)})
 
     tracks = []
-    next_lesson = None
-    candidates: list[tuple[int, Track, list[tuple[Module, Lesson]]]] = []
-    for track in db.scalars(ordered_tracks()):
-        pairs = ordered_lessons(db, track.id)
-        finished = sum(1 for _, lesson in pairs if lesson.id in done)
+    candidates = []
+    completed_total = 0
+    for entry in by_track.values():
+        finished = sum(1 for lesson in entry["lessons"] if lesson["done"])
+        completed_total += finished
         tracks.append(
             {
-                "slug": track.slug,
-                "title": track.title,
-                "lesson_count": len(pairs),
+                "slug": entry["slug"],
+                "title": entry["title"],
+                "lesson_count": len(entry["lessons"]),
                 "completed_count": finished,
-                "recommended": profile.recommended_track_id == track.id,
+                "recommended": recommended_id == entry["id"],
             }
         )
-        candidates.append((finished, track, pairs))
+        candidates.append((finished, entry))
 
     # The next lesson: in the recommended track, otherwise in the track you have made most progress in.
-    chosen = next((c for c in candidates if c[1].id == profile.recommended_track_id), None)
+    next_lesson = None
+    chosen = next((c for c in candidates if c[1]["id"] == recommended_id), None)
     if chosen is None and any(c[0] for c in candidates):
         chosen = max(candidates, key=lambda c: c[0])
     if chosen:
-        _, track, pairs = chosen
-        upcoming = next(((module, lesson) for module, lesson in pairs if lesson.id not in done), None)
+        upcoming = next((lesson for lesson in chosen[1]["lessons"] if not lesson["done"]), None)
         if upcoming:
-            module, lesson = upcoming
-            next_lesson = {"id": str(lesson.id), "title": lesson.title, "track_title": track.title, "module_title": module.title}
+            next_lesson = {"id": str(upcoming["id"]), "title": upcoming["title"], "track_title": chosen[1]["title"], "module_title": upcoming["module_title"]}
 
     return {
-        "full_name": profile.full_name,
+        "full_name": full_name,
         "recommended_track_slug": next((t["slug"] for t in tracks if t["recommended"]), None),
-        "needs_onboarding": profile.recommended_track_id is None,
+        "needs_onboarding": recommended_id is None,
         "tracks": tracks,
-        "completed_lessons": len(done),
+        "completed_lessons": completed_total,
         "next_lesson": next_lesson,
     }

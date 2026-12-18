@@ -40,3 +40,22 @@ export function parseSkills(text: string): string[] {
       return true
     })
 }
+
+// The roadmap as it will look once one step is ticked (or unticked), worked out on the phone so the tick shows at once.
+// The server's own answer replaces it a moment later, so this never has to be exactly right, only quick.
+export function withStepDone(roadmap: Roadmap, stepId: string, done: boolean): Roadmap {
+  let changed = 0
+  const mark = <T extends { id: string; done: boolean }>(step: T): T => {
+    if (step.id !== stepId || step.done === done) return step
+    changed += done ? 1 : -1
+    return { ...step, done }
+  }
+  const stages = roadmap.stages.map((stage) => ({
+    ...stage,
+    topics: stage.topics.map(mark),
+    lessons: stage.lessons.map(mark),
+    practice: stage.practice.map(mark),
+  }))
+  const project = mark(roadmap.project)
+  return { ...roadmap, stages, project, progress: { ...roadmap.progress, done: Math.max(0, roadmap.progress.done + changed) } }
+}

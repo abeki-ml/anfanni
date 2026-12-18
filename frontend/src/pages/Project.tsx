@@ -20,10 +20,11 @@ import {
 } from '../components/ui'
 import { ApiError, getProject, getProjectGuide, submitProject, type ProjectOut, type SubmissionOut } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
+import { CACHE } from '../lib/prefetch'
 
 export default function Project() {
   const { id = '' } = useParams()
-  const page = useLoad(() => getProject(id), [id])
+  const page = useLoad(() => getProject(id), [id], { cache: CACHE.project })
   if (page.status === 'loading') return <LoadingState label="Loading project…" />
   if (page.status === 'error') {
     return page.status_code === 404 ? (

@@ -2,15 +2,17 @@
 
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
-import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section } from '../components/ui'
+import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section, SectionSkeleton } from '../components/ui'
 import { getDashboard, getEvents, getMatches, getRoadmap } from '../lib/api'
 import { formatEventWhen } from '../lib/format'
 import { nextStep, percentDone } from '../lib/roadmap'
 import { useLoad } from '../lib/useLoad'
+import { CACHE } from '../lib/prefetch'
 
 // "This week": verified events in the next 7 days. It is a bonus, so if it cannot load we simply show nothing.
 function EventsThisWeek() {
-  const events = useLoad(() => getEvents({ when: 'week' }), [])
+  const events = useLoad(() => getEvents({ when: 'week' }), [], { cache: CACHE.eventsWeek })
+  if (events.status === 'loading') return <SectionSkeleton title="Tech events this week" />
   if (events.status !== 'ready' || !Array.isArray(events.data.dated)) return null
   const items = events.data.dated.slice(0, 3)
   return (
@@ -38,7 +40,8 @@ function EventsThisWeek() {
 
 // "Your roadmap": progress and the next step, or an invitation to make one. A bonus, so a failure shows nothing.
 function RoadmapCard() {
-  const state = useLoad(getRoadmap, [])
+  const state = useLoad(getRoadmap, [], { cache: CACHE.roadmap })
+  if (state.status === 'loading') return <SectionSkeleton title="Your roadmap" />
   if (state.status !== 'ready' || state.data.ai_available === undefined) return null
   const roadmap = state.data.roadmap
   if (!roadmap) {
@@ -73,7 +76,8 @@ const detail = (explanation: string) => explanation.replace(/^You match \d+%\.\s
 
 // "Matches for you": the best-fitting verified opportunities. A bonus too, so a failure shows nothing.
 function BestMatches() {
-  const matches = useLoad(getMatches, [])
+  const matches = useLoad(getMatches, [], { cache: CACHE.matches })
+  if (matches.status === 'loading') return <SectionSkeleton title="Matches for you" />
   if (matches.status !== 'ready' || !Array.isArray(matches.data)) return null
   const items = matches.data.filter((m) => m.type !== 'event').slice(0, 3)
   return (
@@ -100,9 +104,9 @@ function BestMatches() {
 }
 
 export default function Dashboard() {
-  const page = useLoad(getDashboard, [])
+  const page = useLoad(getDashboard, [], { cache: CACHE.dashboard })
 
-  if (page.status === 'loading') return <LoadingState label="Loading your dashboard…" />
+  if (page.status === 'loading') return <LoadingState label="Loading your dashboard…" variant="list" />
   if (page.status === 'error') {
     return page.status_code === 404 ? (
       <ErrorState

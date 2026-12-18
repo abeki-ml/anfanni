@@ -2,6 +2,7 @@
 // (Later phases add more functions here, e.g. getTracks(), getOpportunities().)
 
 import { supabase } from './supabase'
+import { forgetEverything } from './useLoad'
 
 // Where the backend lives. In development it is the FastAPI server on your laptop.
 // To point at a different server later, set VITE_API_URL in frontend/.env.local.
@@ -102,6 +103,9 @@ async function request<T>(
       }
       throw new ApiError(detail ?? `The server answered with an error (code ${response.status}).`, response.status)
     }
+    // Something was saved: whatever pages remembered may now be out of date, so forget it all (see useLoad.ts).
+    // (The AI chat does not come through here: it has its own streaming call below, and changes nothing a page remembers.)
+    if (options.method && options.method !== 'GET') forgetEverything()
     return (await response.json()) as T
   } catch (error) {
     if (error instanceof ApiError) throw error

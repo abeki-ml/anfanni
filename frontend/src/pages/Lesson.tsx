@@ -12,14 +12,15 @@ import { Badge, ButtonLink, Card, EmptyState, ErrorState, LoadingState, Notice, 
 import { getLesson, streamTutor, type QuizResult } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useTextOnly } from '../lib/textOnly'
+import { CACHE } from '../lib/prefetch'
 
 export default function Lesson() {
   const { id = '' } = useParams()
-  const page = useLoad(() => getLesson(id), [id])
+  const page = useLoad(() => getLesson(id), [id], { cache: CACHE.lesson })
   const [textOnly, setTextOnly] = useTextOnly()
   const [justFinished, setJustFinished] = useState<string | null>(null) // lesson id completed in this visit
 
-  if (page.status === 'loading') return <LoadingState label="Loading lesson…" />
+  if (page.status === 'loading') return <LoadingState label="Loading lesson…" variant="page" />
   if (page.status === 'error') {
     return page.status_code === 404 ? (
       <EmptyState
