@@ -1,5 +1,5 @@
-// The "page not found" screen. (This file used to hold the placeholder pages from Phase 1; every one of
-// them is now a real page, so only the 404 screen is left. The old file name is kept on purpose.)
+// The "page not found" screen. (This file was called ComingSoonPages.tsx: it held the placeholder pages from
+// Phase 1. Every one of them is now a real page, so only the 404 screen is left, and the file has a matching name.)
 
 import { Rocket } from 'lucide-react'
 import { ButtonLink, EmptyState, PageHeader } from '../components/ui'

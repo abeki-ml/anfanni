@@ -658,6 +658,17 @@ This replaces the Section 12 rule "only answer from CONTEXT" and the lesson-sear
 
 ---
 
+### Step 10.6 (Faridat's three decisions)
+**Decisions given by Faridat (18 Dec 2026):** (1) rename `ComingSoonPages.tsx` to `NotFound.tsx`; (2) keep the `lesson_chunks` table for now, note it as unused in the README, remove after the hackathon; (3) accept the admin link-fetch limitation for now and document it in the README.
+**What I did:**
+- File renamed (with `git mv`, so history follows it): `frontend/src/pages/ComingSoonPages.tsx` → `frontend/src/pages/NotFound.tsx`. Reason: it only holds the 404 screen now. Its top comment was updated to say so. `frontend/src/App.tsx` imports it from the new name. No other file referred to the old name.
+- `README.md`: new section "Known limitations" with (a) the admin "Add from a link" limit in plain English (the address is checked and then connected to as a separate step, so someone controlling a website's address records could in theory make the two see different places; accepted because only admins can use it and nothing is saved until a person publishes; a later fix is to connect directly to the address that was checked) and (b) the unused `lesson_chunks` table, kept on purpose, to be removed after the hackathon.
+- The `lesson_chunks` table was not touched; no database change.
+**My own test runs (not Faridat's check):** backend `pytest` 465 passed; frontend `npm test` 139 passed; type-check, `npm run lint` and `npm run build` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

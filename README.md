@@ -129,6 +129,11 @@ real WhatsApp message works. Check those by hand with your own keys.
 - Machine Learning and Data Analysis have Module 1 as full lessons; the other modules are outlined.
 - Using a real WhatsApp number needs Meta's business set-up and template approval.
 
+## Known limitations
+
+- **Admin "Add from a link" can be tricked by a very determined attacker.** When an admin pastes a web address, the app first checks that it is safe (https only, a known website, not a private address), and then connects to it as a separate step. Someone who controls that website's address records could, in theory, make the two steps see different places. This is accepted for now because only admins can use the tool, and nothing is saved until a person reviews and publishes it. A later fix is to connect directly to the address that was checked.
+- **An unused table.** The database may still have a table called `lesson_chunks`. The old lesson search used it; the AI tutor now receives the lesson notes directly, so nothing reads or writes it. It is kept on purpose for now and should be removed after the hackathon.
+
 ## Project folders
 
 ```
