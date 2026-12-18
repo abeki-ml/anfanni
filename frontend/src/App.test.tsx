@@ -99,6 +99,7 @@ const membersPages: [string, RegExp][] = [
   ['/onboarding', /find your track/i],
   ['/lessons/abc', /^what an ai engineer does$/i],
   ['/projects/abc', /^ai assistant for a kwara business$/i],
+  ['/roadmap', /^my roadmap$/i],
   ['/profile', /your profile/i],
   ['/admin', /^admin$/i],
 ]

@@ -109,16 +109,6 @@ class Lesson(Timestamps, Base):
     est_minutes: Mapped[int | None] = mapped_column(Integer)
 
 
-class LessonChunk(Timestamps, Base):
-    """A small piece of lesson text plus its embedding, used for AI search (RAG)."""
-
-    __tablename__ = "lesson_chunks"
-    id: Mapped[uuid.UUID] = uuid_pk()
-    lesson_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lessons.id", ondelete="CASCADE"))
-    content: Mapped[str] = mapped_column(Text)
-    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType)
-
-
 class QuizQuestion(Timestamps, Base):
     __tablename__ = "quiz_questions"
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -197,6 +187,25 @@ class ChatMessage(Timestamps, Base):
     context: Mapped[str] = mapped_column(String(80))  # "guide" or "tutor:<lesson_id>"
     role: Mapped[str] = mapped_column(String(10))
     content: Mapped[str] = mapped_column(Text)
+
+
+class Roadmap(Timestamps, Base):
+    """One personal learning roadmap per learner (AGENT_BRIEF.md Section 12.6).
+
+    `data` is the roadmap the AI wrote, already checked and cleaned by the server (stages, topics, lessons,
+    practice tasks, project) with a stable id on every step. `done` is the list of step ids the learner ticked.
+    """
+
+    __tablename__ = "roadmaps"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_roadmaps_user"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    goal: Mapped[str] = mapped_column(String(300))
+    hours_per_week: Mapped[int] = mapped_column(Integer)
+    device_access: Mapped[str] = mapped_column(String(20))
+    skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+    data: Mapped[dict] = mapped_column(JsonType)
+    done: Mapped[list[str]] = mapped_column(TextList, default=list)
 
 
 # ---------------------------------------------------------------- projects

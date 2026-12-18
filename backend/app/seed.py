@@ -20,10 +20,9 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_engine
-from app.embeddings import chunk_text, embed
+from app.embeddings import embed
 from app.models import (
     Lesson,
-    LessonChunk,
     Mentor,
     Module,
     Opportunity,
@@ -43,9 +42,9 @@ def load_json(name: str) -> dict:
 
 
 def seed_content(db: Session, data: dict | None = None) -> dict[str, int]:
-    """Tracks, modules, lessons, quizzes, search chunks and capstone projects."""
+    """Tracks, modules, lessons, quizzes and capstone projects."""
     data = data or load_json("tracks.json")
-    counts = {"tracks": 0, "modules": 0, "lessons": 0, "questions": 0, "chunks": 0, "projects": 0}
+    counts = {"tracks": 0, "modules": 0, "lessons": 0, "questions": 0, "projects": 0}
     tracks_by_slug: dict[str, Track] = {}
 
     for track_data in data["tracks"]:
@@ -76,7 +75,6 @@ def seed_content(db: Session, data: dict | None = None) -> dict[str, int]:
                 lesson = seed_lesson(db, module, lesson_order, lesson_data)
                 counts["lessons"] += 1
                 counts["questions"] += len(lesson_data["quiz"])
-                counts["chunks"] += db.query(LessonChunk).filter(LessonChunk.lesson_id == lesson.id).count()
 
     for project_data in data.get("projects", []):
         track = tracks_by_slug[project_data["track_slug"]]
@@ -121,7 +119,7 @@ def seed_lesson(db: Session, module: Module, order: int, data: dict) -> Lesson:
     db.add(lesson)
     db.flush()
 
-    # The quiz and the search chunks are rebuilt from the file every time.
+    # The quiz is rebuilt from the file every time.
     db.execute(delete(QuizQuestion).where(QuizQuestion.lesson_id == lesson.id))
     for question in data["quiz"]:
         db.add(
@@ -133,9 +131,6 @@ def seed_lesson(db: Session, module: Module, order: int, data: dict) -> Lesson:
                 explanation=question.get("explanation"),
             )
         )
-    db.execute(delete(LessonChunk).where(LessonChunk.lesson_id == lesson.id))
-    for piece in chunk_text(f"{lesson.title}\n{notes}"):
-        db.add(LessonChunk(lesson_id=lesson.id, content=piece, embedding=embed(piece)))
     db.flush()
     return lesson
 

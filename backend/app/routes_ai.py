@@ -1,8 +1,17 @@
-"""The two AI chats: the lesson tutor and the Career Guide, plus their saved history (Phase 4)."""
+"""The AI mentor: the Career Guide and the lesson tutor are ONE AI with tools (AGENT_BRIEF.md Section 12).
 
+Each chat has two endpoints that run exactly the same code:
+  * /api/guide/chat and /api/tutor           answer once, as plain JSON.
+  * /api/guide/chat/stream and /api/tutor/stream   send one JSON line per event ("Searching verified opportunities...",
+    then the answer), so the screen can show what the AI is doing while it works.
+"""
+
+import json
 import uuid
+from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -48,29 +57,62 @@ def need_profile(db: Session, user: AuthUser) -> Profile:
     return profile
 
 
-@router.post("/guide/chat")
-def guide_chat(data: GuideIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """Career Guide: answers from Àǹfààní's own tracks, lessons and VERIFIED opportunities only."""
-    profile = need_profile(db, user)
-    ai.check_rate_limit(db, user.id)
+def ndjson(events: Iterator[dict]) -> StreamingResponse:
+    """One JSON object per line. If the AI fails half-way, the last line is {"type": "error", ...}."""
+
+    def lines() -> Iterator[str]:
+        try:
+            for event in events:
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
+            problem = ai.ai_http_error(error)
+            yield json.dumps({"type": "error", "status": problem.status_code, "message": problem.detail}) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+def run_plain(events: Iterator[dict]) -> dict:
     try:
-        return ai.answer_guide(db, user.id, data.message, learner_summary(db, profile))
+        return ai.finish(events)
     except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
         raise ai.ai_http_error(error) from error
 
 
-@router.post("/tutor")
-def tutor(data: TutorIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """Lesson tutor: answers using this lesson's notes."""
+def guide_turn(data: GuideIn, user: AuthUser, db: Session) -> Iterator[dict]:
+    profile = need_profile(db, user)
+    ai.check_rate_limit(db, user.id)
+    return ai.answer_guide(db, user.id, data.message, learner_summary(db, profile))
+
+
+def tutor_turn(data: TutorIn, user: AuthUser, db: Session) -> Iterator[dict]:
     need_profile(db, user)
     lesson = db.get(Lesson, data.lesson_id)
     if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found.")
     ai.check_rate_limit(db, user.id)
-    try:
-        return ai.answer_tutor(db, user.id, lesson, data.message)
-    except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
-        raise ai.ai_http_error(error) from error
+    return ai.answer_tutor(db, user.id, lesson, data.message)
+
+
+@router.post("/guide/chat")
+def guide_chat(data: GuideIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    """Career Guide: any tech or career question; Àǹfààní's own data only through verified tools."""
+    return run_plain(guide_turn(data, user, db))
+
+
+@router.post("/guide/chat/stream")
+def guide_chat_stream(data: GuideIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> StreamingResponse:
+    return ndjson(guide_turn(data, user, db))
+
+
+@router.post("/tutor")
+def tutor(data: TutorIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    """Lesson tutor: the same AI, with this lesson's notes in front of it."""
+    return run_plain(tutor_turn(data, user, db))
+
+
+@router.post("/tutor/stream")
+def tutor_stream(data: TutorIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> StreamingResponse:
+    return ndjson(tutor_turn(data, user, db))
 
 
 @router.get("/chat")

@@ -586,6 +586,71 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 10: AI redesign (one mentor with tools, roadmap generator) — requested by Faridat, 18 Dec 2026
+
+This replaces the Section 12 rule "only answer from CONTEXT" and the lesson-search (RAG) design. `AGENT_BRIEF.md` Section 12 (and the lines elsewhere in the brief that described the old design) were rewritten to match.
+
+### Step 10.1 (backend: one AI mentor, tools, guards)
+**What I did:**
+- Files created:
+  - `backend/app/ai_tools.py`: the three tools the AI may call and the two code guards. `search_opportunities(type, topic, location)` returns only verified, not-closed listings. `search_events(topic, when)` returns only verified events that have not finished. `get_lessons()` lists our tracks, modules and lessons with their ids. Missing details come back as "not stated". An empty result carries an instruction: be honest, name nothing else, offer a WhatsApp alert. `clean_links` removes any web address the AI was not given (allowed: a tool result from this turn, the verified resources list from brief Section 18, and our own pages that really exist). `wants_a_lookup` spots questions about internships, grants, events and so on.
+  - `backend/tests/test_mentor.py` (42 tests) and `backend/tests/test_ai_eval.py` (2 tests).
+- Files changed:
+  - `backend/app/ai.py`: one mentor prompt for the Career Guide and the tutor (general knowledge allowed, off-topic steered back, strict rules). New `chat_tools` (Groq tool calling) and an agent loop (`agent_events`): at most 3 AI steps, the last one is always a plain answer; for listing questions the first step is forced to use a tool (`tool_choice = required`); a broken tool call falls back to an honest answer without tools; every link is cleaned before the learner sees it. The tutor now gets the lesson's whole notes (up to 8,000 characters) directly. Removed: `retrieve_chunks`, `lesson_labels`, `track_context`, `opportunity_context` (the old design put listings in the prompt).
+  - `backend/app/routes_ai.py`: new `POST /api/guide/chat/stream` and `POST /api/tutor/stream` (one JSON line per event: tool running, tool done with a count, reply, or error). The old `/api/guide/chat` and `/api/tutor` still work and run the same code.
+  - `backend/app/routes_opps.py`: the event filter moved into `select_events()` so the public page and the AI tool use exactly the same rules (no change in behaviour).
+  - `backend/app/models.py`: removed the `LessonChunk` model, added `Roadmap`. `backend/app/seed.py` no longer builds search chunks. `backend/app/embeddings.py` lost `chunk_text` and `top_matches` (nothing used them). Embeddings are still used for matching.
+  - `backend/app/main.py`: registers the roadmap routes; CORS now allows `PATCH` (see errors).
+  - `backend/app/ai_eval.py`: rewritten for the new design (see 10.3).
+  - Tests changed: `tests/conftest.py` (the one door to Groq is shut in every test), `tests/test_ai.py`, `tests/test_database_schema.py`, `tests/test_learning.py`.
+**Commands Faridat needs to run:**
+- From `backend/`, environment activated: `python -m app.init_db` — creates the new `roadmaps` table (and switches on Row Level Security for it). Safe to repeat. Without it, "My roadmap" will fail.
+- Your Groq model must support tool calling. If the chat answers "the AI could not answer" for every question, try another model name in `GROQ_MODEL` (I did not read your `.env`, so I do not know which one is set).
+- The old `lesson_chunks` table may still exist in your Supabase project. Nothing uses it any more. I did not delete it (never delete without asking); you can drop it when you like.
+**Decisions:**
+- Tool calling with a loop in our code, not letting the AI see the database — so every lookup goes through the same "verified only" filter as the public page. Alternative: put a list of listings in the prompt (the old way) — rejected: it cannot answer "internships in Kwara" precisely and it cannot show the live "Searching…" step.
+- Forced lookup in code for listing questions, because a prompt only asks the model to use a tool; code makes it. Words like "program" or "training" are deliberately not triggers (they appear in ordinary tech questions).
+- Link guard is strict: any web address that is not from a tool result or the verified list is replaced by "(link removed)" or "(no verified link)". This will occasionally remove a harmless link; that is the safer side.
+- Streaming as one JSON line per event over a normal POST — alternative: WebSocket or server-sent events — rejected as more moving parts for the same result.
+- Salaries: the prompt forbids quoting pay (we have no verified pay data).
+**Errors and fixes:**
+- A test sent a REAL request to Groq with the fake key "k" and got HTTP 401: the old test patched `ai.chat` but the mentor now calls `ai.chat_tools`. Fix: an automatic test fixture now shuts the real Groq call in every test, so a test that forgets to pretend gets a clear failure instead of an internet request.
+- The "tick a step" request failed in the browser with "Could not reach the server" while the backend tests passed. Cause: the backend's CORS list allowed GET, POST, PUT and DELETE but not PATCH, and only a real browser enforces that. I found it in a screenshot of a real browser against the real backend. Fix: `PATCH` added; a test now sends the browser's "preflight" request and checks it (`test_a_browser_is_allowed_to_send_the_tick_request`).
+**My own test runs (not Faridat's check):** backend `pytest` 465 passed. The tests use a scripted stand-in for the model, so they prove OUR code (what the tools return, forced tool calls, honest empty results, link removal, fallbacks, streaming). They cannot prove how the real model behaves.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 10.2 (backend: AI Roadmap Generator)
+**What I did:**
+- File created: `backend/app/routes_roadmap.py`, `backend/tests/test_roadmap.py` (41 tests).
+- `GET /api/roadmap` (your roadmap or none, plus form defaults), `POST /api/roadmap` (make one; replaces the old one), `POST /api/roadmap/adjust` (ask the AI to change it), `PATCH /api/roadmap/steps/{id}` (tick or un-tick).
+- The AI must return JSON with 2 to 6 stages (weeks in order, at most 52), topics, lesson ids, practice tasks and a project. Pydantic checks it; one retry with the error; then a polite 502. The server then cleans it: lesson ids that are not in our catalogue are dropped and counted, lesson titles come from our database, every step gets a stable id. A lesson you finish in Learn counts as done automatically. When the AI adjusts a roadmap, ticks stay on steps that are still in the plan (matched by lesson id or by the step's text).
+- The goal and change request are stripped of phone numbers and emails before they reach the AI. Roadmaps count towards the 30-requests-an-hour limit and are logged for admin review.
+**Decisions:** one roadmap per learner (making a new one replaces it and clears ticks; the screen warns first) — alternative: keep a history — more screens for little value now. No non-AI fallback roadmap: if the AI is down you get a clear message — alternative: a rule-based plan from the track's modules — not built.
+**My own test runs (not Faridat's check):** included in the 465 above.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 10.3 (AI evaluation script)
+- `backend/app/ai_eval.py` now runs the real mentor code (tools and link guard included) against a throwaway in-memory database that holds our real lessons, plus ONE clearly fake test listing ("EVAL TEST LISTING", `.invalid` website) used only in that database. It checks: 10 tutor questions; 2 general questions answered and 2 off-topic ones steered back; 5 trap questions (must call a tool, be honest, invent nothing); the test listing is found and reported faithfully; 3 sample reviews; one roadmap validates and uses only real lessons. It uses roughly 70 Groq calls and waits 2 seconds between questions (`--pause`).
+- `python -m app.ai_eval --check-data` (offline) now also checks that every trap question would force a tool call.
+- I did NOT run the real evaluation (it needs your Groq key). `tests/test_ai_eval.py` runs every section with a stand-in model, so the script itself cannot crash on the day.
+**Commands Faridat needs to run:** `python -m app.ai_eval` from `backend/`, then read the printed answers: keyword checks are only a first filter.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 10.4 (frontend)
+**What I did:**
+- Files created: `frontend/src/pages/Roadmap.tsx`, `frontend/src/lib/roadmap.ts`, `frontend/src/Roadmap.test.tsx` (16 tests).
+- Files changed:
+  - `frontend/src/lib/api.ts`: reads the streamed answer line by line; new roadmap calls.
+  - `frontend/src/components/ChatBox.tsx`: while the AI works it shows "Searching verified opportunities…" / "Checking verified events…" / "Looking through our lessons…" with a spinner, then a tick and a count ("3 found" or "none found"). Each answer keeps a small line saying what it checked.
+  - `frontend/src/components/Markdown.tsx`: a link to one of our own pages (for example a lesson) opens inside the app; other links open in a new tab.
+  - `frontend/src/pages/Guide.tsx` (new description and example questions about internships and events; a "My roadmap" card below the chat), `Lesson.tsx` (tutor text), `Dashboard.tsx` ("Your roadmap": progress and next step, or an invitation), `Landing.tsx` and `Privacy.tsx` (wording for the new AI behaviour and roadmap data; the privacy wording is still a draft for you to approve), `App.tsx` (route `/roadmap`), tests `Chat.test.tsx` (rewritten, 10 tests) and `App.test.tsx`.
+- Screenshots (375px and 1280px) of the chat, the roadmap form, a made roadmap, a ticked roadmap and the dashboard card were taken against my throwaway preview with a stand-in model (not Groq). That is how the PATCH problem above was found. No sideways scrolling.
+**My own test runs (not Faridat's check):** frontend `npm test` 139 passed; `npm run lint` and `npm run build` clean. A real HTTP check of the stream with the real server (curl) showed: tool running, tool done with a count, reply, and the saved history afterwards.
+**Not verified by me:** real Groq answers (including whether your model supports tool calls), the real Supabase database with the new table, and a phone.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

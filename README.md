@@ -17,7 +17,8 @@ tech events too late. Àǹfààní closes those three gaps in one place.
 |---|---|
 | **Choose a track** | A short onboarding form recommends AI Engineering, Machine Learning Engineering or Data Analysis. The score for every track is shown, so it is never a black box. |
 | **Learn** | 27 lessons in three tracks (AI Engineering is the full course). Each has notes, a practice task and a 3-question quiz that is graded on the server. Only 3 verified video links are used; free courses are linked and credited. |
-| **Ask** | An AI tutor answers from the lesson notes only. A Career Guide answers from our tracks and *verified* opportunities only, and says "I am not sure" otherwise. |
+| **Ask** | One AI mentor, in two places: the Career Guide and the tutor box on every lesson. It answers tech and career questions from general knowledge. For opportunities and events it **calls tools** that return only *verified* listings (you see "Searching verified opportunities…"); if nothing matches it says so and offers a WhatsApp alert, and it never invents a listing, deadline, salary or link. The tutor also gets the lesson's notes. |
+| **Plan** | "My roadmap": from your goal, skills, hours a week and device the AI writes a week-by-week plan (stages, topics, our lessons, practice tasks, a project). You tick steps off on the dashboard, and can ask the AI to adjust it. |
 | **Talk to a human** | "Talk to a mentor" opens WhatsApp with a short AI summary already typed in. |
 | **Prove it** | A capstone project per track. The AI scores the write-up against a visible rubric, a mentor can override the score, and passing makes the skills **verified** on a public portfolio page. |
 | **Find real opportunities** | A hub of grants, programmes, internships and tech events. **A listing is public only after a person ticked "I checked the official source".** Every card shows when it was checked and links to the source. |
@@ -87,7 +88,7 @@ npm run dev                            # opens on http://localhost:5173
    (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`). Copy `backend/.env.example` to start.
 2. **Make yourself admin**: sign up on the site, then `python -m app.make_admin you@example.com`
    (folder `backend/`).
-3. **AI** (needed for the tutor, Career Guide, project reviews, "add from a link"): create a Groq key and
+3. **AI** (needed for the mentor chat, roadmaps, project reviews, "add from a link"): create a Groq key and
    set `GROQ_API_KEY` and `GROQ_MODEL` in `backend/.env`. Without them those features say "not set up
    yet" and everything else keeps working.
 4. **Mentor**: set `MENTOR_WHATSAPP_NUMBER` (for example `+234...`) in `backend/.env`, run

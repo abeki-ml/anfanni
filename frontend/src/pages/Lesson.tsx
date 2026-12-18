@@ -9,7 +9,7 @@ import { MentorButton } from '../components/Mentor'
 import { Quiz } from '../components/Quiz'
 import { VideoEmbed } from '../components/VideoEmbed'
 import { Badge, ButtonLink, Card, EmptyState, ErrorState, LoadingState, Notice, PageHeader, Section } from '../components/ui'
-import { getLesson, sendTutor, type QuizResult } from '../lib/api'
+import { getLesson, streamTutor, type QuizResult } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useTextOnly } from '../lib/textOnly'
 
@@ -141,11 +141,11 @@ export default function Lesson() {
         )}
 
         <Section title="Ask the AI tutor">
-          <p className="-mt-2 text-sm text-muted">Stuck on something in this lesson? The tutor explains using the notes above and gives hints, not full answers to the quiz.</p>
+          <p className="-mt-2 text-sm text-muted">Stuck on something? The tutor explains using this lesson's notes, and can answer wider tech questions too. It gives hints, not full answers to the quiz.</p>
           <ChatBox
             key={lesson.id}
             context={`tutor:${lesson.id}`}
-            send={(message) => sendTutor(lesson.id, message)}
+            send={(message, onEvent) => streamTutor(lesson.id, message, onEvent)}
             label="Tutor"
             placeholder="Ask about this lesson…"
             suggestions={[`Explain "${lesson.title}" in simple words`, 'Give me an example from everyday life in Nigeria']}

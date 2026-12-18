@@ -216,16 +216,133 @@ export const submitQuiz = (id: string, answers: number[]) =>
   request<QuizResult>(`/api/lessons/${id}/quiz`, { method: 'POST', body: { answers }, auth: true })
 export const getDashboard = () => request<DashboardOut>('/api/dashboard', { auth: true })
 
-/* ---------- AI chats (Phase 4) ---------- */
+/* ---------- The AI mentor (Career Guide and lesson tutor are one AI with tools) ---------- */
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string }
-export type ChatReply = { reply: string; sources: { lesson_id: string; title: string }[] }
+// One tool the AI used while answering, e.g. "Searched verified opportunities", count 3.
+export type ToolUse = { name: string; label: string; count: number | null }
+export type ChatReply = { reply: string; sources: { lesson_id: string; title: string }[]; tools?: ToolUse[] }
+// What the server tells us while the AI works (one JSON line per event).
+export type ChatEvent =
+  | { type: 'tool'; name: string; label: string; state: 'running' | 'done'; count?: number | null }
+  | ({ type: 'reply' } & ChatReply)
+  | { type: 'error'; status: number; message: string }
 
 export const getChat = (context: string) => request<ChatMessage[]>(`/api/chat?context=${encodeURIComponent(context)}`, { auth: true })
-export const sendGuide = (message: string) =>
-  request<ChatReply>('/api/guide/chat', { method: 'POST', body: { message }, auth: true, timeoutMs: AI_TIMEOUT_MS })
-export const sendTutor = (lessonId: string, message: string) =>
-  request<ChatReply>('/api/tutor', { method: 'POST', body: { lesson_id: lessonId, message }, auth: true, timeoutMs: AI_TIMEOUT_MS })
+
+// A tool call can need several AI steps one after another, so the whole turn gets longer than a normal call.
+const STREAM_TIMEOUT_MS = 90000
+
+// Sends a question and reports each event as it arrives, so the screen can show "Searching verified opportunities…".
+// Resolves with the final answer. Throws ApiError if the AI could not answer.
+async function streamChat(path: string, body: unknown, onEvent: (event: ChatEvent) => void): Promise<ChatReply> {
+  const token = await accessToken()
+  if (!token) throw new ApiError('Please log in to continue.', 401)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS)
+  const result: { answer: ChatReply | null } = { answer: null } // an object, so TypeScript sees changes made inside handle()
+
+  const handle = (line: string) => {
+    if (!line.trim()) return
+    let event: ChatEvent
+    try {
+      event = JSON.parse(line) as ChatEvent
+    } catch {
+      return // ignore a broken line instead of failing the whole answer
+    }
+    if (event.type === 'error') throw new ApiError(event.message, event.status)
+    if (event.type === 'reply') result.answer = event
+    onEvent(event)
+  }
+
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      let detail: string | null = null
+      try {
+        detail = messageFromDetail((await response.json()).detail)
+      } catch {
+        // not JSON: use the generic message below
+      }
+      throw new ApiError(detail ?? `The server answered with an error (code ${response.status}).`, response.status)
+    }
+    const reader = response.body?.getReader()
+    if (!reader) {
+      for (const line of (await response.text()).split('\n')) handle(line)
+    } else {
+      const decoder = new TextDecoder()
+      let pending = ''
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        pending += decoder.decode(value, { stream: true })
+        const lines = pending.split('\n')
+        pending = lines.pop() ?? ''
+        lines.forEach(handle)
+      }
+      handle(pending)
+    }
+    if (!result.answer) throw new ApiError('The AI did not finish answering. Please try again.')
+    return result.answer
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    if (error instanceof DOMException && error.name === 'AbortError') throw new ApiError('The AI took too long to answer. Please try again.')
+    throw new ApiError('Could not reach the server. Is the backend running?')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export const streamGuide = (message: string, onEvent: (event: ChatEvent) => void) => streamChat('/api/guide/chat/stream', { message }, onEvent)
+export const streamTutor = (lessonId: string, message: string, onEvent: (event: ChatEvent) => void) =>
+  streamChat('/api/tutor/stream', { lesson_id: lessonId, message }, onEvent)
+
+/* ---------- AI roadmap ---------- */
+
+export type RoadmapStep = { id: string; text: string; done: boolean }
+export type RoadmapLesson = { id: string; lesson_id: string; title: string; done: boolean; completed: boolean }
+export type RoadmapStage = {
+  id: string
+  title: string
+  start_week: number
+  end_week: number
+  focus: string
+  topics: RoadmapStep[]
+  lessons: RoadmapLesson[]
+  practice: RoadmapStep[]
+}
+export type Roadmap = {
+  title: string
+  summary: string
+  total_weeks: number
+  goal: string
+  hours_per_week: number
+  device_access: string
+  skills: string[]
+  stages: RoadmapStage[]
+  project: { id: string; title: string; description: string; deliverables: string[]; done: boolean }
+  progress: { done: number; total: number }
+}
+export type RoadmapState = {
+  roadmap: Roadmap | null
+  defaults: { skills: string[]; hours_per_week: number; device_access: string }
+  ai_available: boolean
+}
+export type RoadmapInput = { goal: string; skills: string[]; hours_per_week: number; device_access: string }
+
+const ROADMAP_TIMEOUT_MS = 90000
+export const getRoadmap = () => request<RoadmapState>('/api/roadmap', { auth: true })
+export const createRoadmap = (input: RoadmapInput) =>
+  request<{ roadmap: Roadmap }>('/api/roadmap', { method: 'POST', body: input, auth: true, timeoutMs: ROADMAP_TIMEOUT_MS })
+export const adjustRoadmap = (requestText: string) =>
+  request<{ roadmap: Roadmap }>('/api/roadmap/adjust', { method: 'POST', body: { request: requestText }, auth: true, timeoutMs: ROADMAP_TIMEOUT_MS })
+export const tickRoadmapStep = (stepId: string, done: boolean) =>
+  request<{ roadmap: Roadmap }>(`/api/roadmap/steps/${encodeURIComponent(stepId)}`, { method: 'PATCH', body: { done }, auth: true })
 
 /* ---------- Onboarding and mentors (Phase 5) ---------- */
 

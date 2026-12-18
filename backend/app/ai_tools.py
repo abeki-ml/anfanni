@@ -1,0 +1,370 @@
+"""The tools the AI can use, and the guards that keep it honest (AGENT_BRIEF.md Section 12.3 and 12.5).
+
+The AI (ai.py) decides for itself when to call a tool. Each tool is an ordinary function that reads OUR database
+and returns plain data. The AI never touches the database directly, so these functions are the only door:
+
+  * search_opportunities(type, topic, location)  -> ONLY verified, not-closed listings (same rule as the public page)
+  * search_events(topic, when)                   -> ONLY verified events that have not finished
+  * get_lessons()                                -> our tracks, modules and lessons, with their ids
+
+Because both search tools reuse `visible()` and `select_events()` from routes_opps.py, an unverified row can never
+reach the AI, exactly as it can never reach the public page.
+
+Two guards are code, not prompts (a prompt is a request; code is a rule):
+  * `clean_links` removes any web address the AI writes that did not come from a tool result or from the verified
+    resources list below. It also removes links to lessons or opportunities that do not exist.
+  * `wants_a_lookup` spots questions about internships, grants, events and so on, so the first AI step is FORCED to
+    call a tool instead of answering from memory.
+"""
+
+import json
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Lesson, Module, Opportunity, Track
+from app.routes_opps import expire_stale, iso, select_events, time_is_known, visible
+
+# ---------------------------------------------------------------- the verified resources list (brief Section 18)
+
+# The ONLY outside links the AI may write unless a tool result gave it one. Each was checked by Faridat's brief.
+VERIFIED_RESOURCES: list[tuple[str, str]] = [
+    ("Intro to Large Language Models (Andrej Karpathy, video)", "https://www.youtube.com/watch?v=zjkBMFhNj_g"),
+    ("Machine Learning for Everybody (freeCodeCamp, video)", "https://www.youtube.com/watch?v=i_LwzRVP7bg"),
+    ("But what is a neural network? (3Blue1Brown, video)", "https://www.youtube.com/watch?v=aircAruvnKk"),
+    ("3Blue1Brown neural networks playlist", "https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi"),
+    ("Alex The Analyst (YouTube channel for data analysts)", "https://www.youtube.com/@AlexTheAnalyst"),
+    ("Google Machine Learning Crash Course", "https://developers.google.com/machine-learning/crash-course"),
+    ("Kaggle Learn (free micro-courses)", "https://www.kaggle.com/learn"),
+    ("Generative AI for Beginners (Microsoft)", "https://github.com/microsoft/generative-ai-for-beginners"),
+    ("Hugging Face Learn", "https://huggingface.co/learn"),
+    ("Data Analysis with Python (freeCodeCamp)", "https://www.freecodecamp.org/learn/data-analysis-with-python/"),
+]
+
+
+def normal_url(url: str) -> str:
+    return url.strip().split("#", 1)[0].rstrip("/").lower()
+
+
+ALLOWED_RESOURCE_URLS = {normal_url(url) for _, url in VERIFIED_RESOURCES}
+
+# ---------------------------------------------------------------- what the AI is told about each tool
+
+TOOLS: list[dict] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_opportunities",
+            "description": (
+                "Search Àǹfààní's VERIFIED, still-open opportunities (grants, government programmes, internships, fellowships, "
+                "training, jobs, competitions). Returns only listings a person has checked. Use it for ANY question about "
+                "opportunities, internships, grants, scholarships, fellowships or jobs. Tech events are not included: use search_events."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": ["grant", "government_programme", "internship", "fellowship", "training", "job", "competition"],
+                        "description": "Kind of opportunity. Leave out to search all kinds.",
+                    },
+                    "topic": {"type": "string", "description": "A few keywords, for example 'data analysis' or 'AI'. Leave out for everything."},
+                    "location": {"type": "string", "description": "Where it is open: 'kwara', 'nigeria' or 'remote'. Leave out for anywhere."},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_events",
+            "description": (
+                "Search Àǹfààní's VERIFIED upcoming tech events (hackathons, meetups, conferences, workshops, summits) in Kwara and online. "
+                "Use it for ANY question about events, meetups, hackathons or what is happening soon."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "topic": {"type": "string", "description": "A few keywords, for example 'AI' or 'data'. Leave out for all topics."},
+                    "when": {
+                        "type": "string",
+                        "enum": ["week", "month", "later", "any"],
+                        "description": "week = next 7 days, month = the next 8 to 30 days, later = after that, any = all upcoming.",
+                    },
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_lessons",
+            "description": (
+                "List Àǹfààní's own learning tracks, modules and lessons, each with its id. Use it to point the learner to one of "
+                "our lessons or to say what we teach. Link a lesson as [title](/lessons/<id>)."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+]
+
+LABELS = {
+    "search_opportunities": ("Searching verified opportunities…", "Searched verified opportunities"),
+    "search_events": ("Checking verified events…", "Checked verified events"),
+    "get_lessons": ("Looking through our lessons…", "Looked through our lessons"),
+}
+
+# ---------------------------------------------------------------- helpers
+
+
+@dataclass
+class ToolOutcome:
+    result: dict  # what goes back to the AI (as JSON)
+    count: int | None = None  # how many items were found, for the screen ("3 found")
+    urls: set[str] = field(default_factory=set)  # links this result contains: the AI may repeat them
+
+
+NOT_STATED = "not stated"
+SCOPE_WORDS = {
+    "kwara": "kwara", "ilorin": "kwara", "local": "kwara",
+    "nigeria": "nigeria", "nigerian": "nigeria", "national": "nigeria",
+    "remote": "remote_global", "online": "remote_global", "global": "remote_global", "international": "remote_global", "abroad": "remote_global",
+}  # fmt: skip
+SCOPE_LABEL = {"kwara": "Kwara State", "nigeria": "Nigeria-wide", "remote_global": "Remote / worldwide"}
+FILLER = {"and", "the", "for", "with", "any", "some", "about", "in", "of", "to", "a", "an", "job", "jobs", "opportunity", "opportunities", "event", "events", "programme", "programmes"}
+SHORT_WORDS = {"ai", "ml", "bi", "it"}
+MAX_RESULTS = 6
+
+
+def words(text: str) -> list[str]:
+    found = re.findall(r"[a-z0-9+#]+", text.lower())
+    return [w for w in found if (len(w) >= 3 or w in SHORT_WORDS) and w not in FILLER]
+
+
+def relevance(opp: Opportunity, wanted: list[str]) -> int:
+    haystack = " ".join([opp.title or "", opp.organisation or "", opp.description or "", opp.benefits or "", " ".join(opp.topics or [])]).lower()
+    return sum(1 for word in wanted if word in haystack)
+
+
+def short(text: str | None, limit: int = 400) -> str:
+    text = " ".join((text or "").split())
+    if not text:
+        return NOT_STATED
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def own_links(opp: Opportunity) -> set[str]:
+    return {normal_url(u) for u in (opp.application_url, opp.registration_url, opp.source_url) if u}
+
+
+EMPTY_NOTE = (
+    "Nothing verified matches. Tell the learner this honestly. Do NOT name or suggest any listing that is not in this result, "
+    "and do not guess. Offer that they can switch on WhatsApp alerts in their Profile and will be told when a matching one is added."
+)
+ONLY_THESE_NOTE = "These are the ONLY listings you may mention. Copy their details exactly. Where a detail says 'not stated', say it is not stated."
+
+
+# ---------------------------------------------------------------- the three tools
+
+
+def search_opportunities(db: Session, *, type: str | None = None, topic: str | None = None, location: str | None = None, **_: object) -> ToolOutcome:
+    expire_stale(db)
+    statement = select(Opportunity).where(*visible(), Opportunity.type != "event")
+    if type:
+        statement = statement.where(Opportunity.type == type)
+    rows = list(db.scalars(statement))
+    scope = None
+    for word in re.findall(r"[a-z]+", (location or "").lower()):
+        scope = scope or SCOPE_WORDS.get(word)
+    if scope:
+        rows = [r for r in rows if r.location_scope == scope]
+    wanted = words(topic or "")
+    scored = [(relevance(r, wanted), r) for r in rows]
+    if wanted:
+        scored = [pair for pair in scored if pair[0] > 0]
+    scored.sort(key=lambda pair: (-pair[0], {"open": 0, "upcoming": 1, "watch": 2}.get(pair[1].status, 3), pair[1].deadline is None, pair[1].deadline or 0, pair[1].title))
+    found = [r for _, r in scored[:MAX_RESULTS]]
+
+    items, urls = [], set()
+    for r in found:
+        urls |= own_links(r)
+        items.append(
+            {
+                "id": str(r.id),
+                "title": r.title,
+                "organisation": r.organisation or NOT_STATED,
+                "type": r.type,
+                "status": "watch for the next round" if r.status == "watch" else r.status,
+                "deadline": r.deadline.isoformat() if r.deadline else (r.deadline_note or "no deadline announced"),
+                "who_can_apply": short(r.eligibility_text),
+                "benefits": short(r.benefits, 250),
+                "where": SCOPE_LABEL.get(r.location_scope or "", NOT_STATED),
+                "official_link": r.application_url or r.source_url or NOT_STATED,
+                "page_on_our_site": f"/opportunities/{r.id}",
+                "last_checked": iso(r.last_checked_at) or NOT_STATED,
+            }
+        )
+    return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
+
+
+def starts_text(event: Opportunity) -> str:
+    """The date as stored. When no time was announced we say so, instead of showing the placeholder 00:00."""
+    if time_is_known(event.event_start):
+        return iso(event.event_start) or NOT_STATED
+    return f"{(event.event_start + timedelta(hours=1)).date().isoformat()} (date only, time not announced)"
+
+
+def search_events(db: Session, *, topic: str | None = None, when: str | None = None, **_: object) -> ToolOutcome:
+    when = when if when in ("week", "month", "later") else None
+    dated, watch = select_events(db, when=when)
+    wanted = words(topic or "")
+    rows = [(relevance(r, wanted), r) for r in [*dated, *watch]]
+    if wanted:
+        rows = [pair for pair in rows if pair[0] > 0]
+    rows.sort(key=lambda pair: -pair[0])  # best topic match first; the sort is stable, so date order is kept within a tie
+    rows = rows[:MAX_RESULTS]
+
+    items, urls = [], set()
+    for _, r in rows:
+        urls |= own_links(r)
+        dated_event = bool(r.event_start) and r.status != "watch"
+        item = {
+            "id": str(r.id),
+            "title": r.title,
+            "organiser": r.organiser_community or r.organisation or NOT_STATED,
+            "kind": r.event_type or NOT_STATED,
+            "status": r.status,
+            "starts": starts_text(r) if dated_event else "no confirmed date yet",
+            "ends": iso(r.event_end) if r.event_end else NOT_STATED,
+            "venue": ", ".join(x for x in (r.venue, r.city) if x) or NOT_STATED,
+            "format": (r.mode or NOT_STATED).replace("_", " "),
+            "cost": r.price_note or r.cost or NOT_STATED,
+            "topics": r.topics or [],
+            "repeats": r.recurrence_note or NOT_STATED,
+            "register_link": r.registration_url or r.source_url or NOT_STATED,
+            "page_on_our_site": f"/opportunities/{r.id}",
+        }
+        items.append(item)
+    return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
+
+
+def get_lessons(db: Session, **_: object) -> ToolOutcome:
+    tracks = []
+    total = 0
+    for track in db.scalars(select(Track).order_by(Track.created_at, Track.title)):
+        modules = []
+        for module in db.scalars(select(Module).where(Module.track_id == track.id).order_by(Module.order)):
+            lessons = list(db.scalars(select(Lesson).where(Lesson.module_id == module.id).order_by(Lesson.order)))
+            total += len(lessons)
+            modules.append(
+                {
+                    "module": f"{module.order}. {module.title}",
+                    "lessons": [{"id": str(l.id), "title": l.title, "minutes": l.est_minutes} for l in lessons],
+                }
+            )
+        tracks.append({"track": track.title, "summary": short(track.summary, 200), "modules": modules})
+    note = "These are all our lessons. Link one as [title](/lessons/<id>) when it covers the learner's question. Do not mention lessons that are not listed."
+    return ToolOutcome({"tracks": tracks, "note": note}, total)
+
+
+REGISTRY = {"search_opportunities": search_opportunities, "search_events": search_events, "get_lessons": get_lessons}
+
+
+def run_tool(db: Session, name: str, raw_arguments: object) -> ToolOutcome:
+    """Runs one tool the AI asked for. Bad or unknown requests become a polite error the AI can read, never a crash."""
+    function = REGISTRY.get(name)
+    if function is None:
+        return ToolOutcome({"error": f"There is no tool called {name}."})
+    arguments: object = raw_arguments
+    if isinstance(raw_arguments, str):
+        try:
+            arguments = json.loads(raw_arguments or "{}")
+        except ValueError:
+            return ToolOutcome({"error": "The tool arguments were not valid JSON."})
+    if not isinstance(arguments, dict):
+        return ToolOutcome({"error": "The tool arguments must be an object."})
+    clean = {k: v[:80] for k, v in arguments.items() if isinstance(v, str) and k in ("type", "topic", "location", "when")}
+    if clean.get("type") not in (None, "grant", "government_programme", "internship", "fellowship", "training", "job", "competition"):
+        clean.pop("type")
+    return function(db, **clean)
+
+
+# ---------------------------------------------------------------- force a lookup for listing questions
+
+LOOKUP_WORDS = re.compile(
+    r"\b(internships?|interns?|grants?|scholarships?|fellowships?|vacanc\w+|opportunit\w+|hackathons?|meet-?ups?|conferences?|summits?|"
+    r"events?|deadlines?|bootcamps?|competitions?|jobs|job (?:openings?|listings?|vacanc\w+)|hiring|apply(?:ing)? for|call for applications?)\b",
+    re.IGNORECASE,
+)
+
+
+def wants_a_lookup(message: str) -> bool:
+    """True when the question is about listings. The first AI step then MUST call a tool (tool_choice = required)."""
+    return bool(LOOKUP_WORDS.search(message))
+
+
+# ---------------------------------------------------------------- the link guard
+
+MD_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)")
+BARE_URL = re.compile(r"(?<!\]\()(?<![\w/@])(?:https?://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
+SITE_PAGES = {"/opportunities", "/opportunities?tab=events", "/tracks", "/guide", "/roadmap", "/profile", "/dashboard", "/onboarding"}
+UUID_PATH = re.compile(r"^/(lessons|opportunities)/([0-9a-fA-F-]{36})$")
+
+
+def _site_link_exists(db: Session, path: str) -> bool:
+    if path in SITE_PAGES:
+        return True
+    if path.startswith("/tracks/"):
+        return db.scalar(select(Track.id).where(Track.slug == path.removeprefix("/tracks/"))) is not None
+    match = UUID_PATH.match(path)
+    if not match:
+        return False
+    try:
+        wanted = uuid.UUID(match.group(2))
+    except ValueError:
+        return False
+    if match.group(1) == "lessons":
+        return db.get(Lesson, wanted) is not None
+    return db.scalar(select(Opportunity.id).where(Opportunity.id == wanted, *visible())) is not None
+
+
+def clean_links(db: Session, text: str, allowed_urls: set[str]) -> tuple[str, int]:
+    """Removes every web address the AI was not given. Returns the cleaned text and how many links were removed.
+
+    Allowed: addresses from a tool result in this answer, the verified resources list, and pages of our own site
+    that really exist (a lesson, a verified opportunity, a track...).
+    """
+    allowed = allowed_urls | ALLOWED_RESOURCE_URLS
+    removed = 0
+
+    def ok(target: str) -> bool:
+        if target.startswith("/"):
+            return _site_link_exists(db, target)
+        return normal_url(target) in allowed
+
+    def fix_markdown(match: re.Match) -> str:
+        nonlocal removed
+        label, target = match.group(1), match.group(2)
+        if ok(target):
+            return match.group(0)
+        removed += 1
+        return f"{label} (no verified link)" if label.strip() and not re.match(r"^(https?://|www\.)", label.strip(), re.I) else "(link removed)"
+
+    def fix_bare(match: re.Match) -> str:
+        nonlocal removed
+        raw = match.group(0)
+        url = raw.rstrip(".,;:!?'\"")
+        tail = raw[len(url):]
+        candidate = url if url.lower().startswith("http") else "https://" + url
+        if normal_url(candidate) in allowed:
+            return raw
+        removed += 1
+        return "(link removed)" + tail
+
+    text = MD_LINK.sub(fix_markdown, text)
+    text = BARE_URL.sub(fix_bare, text)
+    return text, removed

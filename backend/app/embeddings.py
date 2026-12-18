@@ -1,9 +1,10 @@
-"""Turning text into "meaning numbers" (embeddings) and finding the closest text.
+"""Turning text into "meaning numbers" (embeddings) for matching learners to opportunities.
 
 An embedding is a list of numbers that stands for a piece of text. Texts about the
-same thing get similar lists, so we can find the lesson chunk that best matches a
-question by comparing lists (this is called cosine similarity: 1.0 = same direction,
-0 = unrelated).
+same thing get similar lists, so we can tell how well a learner's profile fits an
+opportunity by comparing lists (this is called cosine similarity: 1.0 = same direction,
+0 = unrelated). The AI chats no longer search lesson text this way: the tutor is given
+the lesson's notes directly (AGENT_BRIEF.md Section 12).
 
 IMPORTANT, honest note: the brief suggests a small AI model (all-MiniLM-L6-v2). That
 needs a ~100 MB download and a big library, which is risky on a hackathon laptop. So
@@ -81,41 +82,3 @@ def cosine(a: list[float] | None, b: list[float] | None) -> float:
     if norm == 0:
         return 0.0
     return max(0.0, min(1.0, dot / norm))
-
-
-def chunk_text(text: str, size: int = 500, overlap: int = 50) -> list[str]:
-    """Cuts a long text into pieces of about `size` characters that overlap a little.
-
-    We cut at the end of a paragraph or line where possible so a chunk is not sliced
-    in the middle of a sentence. Overlap keeps an idea from being lost at a cut.
-    """
-    text = text.strip()
-    if not text:
-        return []
-    if len(text) <= size:
-        return [text]
-
-    chunks: list[str] = []
-    start = 0
-    while start < len(text):
-        end = min(start + size, len(text))
-        if end < len(text):
-            cut = max(text.rfind("\n", start + size // 2, end), text.rfind(". ", start + size // 2, end))
-            if cut != -1:
-                end = cut + 1
-        piece = text[start:end].strip()
-        if piece:
-            chunks.append(piece)
-        if end >= len(text):
-            break
-        start = max(end - overlap, start + 1)
-    return chunks
-
-
-def top_matches(question: str, items: list[tuple[object, list[float] | None]], limit: int = 4) -> list[tuple[object, float]]:
-    """Ranks (label, embedding) pairs by similarity to the question. Returns the best `limit`, best first."""
-    query = embed(question)
-    scored = [(label, cosine(query, vector)) for label, vector in items]
-    scored = [pair for pair in scored if pair[1] > 0]
-    scored.sort(key=lambda pair: pair[1], reverse=True)
-    return scored[:limit]

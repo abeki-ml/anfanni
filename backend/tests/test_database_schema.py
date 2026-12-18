@@ -1,4 +1,4 @@
-"""Phase 2 tests: the 16 tables from Section 10 exist, are built correctly, and keep their safety rules."""
+"""Phase 2 tests: the tables from Section 10 exist, are built correctly, and keep their safety rules."""
 
 import pytest
 from sqlalchemy import create_engine, select
@@ -12,9 +12,9 @@ from app.database import normalise_database_url
 from app.models import Base, Opportunity
 
 EXPECTED_TABLES = {
-    "profiles", "user_skills", "tracks", "modules", "lessons", "lesson_chunks", "quiz_questions",
+    "profiles", "user_skills", "tracks", "modules", "lessons", "quiz_questions",
     "progress", "projects", "submissions", "opportunities", "matches", "notifications",
-    "chat_messages", "mentors", "mentor_requests",
+    "chat_messages", "mentors", "mentor_requests", "roadmaps",
 }  # fmt: skip
 
 
@@ -26,7 +26,7 @@ def session():
         yield db
 
 
-def test_all_sixteen_tables_from_the_brief_exist():
+def test_all_tables_from_the_brief_exist():
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 
@@ -42,7 +42,6 @@ def test_tables_can_be_written_for_postgresql_with_the_right_special_types():
         name: str(CreateTable(table).compile(dialect=postgresql.dialect()))
         for name, table in Base.metadata.tables.items()
     }
-    assert "VECTOR(384)" in sql["lesson_chunks"].upper()
     assert "VECTOR(384)" in sql["opportunities"].upper()
     assert "VECTOR(384)" in sql["profiles"].upper()
     assert "VARCHAR[]" in sql["tracks"].upper()  # text array

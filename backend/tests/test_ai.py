@@ -1,17 +1,18 @@
-"""Phase 4 tests: the AI helper (retry, fallback, privacy, rate limit) and the tutor and guide chats.
+"""Tests for the AI helper (retry, fallback, privacy, rate limit) and the tutor chat.
 
-The real Groq is never called: `ai.chat` is replaced by a pretend that returns what we tell it.
+The real Groq is never called: `ai.chat` and `ai.chat_tools` are replaced by a pretend that returns what we tell it.
+The tool-calling behaviour of the mentor is tested in test_mentor.py.
 """
 
 import pytest
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app import ai
 from app.config import settings
-from app.models import ChatMessage, Lesson, Opportunity
+from app.models import Lesson
 from app.seed import seed_content
-from tests.helpers import AISHA, BOLA, login, make_profile
+from tests.helpers import BOLA, login, make_profile
 
 
 class Pet(BaseModel):
@@ -34,7 +35,11 @@ def groq(monkeypatch):
         fake.sent.append(messages)
         return fake.replies[min(len(fake.sent), len(fake.replies)) - 1]
 
+    def pretend_chat_tools(messages, tools, **_):
+        return {"content": pretend_chat(messages), "tool_calls": []}
+
     monkeypatch.setattr(ai, "chat", pretend_chat)
+    monkeypatch.setattr(ai, "chat_tools", pretend_chat_tools)
     monkeypatch.setattr(settings, "groq_api_key", "k")
     monkeypatch.setattr(settings, "groq_model", "m")
     return fake
@@ -111,7 +116,7 @@ def test_tutor_answers_from_the_lesson_and_remembers(api, db, groq):
 
     system = groq.sent[0][0]["content"]
     assert "What a large language model is" in system and "LESSON NOTES" in system
-    assert "token" in system.lower()  # the notes about tokens were retrieved
+    assert "token" in system.lower()  # the lesson's own notes are passed straight in (no search step)
 
     history = api.get(f"/api/chat?context=tutor:{lesson.id}", headers=login()).json()
     assert [m["role"] for m in history] == ["user", "assistant"]
@@ -146,6 +151,7 @@ def test_ai_busy_and_failure_have_clear_messages(api, db, groq, monkeypatch):
         raise ai.AIBusy("429")
 
     monkeypatch.setattr(ai, "chat", busy)
+    monkeypatch.setattr(ai, "chat_tools", busy)
     r = api.post("/api/tutor", json={"lesson_id": str(lesson.id), "message": "What is a token?"}, headers=login())
     assert r.status_code == 503 and "busy" in r.json()["detail"]
 
@@ -153,6 +159,7 @@ def test_ai_busy_and_failure_have_clear_messages(api, db, groq, monkeypatch):
         raise ai.AIFailed("boom")
 
     monkeypatch.setattr(ai, "chat", broken)
+    monkeypatch.setattr(ai, "chat_tools", broken)
     r = api.post("/api/tutor", json={"lesson_id": str(lesson.id), "message": "What is a token?"}, headers=login())
     assert r.status_code == 502 and "boom" not in r.text  # never leaks internals
 
@@ -176,50 +183,3 @@ def test_rate_limit_stops_the_31st_request_in_an_hour(api, db, groq, monkeypatch
     make_profile(db, BOLA, "Bola Ade")  # the limit is per learner
     ok = api.post("/api/tutor", json={"lesson_id": str(lesson.id), "message": "What is a token?"}, headers=login(BOLA, "bola@example.com"))
     assert ok.status_code == 200
-
-
-# ------------------------------------------------------------------ the Career Guide
-
-
-def test_guide_context_contains_tracks_but_never_unverified_opportunities(api, db, groq):
-    seed_content(db)
-    make_profile(db)
-    db.add(Opportunity(title="SECRET UNVERIFIED GRANT", type="grant", status="open", is_verified=False))
-    db.add(Opportunity(title="Verified Kwara Internship", type="internship", status="open", is_verified=True, organisation="Hub"))
-    db.add(Opportunity(title="Closed Verified Thing", type="grant", status="closed", is_verified=True))
-    db.commit()
-    groq.replies = ["Data Analysis is a good start."]
-
-    response = api.post("/api/guide/chat", json={"message": "Which track should I start with?"}, headers=login())
-    assert response.status_code == 200 and response.json()["reply"] == "Data Analysis is a good start."
-    system = groq.sent[0][0]["content"]
-    assert "Data Analysis" in system and "AI Engineering" in system
-    assert "Verified Kwara Internship" in system
-    assert "SECRET UNVERIFIED GRANT" not in system and "Closed Verified Thing" not in system
-
-
-def test_guide_with_no_verified_opportunities_tells_the_ai_so(api, db, groq):
-    seed_content(db)
-    make_profile(db)
-    api.post("/api/guide/chat", json={"message": "What scholarships close next week?"}, headers=login())
-    system = groq.sent[0][0]["content"]
-    assert "(no verified opportunities right now)" in system
-    assert "Never invent" in system  # the trap-question rule is in the prompt
-
-
-def test_guide_removes_phone_numbers_from_the_question(api, db, groq):
-    seed_content(db)
-    make_profile(db)
-    api.post("/api/guide/chat", json={"message": "My number is 08012345678, which track?"}, headers=login())
-    assert "08012345678" not in groq.sent[0][-1]["content"]
-
-
-def test_guide_keeps_the_conversation(api, db, groq):
-    seed_content(db)
-    make_profile(db)
-    api.post("/api/guide/chat", json={"message": "I like spreadsheets."}, headers=login())
-    api.post("/api/guide/chat", json={"message": "So which track?"}, headers=login())
-    roles = [m["role"] for m in groq.sent[1]]
-    assert roles == ["system", "user", "assistant", "user"]
-    assert db.scalar(select(func.count()).select_from(ChatMessage)) == 4
-    assert AISHA

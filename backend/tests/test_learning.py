@@ -4,7 +4,7 @@ import json
 
 from sqlalchemy import func, select
 
-from app.models import Lesson, LessonChunk, Progress, QuizQuestion, Track
+from app.models import Lesson, Progress, QuizQuestion, Track
 from app.seed import SEED_DIR, seed_content
 from tests.helpers import AISHA, BOLA, login, make_profile
 
@@ -51,7 +51,6 @@ def test_seed_is_safe_to_run_twice(db):
     assert first == second
     assert db.scalar(select(func.count()).select_from(Track)) == 3
     assert db.scalar(select(func.count()).select_from(Lesson)) == first["lessons"] == 27
-    assert db.scalar(select(func.count()).select_from(LessonChunk)) >= 27  # every lesson is searchable
 
 
 def test_ai_engineering_is_fully_built_and_others_have_module_one(db):

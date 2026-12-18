@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app import auth
+from app import ai, auth
 from app.config import settings
 from app.database import get_db
 from app.main import app
@@ -31,6 +31,17 @@ def no_real_secrets(monkeypatch):
     monkeypatch.setattr(settings, "ai_requests_per_hour", 30)
     monkeypatch.setattr(settings, "quiz_pass_mark", 60)
     monkeypatch.setattr(settings, "project_pass_mark", 70)
+
+
+@pytest.fixture(autouse=True)
+def no_real_ai_calls(monkeypatch):
+    """The one door to Groq is shut in every test. A test that wants an answer replaces ai.chat / ai.chat_tools itself;
+    one that forgets gets a clear failure instead of a real request to the internet."""
+
+    def shut(*_, **__):
+        raise ai.AIUnavailable("tests never call the real Groq")
+
+    monkeypatch.setattr(ai, "_complete", shut)
 
 
 @pytest.fixture

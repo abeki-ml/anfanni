@@ -162,15 +162,10 @@ def get_opportunity(opportunity_id: uuid.UUID, db: Session = Depends(get_db)) ->
     return card(opp, detail=True)
 
 
-@router.get("/events")
-def list_events(
-    when: str | None = Query(default=None, pattern="^(week|month|later)$"),
-    topic: str | None = Query(default=None, max_length=40),
-    cost: str | None = Query(default=None, pattern="^(free|paid|unknown)$"),
-    mode: str | None = Query(default=None, pattern="^(in_person|online|hybrid)$"),
-    db: Session = Depends(get_db),
-) -> dict:
-    """Public: verified events. `dated` are in date order; `watch` are recurring events with no date yet."""
+def select_events(
+    db: Session, *, when: str | None = None, topic: str | None = None, cost: str | None = None, mode: str | None = None
+) -> tuple[list[Opportunity], list[Opportunity]]:
+    """Verified events, as (dated in date order, watch = recurring with no date yet). Used by the page AND by the AI tool."""
     expire_stale(db)
     now = utcnow()
     rows = list(db.scalars(select(Opportunity).where(*visible(), Opportunity.type == "event")))
@@ -200,6 +195,19 @@ def list_events(
         watch = []  # a date filter only makes sense for events that have a date
     dated.sort(key=lambda r: as_utc(r.event_start))
     watch.sort(key=lambda r: r.title)
+    return dated, watch
+
+
+@router.get("/events")
+def list_events(
+    when: str | None = Query(default=None, pattern="^(week|month|later)$"),
+    topic: str | None = Query(default=None, max_length=40),
+    cost: str | None = Query(default=None, pattern="^(free|paid|unknown)$"),
+    mode: str | None = Query(default=None, pattern="^(in_person|online|hybrid)$"),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Public: verified events. `dated` are in date order; `watch` are recurring events with no date yet."""
+    dated, watch = select_events(db, when=when, topic=topic, cost=cost, mode=mode)
     return {"dated": [card(r) for r in dated], "watch": [card(r) for r in watch]}
 
 

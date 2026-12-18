@@ -13,6 +13,7 @@ import Guide from './pages/Guide'
 import Onboarding from './pages/Onboarding'
 import Portfolio from './pages/Portfolio'
 import Project from './pages/Project'
+import RoadmapPage from './pages/Roadmap'
 import Lesson from './pages/Lesson'
 import { TrackList, TrackPage } from './pages/Tracks'
 import { NotFound } from './pages/ComingSoonPages'
@@ -55,6 +56,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/guide" element={<Guide />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/lessons/:id" element={<Lesson />} />
             <Route path="/projects/:id" element={<Project />} />

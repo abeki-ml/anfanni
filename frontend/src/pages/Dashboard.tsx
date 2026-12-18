@@ -3,8 +3,9 @@
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section } from '../components/ui'
-import { getDashboard, getEvents, getMatches } from '../lib/api'
+import { getDashboard, getEvents, getMatches, getRoadmap } from '../lib/api'
 import { formatEventWhen } from '../lib/format'
+import { nextStep, percentDone } from '../lib/roadmap'
 import { useLoad } from '../lib/useLoad'
 
 // "This week": verified events in the next 7 days. It is a bonus, so if it cannot load we simply show nothing.
@@ -31,6 +32,38 @@ function EventsThisWeek() {
           ))}
         </ul>
       )}
+    </Section>
+  )
+}
+
+// "Your roadmap": progress and the next step, or an invitation to make one. A bonus, so a failure shows nothing.
+function RoadmapCard() {
+  const state = useLoad(getRoadmap, [])
+  if (state.status !== 'ready' || state.data.ai_available === undefined) return null
+  const roadmap = state.data.roadmap
+  if (!roadmap) {
+    if (!state.data.ai_available) return null
+    return (
+      <Section title="Your roadmap">
+        <Card className="flex flex-col items-start gap-3">
+          <p className="max-w-xl text-muted">Tell us your goal, skills, hours and device. The AI builds a week-by-week plan you can tick off.</p>
+          <ButtonLink to="/roadmap" variant="secondary">
+            Make my roadmap
+          </ButtonLink>
+        </Card>
+      </Section>
+    )
+  }
+  const next = nextStep(roadmap)
+  return (
+    <Section title="Your roadmap" action={<Link to="/roadmap" className="text-sm font-medium text-brand underline underline-offset-2">Open</Link>}>
+      <Link to="/roadmap" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40">
+        <span className="font-semibold">{roadmap.title}</span>
+        <ProgressBar value={percentDone(roadmap)} label="Roadmap progress" />
+        <span className="text-sm text-muted">
+          {roadmap.progress.done} of {roadmap.progress.total} steps done{next ? ` · Next: ${next}` : ' · All done'}
+        </span>
+      </Link>
     </Section>
   )
 }
@@ -124,6 +157,8 @@ export default function Dashboard() {
             </Card>
           )}
         </Section>
+
+        <RoadmapCard />
 
         <Section title="Your progress" action={<Link to="/tracks" className="text-sm font-medium text-brand underline underline-offset-2">All tracks</Link>}>
           <ul className="flex flex-col gap-3">

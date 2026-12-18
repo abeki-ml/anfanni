@@ -1,14 +1,22 @@
 // One chat box used for both the lesson tutor and the Career Guide.
 // It loads your saved messages, sends new ones, and shows loading and error states.
-// AI answers are shown as Markdown and say which lessons they were based on.
+// AI answers are shown as Markdown. While the AI works, the box shows what it is doing ("Searching verified
+// opportunities…"), and each answer keeps a short line saying which of our data it checked.
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { SendHorizontal } from 'lucide-react'
+import { Check, Loader2, SendHorizontal } from 'lucide-react'
 import { Markdown } from './Markdown'
 import { Button, Notice, Skeleton } from './ui'
-import { ApiError, getChat, type ChatMessage, type ChatReply } from '../lib/api'
+import { ApiError, getChat, type ChatEvent, type ChatMessage, type ChatReply, type ToolUse } from '../lib/api'
 
-type Shown = ChatMessage & { sources?: ChatReply['sources'] }
+type Shown = ChatMessage & { sources?: ChatReply['sources']; tools?: ToolUse[] }
+type Working = { name: string; label: string; state: 'running' | 'done'; count?: number | null }
+
+// "3 found" / "none found" for the searches. The lessons list has no count worth showing.
+function countText(name: string, count: number | null | undefined): string {
+  if (name === 'get_lessons' || count === null || count === undefined) return ''
+  return count === 0 ? ' · none found' : ` · ${count} found`
+}
 
 export function ChatBox({
   context,
@@ -21,7 +29,7 @@ export function ChatBox({
   tall = false,
 }: {
   context: string // "guide" or "tutor:<lesson id>": which saved conversation to load
-  send: (message: string) => Promise<ChatReply>
+  send: (message: string, onEvent: (event: ChatEvent) => void) => Promise<ChatReply>
   label: string // names the AI in the chat, e.g. "Career Guide"
   placeholder: string
   suggestions?: string[]
@@ -33,6 +41,7 @@ export function ChatBox({
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [working, setWorking] = useState<Working[]>([]) // what the AI is doing right now
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -63,15 +72,25 @@ export function ChatBox({
     if (clean.length < 2 || busy) return
     setError(null)
     setBusy(true)
+    setWorking([])
     setMessages((current) => [...current, { role: 'user', content: clean }])
     setText('')
     try {
-      const answer = await send(clean)
-      setMessages((current) => [...current, { role: 'assistant', content: answer.reply, sources: answer.sources }])
+      const answer = await send(clean, (event) => {
+        if (event.type !== 'tool') return
+        const step: Working = { name: event.name, label: event.label, state: event.state, count: event.count }
+        // A "done" event replaces the "running" line of the same tool; a new tool adds a line.
+        setWorking((current) => {
+          const index = current.findLastIndex((w) => w.name === event.name && w.state === 'running')
+          return event.state === 'done' && index !== -1 ? current.map((w, i) => (i === index ? step : w)) : [...current, step]
+        })
+      })
+      setMessages((current) => [...current, { role: 'assistant', content: answer.reply, sources: answer.sources, tools: answer.tools }])
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
     } finally {
       setBusy(false)
+      setWorking([])
     }
   }
 
@@ -117,6 +136,17 @@ export function ChatBox({
             <div key={index} className="flex max-w-[95%] flex-col gap-2">
               <span className="text-xs font-medium text-muted">{label}</span>
               <Markdown>{message.content}</Markdown>
+              {message.tools && message.tools.length > 0 && (
+                <ul className="flex flex-col gap-1 text-xs text-muted" aria-label="What the AI checked">
+                  {message.tools.map((tool, index) => (
+                    <li key={index} className="flex items-center gap-1.5">
+                      <Check aria-hidden="true" className="h-4 w-4 text-brand" />
+                      {tool.label}
+                      {countText(tool.name, tool.count)}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {message.sources && message.sources.length > 0 && (
                 <p className="text-xs text-muted">Based on: {message.sources.map((s) => s.title).join(', ')}</p>
               )}
@@ -126,8 +156,22 @@ export function ChatBox({
         {busy && (
           <div role="status" className="flex flex-col gap-2">
             <span className="text-xs font-medium text-muted">{label} is thinking…</span>
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
+            {working.length === 0 ? (
+              <>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </>
+            ) : (
+              <ul className="flex flex-col gap-1 text-sm text-muted">
+                {working.map((step, index) => (
+                  <li key={index} className="flex items-center gap-2">
+                    {step.state === 'running' ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Check aria-hidden="true" className="h-4 w-4 text-brand" />}
+                    {step.label}
+                    {step.state === 'done' && countText(step.name, step.count)}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         <div ref={endRef} />

@@ -12,7 +12,8 @@ const sections: { title: string; body: string[] }[] = [
       'Your WhatsApp number, only if you choose to give it. We also keep your alert choices and the time you made them, and that you accepted this notice, and when.',
       'Your learning progress and quiz scores, the projects you submit (a link and a write-up) and the feedback on them.',
       'What you tell the onboarding form about your skills, goals and interests, including any text you write about yourself.',
-      'What you ask the AI tutor and Career Guide, and the AI’s answers. We keep these so we can check that the AI behaves well.',
+      'What you ask the AI mentor (the Career Guide and the lesson tutor), and the AI’s answers. We keep these so we can check that the AI behaves well.',
+      'If you make a roadmap: your goal, the skills you list, your weekly hours and device, the plan the AI wrote, and which steps you ticked.',
       'When you tap “Talk to a mentor”: which mentor, and the short summary we wrote for you.',
     ],
   },
@@ -29,7 +30,7 @@ const sections: { title: string; body: string[] }[] = [
       'Your WhatsApp number is never shown to other learners, on any public page, or in the admin pages.',
       'Your portfolio is private until you switch it on. If you do, people with the link can see your name, a short bio, your verified skills and the projects you passed. Never your email or phone number.',
       'The people who run Àǹfààní can see your name, area, progress, project write-ups and mentor requests, so they can review work and help you. They do not show your details to other learners.',
-      'Our services handle your data to run the site. Supabase hosts the login and the database. The AI provider (Groq) receives your questions and project write-ups with phone numbers and email addresses removed first. Meta’s WhatsApp service delivers the alerts you chose. A mentor you contact sees what you send on WhatsApp, including your WhatsApp number.',
+      'Our services handle your data to run the site. Supabase hosts the login and the database. The AI provider (Groq) receives your questions, roadmap goals and project write-ups with phone numbers and email addresses removed first. Meta’s WhatsApp service delivers the alerts you chose. A mentor you contact sees what you send on WhatsApp, including your WhatsApp number.',
     ],
   },
   {
