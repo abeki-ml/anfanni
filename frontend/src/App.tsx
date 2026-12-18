@@ -15,11 +15,8 @@ import Portfolio from './pages/Portfolio'
 import Project from './pages/Project'
 import Lesson from './pages/Lesson'
 import { TrackList, TrackPage } from './pages/Tracks'
-import {
-  NotFound,
-  OpportunityDetail,
-  Opportunities,
-} from './pages/ComingSoonPages'
+import { NotFound } from './pages/ComingSoonPages'
+import { OpportunityDetail, Opportunities } from './pages/Opportunities'
 
 // When you open a new page, start at the top (like turning to a fresh page in a book).
 function ScrollToTop() {

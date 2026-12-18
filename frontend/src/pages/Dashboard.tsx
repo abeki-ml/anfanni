@@ -3,8 +3,37 @@
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section } from '../components/ui'
-import { getDashboard } from '../lib/api'
+import { getDashboard, getEvents } from '../lib/api'
+import { formatEventWhen } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+
+// "This week": verified events in the next 7 days. It is a bonus, so if it cannot load we simply show nothing.
+function EventsThisWeek() {
+  const events = useLoad(() => getEvents({ when: 'week' }), [])
+  if (events.status !== 'ready' || !Array.isArray(events.data.dated)) return null
+  const items = events.data.dated.slice(0, 3)
+  return (
+    <Section title="Tech events this week" action={<Link to="/opportunities?tab=events" className="text-sm font-medium text-brand underline underline-offset-2">All events</Link>}>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">No verified events in the next 7 days. Check the events list for later dates.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((event) => (
+            <li key={event.id}>
+              <Link to={`/opportunities/${event.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40">
+                <span className="font-semibold">{event.title}</span>
+                <span className="text-sm text-muted">
+                  {event.event_start ? formatEventWhen(event.event_start, event.event_end, event.time_known) : ''}
+                  {event.city ? ` · ${event.city}` : ''}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
 
 export default function Dashboard() {
   const page = useLoad(getDashboard, [])
@@ -88,6 +117,8 @@ export default function Dashboard() {
             ))}
           </ul>
         </Section>
+
+        <EventsThisWeek />
       </div>
     </>
   )

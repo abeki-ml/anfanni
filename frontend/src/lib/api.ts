@@ -336,3 +336,151 @@ export const getMyPortfolio = () => request<MyPortfolio>('/api/me/portfolio', { 
 export const saveMyPortfolio = (data: { bio: string | null; portfolio_public: boolean }) =>
   request<{ username: string; bio: string; portfolio_public: boolean }>('/api/me/portfolio', { method: 'PUT', body: data, auth: true })
 export const draftBio = () => request<{ bio: string }>('/api/me/portfolio/bio-draft', { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
+
+/* ---------- Opportunities and events (Phase 7) ---------- */
+
+export type OpportunityType = 'grant' | 'government_programme' | 'internship' | 'fellowship' | 'training' | 'job' | 'competition' | 'event'
+export type OpportunityStatus = 'open' | 'upcoming' | 'happening_now' | 'watch' | 'closed' | 'past'
+
+export type OpportunityCard = {
+  id: string
+  title: string
+  organisation: string | null
+  type: OpportunityType
+  event_type: string | null
+  status: OpportunityStatus
+  location_scope: 'kwara' | 'nigeria' | 'remote_global' | null
+  deadline: string | null // YYYY-MM-DD
+  deadline_note: string | null
+  closing_soon: boolean
+  event_start: string | null
+  event_end: string | null
+  time_known: boolean
+  venue: string | null
+  city: string | null
+  mode: 'in_person' | 'online' | 'hybrid' | null
+  cost: 'free' | 'paid' | 'unknown' | null
+  price_note: string | null
+  recurrence_note: string | null
+  topics: string[]
+  source_url: string | null
+  source_type: 'official' | 'news' | 'aggregator' | null
+  last_checked_at: string | null
+  verified: boolean
+  description: string | null
+}
+
+export type OpportunityFull = OpportunityCard & {
+  eligibility_text: string | null
+  benefits: string | null
+  application_url: string | null
+  registration_url: string | null
+  organiser_community: string | null
+}
+
+export type EventsOut = { dated: OpportunityCard[]; watch: OpportunityCard[] }
+export type Community = { name: string; focus: string; url: string }
+
+function query(params: Record<string, string | undefined>): string {
+  const pairs = Object.entries(params).filter(([, v]) => v)
+  return pairs.length ? `?${new URLSearchParams(pairs as [string, string][]).toString()}` : ''
+}
+
+export const getOpportunities = (filters: { type?: string; scope?: string } = {}) =>
+  request<OpportunityCard[]>(`/api/opportunities${query(filters)}`)
+export const getOpportunity = (id: string) => request<OpportunityFull>(`/api/opportunities/${encodeURIComponent(id)}`)
+export const getEvents = (filters: { when?: string; topic?: string; cost?: string; mode?: string } = {}) =>
+  request<EventsOut>(`/api/events${query(filters)}`)
+export const getCommunities = () => request<Community[]>('/api/communities')
+// A plain link: the browser downloads the calendar file itself.
+export const calendarUrl = (id: string) => `${API_URL}/api/events/${encodeURIComponent(id)}/calendar.ics`
+
+/* ---------- Admin (Phase 7) ---------- */
+
+export type EligibilityRules = {
+  min_age?: number
+  max_age?: number
+  required_skills?: string[]
+  mandatory_skills?: string[]
+  any_of_skills?: string[]
+  goal_tags?: string[]
+  location?: string[]
+  education?: string[]
+}
+
+export type AdminOpportunity = OpportunityFull & {
+  is_verified: boolean
+  verified_by: string | null
+  eligibility_rules: EligibilityRules | null
+  needs_recheck: boolean
+}
+
+// What the admin form sends (the server checks every field again).
+export type OpportunityForm = {
+  title: string
+  organisation: string | null
+  type: string
+  status: string
+  event_type: string | null
+  event_start: string | null
+  event_end: string | null
+  venue: string | null
+  city: string | null
+  mode: string | null
+  cost: string | null
+  price_note: string | null
+  registration_url: string | null
+  organiser_community: string | null
+  topics: string[]
+  recurrence_note: string | null
+  description: string | null
+  eligibility_text: string | null
+  eligibility_rules: EligibilityRules | null
+  benefits: string | null
+  location_scope: string | null
+  deadline: string | null
+  deadline_note: string | null
+  application_url: string | null
+  source_url: string | null
+  source_type: string | null
+}
+
+export type Draft = {
+  fields: Partial<Record<string, string | null>>
+  evidence: Record<string, { quote: string | null; found: boolean }>
+  warnings: string[]
+  source_url: string | null
+}
+
+export type AdminMentor = { id: string; name: string; title: string | null; areas: string[]; whatsapp_number: string; available_hours: string | null; is_active: boolean; request_count: number }
+export type MentorForm = { name: string; title: string | null; areas: string[]; whatsapp_number: string; available_hours: string | null; is_active: boolean }
+export type MentorRequestRow = { id: string; created_at: string; mentor: string; learner: string; summary: string | null }
+export type AdminReview = {
+  id: string; project: string; learner: string; status: string; ai_score: number | null; final_score: number | null; score: number | null
+  reviewed_by_mentor: boolean; repo_url: string | null; writeup: string | null; ai_review: { summary?: string } | null; submitted_at: string
+}
+export type AdminLesson = { id: string; track: string; module: number; title: string; video_youtube_id: string | null; video_title: string | null; video_creator: string | null; video_url: string | null }
+
+const admin = { auth: true as const }
+export const adminOpportunities = () => request<AdminOpportunity[]>('/api/admin/opportunities', admin)
+export const adminExtract = (input: { url?: string; text?: string }) =>
+  request<Draft>('/api/admin/opportunities/extract', { method: 'POST', body: input, ...admin, timeoutMs: AI_TIMEOUT_MS })
+export const adminCreateOpportunity = (form: OpportunityForm) => request<AdminOpportunity>('/api/admin/opportunities', { method: 'POST', body: form, ...admin })
+export const adminSaveOpportunity = (id: string, form: OpportunityForm) =>
+  request<AdminOpportunity>(`/api/admin/opportunities/${id}`, { method: 'PUT', body: form, ...admin })
+export const adminOpportunityAction = (id: string, action: 'publish' | 'unpublish' | 'recheck' | 'close' | 'duplicate', checked = false) =>
+  request<AdminOpportunity>(`/api/admin/opportunities/${id}/${action}`, {
+    method: 'POST',
+    body: action === 'publish' || action === 'recheck' ? { checked_official_source: checked } : undefined,
+    ...admin,
+  })
+export const adminMentors = () => request<AdminMentor[]>('/api/admin/mentors', admin)
+export const adminSaveMentor = (form: MentorForm, id?: string) =>
+  request<AdminMentor>(id ? `/api/admin/mentors/${id}` : '/api/admin/mentors', { method: id ? 'PUT' : 'POST', body: form, ...admin })
+export const adminMentorRequests = () => request<MentorRequestRow[]>('/api/admin/mentor-requests', admin)
+export const adminReviews = () => request<AdminReview[]>('/api/admin/submissions', admin)
+export const adminScoreReview = (id: string, final_score: number | null, reviewed_by_mentor: boolean) =>
+  request<AdminReview>(`/api/admin/submissions/${id}`, { method: 'PUT', body: { final_score, reviewed_by_mentor }, ...admin })
+export const adminLessons = () => request<AdminLesson[]>('/api/admin/lessons', admin)
+export const adminSetVideo = (id: string, video: { video_youtube_id: string | null; video_title: string | null; video_creator: string | null }) =>
+  request<AdminLesson>(`/api/admin/lessons/${id}`, { method: 'PUT', body: video, ...admin })

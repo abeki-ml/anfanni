@@ -1,0 +1,65 @@
+{
+  "_note": "Section 17 part E: Kwara tech communities to follow, and the admin's weekly event-source checklist.",
+  "communities": [
+    {
+      "name": "GDG Ilorin (Google Developer Group)",
+      "focus": "DevFest Ilorin, Build With AI, Women Techmakers",
+      "url": "https://gdg.community.dev/gdg-ilorin"
+    },
+    {
+      "name": "Ilorin Innovation Hub",
+      "focus": "Demo Day, hackathons, workshops and programmes. Official website to be added by Faridat.",
+      "url": "https://luma.com/wnqt1631"
+    },
+    {
+      "name": "Kwarabuild Tech Community",
+      "focus": "KwaraBuild Tech Conference, Women in Tech",
+      "url": "https://medium.com/kwara-build"
+    },
+    {
+      "name": "MALhub (Makers and Leaders Hub)",
+      "focus": "Incubator, women in tech and community events. Official website to be added by Faridat.",
+      "url": "https://www.wearetech.africa/en/fils-uk/tech-stars/malhub-builds-a-strong-and-inclusive-tech-community-in-nigeria"
+    },
+    {
+      "name": "AWS Cloud Club / Student Builder Group, UNILORIN",
+      "focus": "Cloud bootcamps and AWS Community Day",
+      "url": "https://www.meetup.com/aws-sbg-the-university-of-ilorin/"
+    },
+    {
+      "name": "HacKwara",
+      "focus": "Cybersecurity and ethical hacking",
+      "url": "https://linkedin.com/company/hackwara"
+    },
+    {
+      "name": "Founders Friday Ilorin",
+      "focus": "A monthly founders meetup",
+      "url": "https://luma.com/qphjyfcy"
+    },
+    {
+      "name": "Cloud Native Ilorin (CNCF)",
+      "focus": "Cloud native meetups. Search for \"Cloud Native Ilorin\".",
+      "url": "https://community.cncf.io/"
+    },
+    {
+      "name": "NACOSS UNILORIN",
+      "focus": "Student TechFest",
+      "url": "https://lu.ma/mu9c27qx"
+    },
+    {
+      "name": "Malete Tech Forum (KWASU)",
+      "focus": "KWASU Tech Festival",
+      "url": "https://luma.com/ifg61xmu"
+    },
+    {
+      "name": "Unilorin Innovation Hub",
+      "focus": "Innovation Friday Series",
+      "url": "https://luma.com/ahdml96c"
+    },
+    {
+      "name": "dev.events (aggregator)",
+      "focus": "Lists conferences in Ilorin",
+      "url": "https://dev.events/AF/NG/Ilorin/tech"
+    }
+  ]
+}

@@ -1,0 +1,1033 @@
+{
+  "_note": "Researched 18 Dec 2026 (AGENT_BRIEF.md Section 17). EVERY row is seeded with is_verified=false. Faridat checks the official source, then verifies in Admin. Unknown fields are left empty on purpose.",
+  "opportunities": [
+    {
+      "title": "3MTT × Google Career Certificate scholarships",
+      "organisation": "Federal Ministry of Communications, Innovation & Digital Economy and Google, via 3MTT",
+      "type": "training",
+      "status": "open",
+      "location_scope": "nigeria",
+      "description": "100,000 scholarships for Google Career Certificates on Coursera: AI Essentials, Prompting Essentials, Cybersecurity, Data Analytics, Digital Marketing & E-commerce, IT Support, Project Management and UX Design. Reported as fully funded and self-paced. Strongest fit for Data Analysis and AI Engineering learners.",
+      "eligibility_text": "Nigerians in all 36 states and the FCT. No prior degree or tech background needed. You must register as a 3MTT Fellow.",
+      "benefits": "Fully funded, self-paced Google Career Certificate courses on Coursera (as reported).",
+      "deadline": null,
+      "deadline_note": "Distribution from January 2027. No application deadline is stated in the report.",
+      "source_url": "https://3mtt.nitda.gov.ng/",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "3MTT Delivery Network (general membership)",
+      "organisation": "3MTT / Federal Ministry of Communications, Innovation & Digital Economy",
+      "type": "government_programme",
+      "status": "open",
+      "location_scope": "nigeria",
+      "description": "Join the national network of training providers. Gives access to the 3MTT Talent Operating System, the National Talent Registry and employer-demand insights. Useful for trainers and mentors.",
+      "eligibility_text": "Organisations and individual technical experts.",
+      "benefits": null,
+      "deadline": null,
+      "deadline_note": "Cohort 5 funding applications closed on 30 Nov 2026. General membership stays open, with quarterly reviews.",
+      "source_url": "https://3mtt.nitda.gov.ng/",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Airtel–3MTT NextGen Fellowship 2026",
+      "organisation": "NITDA and Airtel Nigeria (Airtel Africa Foundation)",
+      "type": "fellowship",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "Practical digital-skills training, mentorship and career opportunities. Check whether it is still open.",
+      "eligibility_text": "Aspiring tech talent in Nigeria.",
+      "benefits": null,
+      "deadline": null,
+      "deadline_note": "No deadline announced in the report. The report's publication date is not confirmed.",
+      "source_url": "https://www.legit.ng/business-economy/technology/1702419-nitda-opens-application-airtel-3mtt-nextgen-2026-programme-invites-nigerians",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Google Summer of Code 2027",
+      "organisation": "Google",
+      "type": "internship",
+      "status": "upcoming",
+      "location_scope": "remote_global",
+      "description": "Paid, mentored open-source contribution, done remotely. Mentor-organisation applications run 18 Jan to 2 Feb 2027.",
+      "eligibility_text": "Contributors worldwide. Check the eligibility rules on the official page.",
+      "benefits": "Paid, mentored open-source work.",
+      "deadline": "2027-03-30",
+      "deadline_note": "Contributor applications 15 to 30 March 2027.",
+      "source_url": "https://developers.google.com/open-source/gsoc/timeline",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [
+          "git",
+          "python",
+          "open source contribution"
+        ],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Tony Elumelu Foundation Entrepreneurship Programme (2027 cycle)",
+      "organisation": "Tony Elumelu Foundation",
+      "type": "grant",
+      "status": "upcoming",
+      "location_scope": "remote_global",
+      "description": "US$5,000 non-refundable seed capital, business training and mentorship. The application is free.",
+      "eligibility_text": "African entrepreneurs with business ideas or young businesses.",
+      "benefits": "US$5,000 non-refundable seed capital, business training and mentorship.",
+      "deadline": null,
+      "deadline_note": "Recent cycles closed on 1 March. One listing shows 1 Mar 2027 for the next cycle. Confirm on the official site.",
+      "source_url": "https://www.tonyelumelufoundation.org/",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "develoPPP Ventures (Nov–Dec 2026 round)",
+      "organisation": "develoPPP Ventures (German development programme)",
+      "type": "grant",
+      "status": "open",
+      "location_scope": "nigeria",
+      "description": "Up to €100,000 in catalytic funding for start-ups, in Egypt, Kenya, Nigeria, Rwanda, South Africa and Tanzania.",
+      "eligibility_text": "Start-ups in Egypt, Kenya, Nigeria, Rwanda, South Africa and Tanzania.",
+      "benefits": "Up to €100,000 in catalytic funding.",
+      "deadline": null,
+      "deadline_note": "Round described as Nov to Dec 2026. The exact deadline is not confirmed.",
+      "source_url": "https://opportunitiesforyouth.org/2026/12/01/developpp-ventures-2026-apply-for-up-to-e100000-in-catalytic-funding-to-scale-your-start-up-in-africa/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "ALX AI Career Essentials",
+      "organisation": "ALX Africa",
+      "type": "training",
+      "status": "open",
+      "location_scope": "nigeria",
+      "description": "A 6-week online AI skills programme. No payment is required for this programme (other ALX programmes, such as Data Analytics, charge fees).",
+      "eligibility_text": "Young Africans. Check the age and eligibility rules on the official page.",
+      "benefits": "Free 6-week online AI skills programme.",
+      "deadline": null,
+      "deadline_note": "Rolling intakes. Check the site for the next one.",
+      "source_url": "https://tech.alxafrica.com/nigeria",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Microsoft Data Centre Academy Skilling Bootcamp",
+      "organisation": "Microsoft",
+      "type": "training",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "Free 12-week training in cloud, AI infrastructure, networking and data-centre operations.",
+      "eligibility_text": "Nigerians and other eligible Africans.",
+      "benefits": "Free 12-week training.",
+      "deadline": null,
+      "deadline_note": "The 2026 round was due to close on 18 Dec 2026. Watch for the next round.",
+      "source_url": "https://msmeafricaonline.com/microsoft-data-centre-academy-2027-free-training/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Kwapreneur",
+      "organisation": "Kwara State Social Investment Programme (KWASSIP)",
+      "type": "grant",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "State-funded support, including interest-free loans and grants, for young entrepreneurs' businesses and ideas. Several editions have run (Kwapreneur 4.0 was announced). The state reports that 1,000+ young people have been supported.",
+      "eligibility_text": "Kwarans with viable, scalable business ideas, not older than 35 (per an earlier edition).",
+      "benefits": null,
+      "deadline": null,
+      "deadline_note": "No open call found on 18 Dec 2026. Find the official KWASSIP page before verifying.",
+      "source_url": "https://dailytrust.com/?p=941832",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "max_age": 35,
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "KWASSIP Youth Entrepreneurial Empowerment Scheme",
+      "organisation": "Kwara State Social Investment Programme (KWASSIP)",
+      "type": "grant",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "In October 2026, ₦89.2m in grants went to 12 young entrepreneurs.",
+      "eligibility_text": "Young Kwara entrepreneurs.",
+      "benefits": null,
+      "deadline": null,
+      "deadline_note": "Latest known awards: Oct 2026. No open call found.",
+      "source_url": "https://www.thisdaylive.com/2026/10/21/12-young-entrepreneurs-get-n90m-grants-as-kwara-empowers-business-community-again/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "Technical Workforce Development Programme (TWDP)",
+      "organisation": "Ilorin Innovation Hub (Kwara State Government) and IHS Nigeria",
+      "type": "training",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Free 12-week training in Data Analysis, Virtual Assistance, Content Creation and Video Editing, and Digital Marketing. It aims to link training to jobs.",
+      "eligibility_text": "Kwara youths.",
+      "benefits": "Free 12-week training.",
+      "deadline": null,
+      "deadline_note": "Cohort 1 selected 200 from 5,000+ applicants and graduated in Nov 2026. The next cohort is not announced.",
+      "source_url": "https://tribuneonlineng.com/200-kwara-youths-benefit-from-workforce-development-programme/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "IIH SHIFT (Scaling Homegrown Innovations & Frontier Technologies)",
+      "organisation": "Ilorin Innovation Hub with Co-creation Hub, backed by the Kwara State Government and IHS Towers",
+      "type": "grant",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "Up to ₦5m equity-free funding for deep-tech and frontier start-ups with validated products and early traction.",
+      "eligibility_text": "Nigerian start-ups.",
+      "benefits": "Up to ₦5m equity-free funding.",
+      "deadline": null,
+      "deadline_note": "The 2026 deadline was 2 Oct 2026 (closed). Watch for the next round.",
+      "source_url": "https://opportunitydesk.org/?p=178324",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "Ilorin Innovation Hub Accelerator",
+      "organisation": "Ilorin Innovation Hub, powered by IHS Towers",
+      "type": "grant",
+      "status": "watch",
+      "location_scope": "remote_global",
+      "description": "An accelerator with ₦10m funding for start-ups building hardware, software and infrastructure.",
+      "eligibility_text": "African start-ups.",
+      "benefits": "₦10m funding and accelerator support.",
+      "deadline": null,
+      "deadline_note": "The 2025 cohort deadline was 21 Nov 2025, with the programme in Jan to Feb 2026. Watch for the next call.",
+      "source_url": "https://opportunitydesk.org/2025/11/19/ilorin-innovation-hub-accelerator-program-2025/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "UNDP Young Africa Innovates (Kwara)",
+      "organisation": "UNDP and Mastercard Foundation, with the Kwara State Government",
+      "type": "government_programme",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Entrepreneurship and skills support for youth innovators, including from rural and marginalised communities.",
+      "eligibility_text": "Kwara youth innovators.",
+      "benefits": null,
+      "deadline": null,
+      "deadline_note": "30 innovators per state were selected in a past round. No open call found.",
+      "source_url": "https://businessday.ng/news/article/undp-kwara-govt-empower-30-innovators-with-entrepreneurship-skills-support/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": [],
+        "goal_tags": [
+          "business"
+        ]
+      },
+      "topics": []
+    },
+    {
+      "title": "HNG Internship",
+      "organisation": "HNG",
+      "type": "internship",
+      "status": "watch",
+      "location_scope": "remote_global",
+      "description": "A fast-paced free virtual internship with real projects in code, design, product and AI. Free to join (paid premium add-ons exist).",
+      "eligibility_text": "Learners with some skills. Beginners are encouraged.",
+      "benefits": "Free remote internship with real projects.",
+      "deadline": null,
+      "deadline_note": "HNG15 (AI Internship) started in Sept 2026. The next cohort date is not announced.",
+      "source_url": "https://hng.tech/internship",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "any_of_skills": [
+          "python",
+          "spreadsheets",
+          "sql"
+        ],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Outreachy",
+      "organisation": "Outreachy",
+      "type": "internship",
+      "status": "watch",
+      "location_scope": "remote_global",
+      "description": "Paid, 3-month remote internships with open-source mentors, in programming, documentation, design, data science and more.",
+      "eligibility_text": "Applicants worldwide. The programme aims to increase diversity in open source. Check the detailed eligibility rules.",
+      "benefits": "Paid remote internship.",
+      "deadline": null,
+      "deadline_note": "The Dec 2026 cohort is closed. The yearly pattern is initial applications in early February (May cohort) and late August (December cohort).",
+      "source_url": "https://www.outreachy.org/apply/eligibility/",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [
+          "git",
+          "python",
+          "open source contribution"
+        ],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Data Science Nigeria: free AI classes, AI Bootcamp and internship",
+      "organisation": "Data Science Nigeria",
+      "type": "training",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "Free AI classes for beginners, an annual AI Bootcamp (the 2026 edition was held 19 to 23 Oct, hybrid) and a six-month internship (requires DSN AI+ community membership).",
+      "eligibility_text": "Nigerians interested in AI and data.",
+      "benefits": "Free AI classes, a bootcamp and an internship.",
+      "deadline": null,
+      "deadline_note": "2027 dates are not announced.",
+      "source_url": "https://datasciencenigeria.org/",
+      "source_type": "official",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [
+          "python",
+          "machine learning basics"
+        ],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "3MTT DeepTech_Ready programme",
+      "organisation": "Federal Ministry of Communications, Innovation & Digital Economy via 3MTT, facilitated by Data Science Nigeria",
+      "type": "training",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "Free advanced upskilling in AI and data science, such as machine learning, NLP and computer vision.",
+      "eligibility_text": "Young Nigerians.",
+      "benefits": "Free advanced training.",
+      "deadline": null,
+      "deadline_note": "Cohort 3 opened in Feb 2026. The next cohort is not announced.",
+      "source_url": "https://www.nigeriastartupact.ng/apply-fg-deeptech_ready-cohort-3-under-3mtt-programme/",
+      "source_type": "news",
+      "application_url": null,
+      "eligibility_rules": {
+        "required_skills": [
+          "python",
+          "machine learning basics"
+        ],
+        "mandatory_skills": []
+      },
+      "topics": []
+    },
+    {
+      "title": "Kwara AI Summit 2.0",
+      "organisation": "Kwara State Government and Ilorin Innovation Hub",
+      "type": "event",
+      "event_type": "summit",
+      "status": "happening_now",
+      "location_scope": "kwara",
+      "description": "Includes the AI hackathon, where 5 finalists demo. The 1st edition (Nov 2025) had 2,514 registrations. Times are not stated.",
+      "topics": [
+        "ai",
+        "policy",
+        "startups"
+      ],
+      "source_url": "https://thesun.ng/kwara-to-host-ai-summit-2-0-dec-18/",
+      "source_type": "news",
+      "event_start": "2026-12-17T23:00:00+00:00",
+      "event_end": "2026-12-19T22:59:59+00:00",
+      "venue": "Ilorin Innovation Hub",
+      "city": "Ilorin",
+      "mode": "in_person",
+      "cost": "unknown",
+      "price_note": "The 2025 edition was free and open to all.",
+      "recurrence_note": "Annual (1st edition Nov 2025)",
+      "registration_url": null,
+      "organiser_community": "Kwara State Government and Ilorin Innovation Hub",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "DevFest Ilorin",
+      "organisation": "GDG Ilorin (Google Developer Group)",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Latest known edition: 6 to 7 Nov 2026, Ilorin Innovation Hub. The 2024 edition had 2,500+ attendees over 3 days. 2025 added tiered tickets and a hackathon.",
+      "topics": [
+        "google",
+        "ai",
+        "cloud",
+        "web"
+      ],
+      "source_url": "https://gdg.community.dev/events/details/google-gdg-ilorin-presents-devfest-ilorin-2026/",
+      "source_type": "official",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": "Mixed: some ticket tiers are paid.",
+      "recurrence_note": "Annual, during DevFest season (Oct to Dec). Next edition expected around Q4 2027.",
+      "registration_url": null,
+      "organiser_community": "GDG Ilorin (Google Developer Group)",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Build With AI Ilorin",
+      "organisation": "GDG Ilorin",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Conference with hands-on sessions on building production AI apps. Latest known edition: 28 Mar 2026, 9:00am to 3:30pm, Silver Gate Hotel and Suites, Ilorin. Registration was via Luma (approval required).",
+      "topics": [
+        "ai"
+      ],
+      "source_url": "https://gdg.community.dev/events/details/google-gdg-ilorin-presents-build-with-ai-ilorin-2026/",
+      "source_type": "official",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Annual (2025 and 2026 editions held). Often around March or April. Next date not announced.",
+      "registration_url": "https://luma.com/cle600s3",
+      "organiser_community": "GDG Ilorin",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "KwaraBuild Tech Conference (KBTC)",
+      "organisation": "Kwarabuild Tech Community",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Conference and workshops. KBTC25 was the 8th edition, at Ilorin Innovation Hub, with about 2,000 attendees. 2026 edition not found. Check kwarabuild.org.",
+      "topics": [
+        "ai",
+        "startups",
+        "design",
+        "cybersecurity"
+      ],
+      "source_url": "https://guardian.ng/?p=2727763",
+      "source_type": "news",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Annual since 2018, usually Nov to Dec (2024: 21 to 23 Nov).",
+      "registration_url": null,
+      "organiser_community": "Kwarabuild Tech Community",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "International Women's Day (IWD) Ilorin Summit",
+      "organisation": "KwaraBuild Women in Tech, Women Techmakers Ilorin and MALhub",
+      "type": "event",
+      "event_type": "summit",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "The 2026 edition, \"Breaking Patterns\", was online (Google Meet).",
+      "topics": [
+        "women in tech",
+        "careers"
+      ],
+      "source_url": "https://luma.com/a5ama53j",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": "online",
+      "cost": "unknown",
+      "price_note": "Free in 2026.",
+      "recurrence_note": "Annual, around March to April.",
+      "registration_url": null,
+      "organiser_community": "KwaraBuild Women in Tech, Women Techmakers Ilorin and MALhub",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Ilorin Innovation Hub Demo Day: The Convergence",
+      "organisation": "Ilorin Innovation Hub and IHS Nigeria (with CcHUB)",
+      "type": "event",
+      "event_type": "demo_day",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "The maiden \"The Convergence\" was on 17 Apr 2026, where 19 startups pitched, on the hub's 1st anniversary.",
+      "topics": [
+        "startups"
+      ],
+      "source_url": "https://techeconomy.ng/ihs-nigeria-and-ilorin-innovation-hub-showcase-19-high-growth-startups/",
+      "source_type": "news",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Likely annual (not confirmed).",
+      "registration_url": "https://luma.com/wnqt1631",
+      "organiser_community": "Ilorin Innovation Hub and IHS Nigeria (with CcHUB)",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Founders Friday Ilorin",
+      "organisation": "Founders Friday",
+      "type": "event",
+      "event_type": "meetup",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A monthly meetup for startups, founders and the ecosystem.",
+      "topics": [
+        "startups"
+      ],
+      "source_url": "https://luma.com/qphjyfcy",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": "Venue shared after registration",
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Monthly, on the last Friday of the month, at a different Ilorin hub or co-working space. The venue is shared after registration.",
+      "registration_url": null,
+      "organiser_community": "Founders Friday",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "AWS Student Community Day Ilorin",
+      "organisation": "AWS Cloud Club / Student Builder Group, University of Ilorin",
+      "type": "event",
+      "event_type": "community_session",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Latest known edition: 13 Dec 2025, Ilorin Innovation Hub. The club also runs bootcamps and virtual sessions.",
+      "topics": [
+        "cloud",
+        "ai"
+      ],
+      "source_url": "https://www.meetup.com/aws-sbg-the-university-of-ilorin/events/311750583/",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Annual, in December.",
+      "registration_url": null,
+      "organiser_community": "AWS Cloud Club / Student Builder Group, University of Ilorin",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Ilorin DevBox Series: Cloud and AI on AWS",
+      "organisation": "Ilorin Innovation Hub and AWS Ilorin Builders",
+      "type": "event",
+      "event_type": "workshop",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Two in-person laptop workshop sessions on cloud, full-stack deployment and an AI chatbot. This series is past (registration closed).",
+      "topics": [
+        "cloud",
+        "ai"
+      ],
+      "source_url": "https://luma.com/jpulq804",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": "Free.",
+      "recurrence_note": "Not stated as recurring.",
+      "registration_url": null,
+      "organiser_community": "Ilorin Innovation Hub and AWS Ilorin Builders",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "HacKwara",
+      "organisation": "HacKwara (cybersecurity community, founded 2024)",
+      "type": "event",
+      "event_type": "workshop",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Cybersecurity and ethical hacking bootcamp and meetups. Latest known edition: 6 to 8 May 2026, 10am to 2pm daily, Ilorin Innovation Hub.",
+      "topics": [
+        "cybersecurity"
+      ],
+      "source_url": "https://linkedin.com/company/hackwara",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Recurring community programmes.",
+      "registration_url": null,
+      "organiser_community": "HacKwara (cybersecurity community, founded 2024)",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Ilorin Web3 Conference",
+      "organisation": "Ilorin Web3",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "The 2026 edition was held at Ilorin Innovation Hub. The date is not shown on the page. Registration needs approval.",
+      "topics": [
+        "web3",
+        "startups"
+      ],
+      "source_url": "https://luma.com/xesy3zit",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": null,
+      "registration_url": null,
+      "organiser_community": "Ilorin Web3",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "MetaMask Community Builder Night Ilorin",
+      "organisation": "MetaMask community builders",
+      "type": "event",
+      "event_type": "meetup",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A meetup on web3, blockchain and AI careers. Several 2026 editions, including April and September 2026. Registration needs approval.",
+      "topics": [
+        "web3",
+        "ai"
+      ],
+      "source_url": "https://luma.com/cbnillorinsep2026",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Recurring, roughly every few months.",
+      "registration_url": null,
+      "organiser_community": "MetaMask community builders",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "NACOSS TechFest (UNILORIN)",
+      "organisation": "National Association of Computer Science Students, University of Ilorin",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A tech festival with talks, a startup showcase, a project exhibition and careers sessions, at the University of Ilorin Main Auditorium. The date of the latest edition is not confirmed.",
+      "topics": [
+        "careers",
+        "startups"
+      ],
+      "source_url": "https://lu.ma/mu9c27qx",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": "University of Ilorin Main Auditorium",
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Usually annual (verify).",
+      "registration_url": null,
+      "organiser_community": "National Association of Computer Science Students, University of Ilorin",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "KWASU Tech Festival",
+      "organisation": "Malete Tech Forum (Kwara State University, Malete)",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A general tech festival. The 2026 edition is listed on Luma. The date is not shown.",
+      "topics": [
+        "general tech"
+      ],
+      "source_url": "https://luma.com/ifg61xmu",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Malete",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Verify.",
+      "registration_url": null,
+      "organiser_community": "Malete Tech Forum (Kwara State University, Malete)",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Innovation Friday Series",
+      "organisation": "Unilorin Innovation Hub",
+      "type": "event",
+      "event_type": "community_session",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A talk and workshop series. One example: 22 May 2026, 3pm, at the Unilorin Innovation Hub.",
+      "topics": [
+        "startups"
+      ],
+      "source_url": "https://luma.com/ahdml96c",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "A series (recurring Fridays; verify).",
+      "registration_url": null,
+      "organiser_community": "Unilorin Innovation Hub",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Ilorin Innovation Challenge & Hackathon",
+      "organisation": "Ilorin Innovation Hub",
+      "type": "event",
+      "event_type": "hackathon",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A hackathon and pitch day for tech solutions to community problems. The 2025 edition offered up to ₦7m in funding.",
+      "topics": [
+        "startups"
+      ],
+      "source_url": "https://opportunitydesk.org/2025/08/09/ilorin-innovation-challenge-and-hackathon-2025/",
+      "source_type": "news",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": "Free to enter (verify).",
+      "recurrence_note": "Check for the next edition.",
+      "registration_url": "https://luma.com/mgz4zuf5",
+      "organiser_community": "Ilorin Innovation Hub",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Hack4Dev",
+      "organisation": "Ilorin Innovation Hub",
+      "type": "event",
+      "event_type": "hackathon",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "A hackathon and co-creation event for human-centred solutions for community development. The date is not confirmed.",
+      "topics": [
+        "startups"
+      ],
+      "source_url": "https://luma.com/nphcpa85",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Verify.",
+      "registration_url": null,
+      "organiser_community": "Ilorin Innovation Hub",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Kwara Futures Exhibition",
+      "organisation": "Office of the SA to the Governor on Digital Innovation",
+      "type": "event",
+      "event_type": "community_session",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "An exhibition and showcase of school coding and digital literacy projects. The 2025 edition was at the Kwara State Banquet Hall and open to the public.",
+      "topics": [
+        "education"
+      ],
+      "source_url": "https://www.nigeriastartupact.ng/kwara-students-to-showcase-tech-innovations-at-futures-exhibition/?amp=1",
+      "source_type": "news",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": null,
+      "cost": "unknown",
+      "price_note": "Free in 2025.",
+      "recurrence_note": "Annual (verify).",
+      "registration_url": null,
+      "organiser_community": "Office of the SA to the Governor on Digital Innovation",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Cloud Native Ilorin sessions",
+      "organisation": "CNCF Cloud Native Ilorin",
+      "type": "event",
+      "event_type": "community_session",
+      "status": "watch",
+      "location_scope": "kwara",
+      "description": "Virtual community sessions on cloud native, security and web3. One example: 20 Dec 2025 (virtual).",
+      "topics": [
+        "cloud",
+        "cybersecurity",
+        "web3"
+      ],
+      "source_url": "https://community.cncf.io/events/details/cncf-cloud-native-ilorin-presents-understanding-cloud-native-through-glossary-security-amp-web3/",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": "Ilorin",
+      "mode": "online",
+      "cost": "unknown",
+      "price_note": "Free.",
+      "recurrence_note": "Recurring.",
+      "registration_url": null,
+      "organiser_community": "CNCF Cloud Native Ilorin",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "IndabaX Nigeria",
+      "organisation": "IndabaX Nigeria (African machine learning community)",
+      "type": "event",
+      "event_type": "conference",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "The venue rotates. The 2026 edition was at the University of Ibadan, 11 to 14 May (hybrid). The 2025 edition was at Summit University, Offa, in Kwara State. 2027 dates are not announced.",
+      "topics": [
+        "ai",
+        "machine learning"
+      ],
+      "source_url": "https://deeplearningindaba.com/2026/?p=872",
+      "source_type": "aggregator",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": null,
+      "mode": null,
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Annual.",
+      "registration_url": null,
+      "organiser_community": "IndabaX Nigeria (African machine learning community)",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    },
+    {
+      "title": "Data Science Nigeria AI Bootcamp",
+      "organisation": "Data Science Nigeria",
+      "type": "event",
+      "event_type": "workshop",
+      "status": "watch",
+      "location_scope": "nigeria",
+      "description": "An annual AI bootcamp. The 2026 edition was hybrid, 19 to 23 Oct.",
+      "topics": [
+        "ai",
+        "data"
+      ],
+      "source_url": "https://datasciencenigeria.org/",
+      "source_type": "official",
+      "event_start": null,
+      "event_end": null,
+      "venue": null,
+      "city": null,
+      "mode": "hybrid",
+      "cost": "unknown",
+      "price_note": null,
+      "recurrence_note": "Annual.",
+      "registration_url": null,
+      "organiser_community": "Data Science Nigeria",
+      "deadline_note": null,
+      "eligibility_rules": {
+        "required_skills": [],
+        "mandatory_skills": []
+      }
+    }
+  ]
+}

@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # Mentor (Phase 5): read ONLY by the seed script, then served from the database to logged-in learners.
     mentor_whatsapp_number: str = ""
 
+    # Admin "add from a link" (Phase 7): extra website hosts the admin may fetch, comma-separated, e.g. "example.org,foo.ng".
+    # The built-in list is every host that already appears in backend/seed/*.json.
+    extra_source_hosts: str = ""
+
     # WhatsApp Cloud API (Phase 8). All empty = alerts are queued in the admin log instead of sent.
     whatsapp_token: str = ""  # secret
     whatsapp_phone_number_id: str = ""

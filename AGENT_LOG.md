@@ -466,6 +466,39 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+### Step 7.1 (backend: public hub, admin tools, safe fetching)
+**What I did:**
+- Files created:
+  - `backend/seed/opportunities.json`: 39 researched rows from the brief (18 opportunities and 21 events). Every row is loaded as `is_verified = false`. Dates appear only where the brief states them (Google Summer of Code applications 15 to 30 March 2027; Kwara AI Summit 2.0 on 18 to 19 December 2026). Everything else is `watch` with a recurrence note and no date.
+  - `backend/seed/communities.json`: 12 Kwara tech communities with their official links.
+  - `backend/app/routes_opps.py`: public routes `GET /api/opportunities`, `/api/opportunities/{id}`, `/api/events`, `/api/events/{id}/calendar.ics`, `/api/communities`. One function, `visible()`, is the only filter the public queries use (verified, not closed or past). Lazy expiry: a passed deadline closes an item; an ended event becomes past; `watch` items are never auto-closed.
+  - `backend/app/extract.py`: "Add from a link". Safe page fetching (https only, port 443, trusted-host list built from the seed files plus `EXTRA_SOURCE_HOSTS`, private/loopback/link-local addresses refused, every redirect re-checked, at most 3 redirects, 1.5 MB limit), page to plain text (12,000 characters), and the AI draft with a quoted-evidence check.
+  - `backend/app/routes_admin.py`: every route sits behind `require_admin`. Create/edit (strict validation), publish (needs the tick `checked_official_source`, a source link and a description), unpublish, re-check, close, copy as next edition, run expiry, mentors (add/edit/switch off, with E.164 number check), mentor requests list, project submissions list and mentor score override (reuses `apply_outcome`), lesson video set (11-character YouTube id plus title and creator).
+  - Tests: `backend/tests/test_opportunities.py` (23) and `backend/tests/test_admin.py` (64).
+- Files changed: `backend/app/seed.py` (parses dates, skips titles that exist, forces unverified, never overwrites an admin-chosen video), `backend/app/config.py` and `backend/.env.example` (`EXTRA_SOURCE_HOSTS`, optional), `backend/app/main.py` (two routers).
+**Commands Faridat needs to run:** `python -m app.init_db` then `python -m app.seed` (in folder: `backend/`, environment activated). The seed loads all 39 rows as drafts; nothing is public until you publish each one.
+**Decisions:**
+- Publishing needs a tick, a source link and a description — alternative: publish with one click — because the brief's rule is "a person checked the official source".
+- Items with an unannounced time are stored at 00:00 Nigerian time and shown as a date only; the calendar file then becomes an all-day event — alternative: guess a start time — rejected (data honesty).
+- AI extraction must quote the sentence for dates, cost and eligibility. The server checks the quote is on the page and flags it if not; links the AI invents are removed — alternative: trust the AI output — rejected.
+- The fetch allow-list is built from the seed files; other sites need `EXTRA_SOURCE_HOSTS` or pasted text — alternative: allow any site — rejected (SSRF risk).
+- Known limit: DNS is checked before the request but the HTTP client looks the name up again, so a hostile DNS server could in theory change the answer in between. The risk is small because only trusted hosts are allowed and only an admin can use it. It is not fully closed.
+- Expiry runs when the public lists are read (and from an admin button) — alternative: a scheduled job — rejected (no extra moving parts for a hackathon).
+**Errors and fixes:** timezone test failed on SQLite (SQLite drops timezones, PostgreSQL does not) → tests now store UTC values like production; the 403-gate test sent a body with GET → used `api.request`.
+**My own test runs (not Faridat's check):** backend `pytest` 246 passed.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 7.2 (frontend: Opportunities Hub and Admin tools)
+**What I did:**
+- Files created: `frontend/src/pages/Opportunities.tsx` (list with filters, Events tab with "this week / month / later", watch events apart, Add to calendar, Tech communities in Kwara, detail page with a Verified line, "checked" date and official source link), `frontend/src/components/OpportunityEditor.tsx` (admin form, shows AI warnings and the quoted evidence), `frontend/src/components/AdminPanels.tsx` (mentors, project reviews, lesson videos), `frontend/src/lib/opportunityForm.ts`, `frontend/src/lib/format.ts` (dates in Nigerian time), `frontend/src/Opportunities.test.tsx` (11 tests).
+- Files changed: `frontend/src/pages/Admin.tsx` (real tools: list with Draft/Public/Re-check filters, publish panel with the tick, Add from a link), `frontend/src/pages/Dashboard.tsx` ("Tech events this week"), `frontend/src/lib/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/pages/ComingSoonPages.tsx` (only the 404 page is left; I kept the file name because I do not delete or rename files without asking — you can ask me to rename it to `NotFound.tsx`).
+**Decisions:** an AI draft is shown in the normal form (not saved) so the admin edits before saving; leaving the page discards it. The Publish button is disabled until the tick box is ticked.
+**Errors and fixes:** lint warned that a component file exported helpers → moved them to `lib/opportunityForm.ts`; a draft would have been wiped by a remount → the draft is now handed to the list tab once, with a stable key.
+**My own test runs (not Faridat's check):** frontend `npm test` 103 passed; `npm run build` and `npm run lint` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

@@ -11,6 +11,7 @@ source and verifies it in the admin area (AGENT_BRIEF.md Section 17).
 
 import json
 import sys
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -106,15 +107,17 @@ def seed_lesson(db: Session, module: Module, order: int, data: dict) -> Lesson:
 
     video, resource = data.get("video"), data.get("resource")
     # An embeddable YouTube video, OR (when we only have a verified free course/channel) a link to it.
-    lesson.video_youtube_id = video["youtube_id"] if video else None
-    source = video or resource
-    lesson.video_title = source["title"] if source else None
-    lesson.video_creator = source["creator"] if source else None
-    lesson.video_minutes = video.get("minutes") if video else None
-    if video:
-        lesson.video_url = f"https://www.youtube.com/watch?v={video['youtube_id']}"
-    else:
-        lesson.video_url = resource["url"] if resource else None
+    # If Faridat already chose a video for this lesson in Admin, re-running the seed never replaces it.
+    if lesson.video_youtube_id is None:
+        lesson.video_youtube_id = video["youtube_id"] if video else None
+        source = video or resource
+        lesson.video_title = source["title"] if source else None
+        lesson.video_creator = source["creator"] if source else None
+        lesson.video_minutes = video.get("minutes") if video else None
+        if video:
+            lesson.video_url = f"https://www.youtube.com/watch?v={video['youtube_id']}"
+        else:
+            lesson.video_url = resource["url"] if resource else None
     db.add(lesson)
     db.flush()
 
@@ -170,7 +173,13 @@ def seed_opportunities(db: Session) -> int:
         exists = db.scalar(select(Opportunity.id).where(Opportunity.title == item["title"]))
         if exists:
             continue  # never overwrite what Faridat may have edited or verified
-        opportunity = Opportunity(**item)
+        fields = dict(item)
+        if fields.get("deadline"):
+            fields["deadline"] = date.fromisoformat(fields["deadline"])
+        for name in ("event_start", "event_end"):
+            if fields.get(name):
+                fields[name] = datetime.fromisoformat(fields[name])
+        opportunity = Opportunity(**fields)
         opportunity.is_verified = False  # data honesty rule: seed data starts unverified
         opportunity.embedding = embed(f"{item['title']} {item.get('description') or ''} {' '.join(item.get('topics') or [])}")
         db.add(opportunity)

@@ -29,6 +29,18 @@ const fakeAnswers: Record<string, unknown> = {
     quiz: [{ id: 'q1', question: 'Pick one', options: ['A', 'B', 'C'] }], pass_mark: 60,
     progress: { completed: false, best_score: null }, previous_lesson_id: null, next_lesson_id: null,
   },
+  '/api/opportunities': [],
+  '/api/opportunities/abc': {
+    id: 'abc', title: 'Outreachy Internships', organisation: 'Outreachy', type: 'internship', event_type: null, status: 'open', location_scope: 'remote_global',
+    deadline: '2027-03-30', deadline_note: null, closing_soon: false, event_start: null, event_end: null, time_known: false, venue: null, city: null, mode: null,
+    cost: null, price_note: null, recurrence_note: null, topics: [], source_url: 'https://www.outreachy.org', source_type: 'official',
+    last_checked_at: '2026-12-10T10:00:00Z', verified: true, description: 'Paid remote internships.', eligibility_text: null, benefits: null,
+    application_url: null, registration_url: null, organiser_community: null,
+  },
+  '/api/events': { dated: [], watch: [] },
+  '/api/events?when=week': { dated: [], watch: [] },
+  '/api/communities': [],
+  '/api/admin/opportunities': [],
   '/api/portfolio/aisha': { name: 'Aisha Bello', username: 'aisha', bio: null, track: null, skills: [], projects: [], lessons_completed: 0, is_public: true, is_owner: false },
   '/api/projects/abc': { id: 'abc', title: 'AI assistant for a Kwara business', brief_md: 'Build it.', rubric: [{ criterion: 'Working app', max_points: 100, description: 'Runs.' }], skills_verified: ['rag'], track: { slug: 'ai-engineering', title: 'AI Engineering' }, pass_mark: 70, submissions: [] },
   '/api/onboarding': { skills: [], goals: [], interests: [], device_access: null, free_text: null, recommended: null, ai_available: false },
@@ -76,7 +88,7 @@ const openPages: [string, RegExp][] = [
   ['/tracks', /learning tracks/i],
   ['/tracks/data-analysis', /^data analysis$/i],
   ['/opportunities', /^opportunities$/i],
-  ['/opportunities/abc', /opportunity details/i],
+  ['/opportunities/abc', /^outreachy internships$/i],
   ['/design', /design system/i],
 ]
 
@@ -115,11 +127,6 @@ describe('routes', () => {
   it('shows the 404 page for an unknown address', async () => {
     renderApp('/this-page-does-not-exist')
     expect(await heading(/page not found/i)).toBeTruthy()
-  })
-
-  it('labels every unfinished page with the phase that builds it', () => {
-    renderApp('/opportunities')
-    expect(screen.getByText(/coming in phase 7/i)).toBeTruthy()
   })
 
   it('shows the backend connection result on the design page', async () => {
@@ -173,14 +180,14 @@ describe('navigation', () => {
 describe('admin page', () => {
   it('lets an admin in when the server says yes', async () => {
     renderApp('/admin', loggedInAs(admin))
-    expect(await screen.findByText(/you are signed in as an admin/i)).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /opportunities and events/i })).toBeTruthy()
   })
 
   it('shows "Not allowed" when the server says 403, even if the menu was edited', async () => {
     adminAnswer = 403
     renderApp('/admin', loggedInAs(learner))
     expect(await screen.findByText(/not allowed/i)).toBeTruthy()
-    expect(screen.queryByText(/you are signed in as an admin/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /opportunities and events/i })).toBeNull()
   })
 })
 

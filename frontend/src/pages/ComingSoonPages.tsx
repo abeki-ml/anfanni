@@ -1,64 +1,8 @@
-// Placeholder screens (written in Phase 1). Every route in the app loads, and each page that is
-// not built yet says so clearly and names the phase that builds it
-// (AGENT_BRIEF.md Section 16). Each page moves into its own file in its phase.
+// The "page not found" screen. (This file used to hold the placeholder pages from Phase 1; every one of
+// them is now a real page, so only the 404 screen is left. The old file name is kept on purpose.)
 
-import { useParams } from 'react-router'
-import {
-  Briefcase,
-  Rocket,
-  type LucideIcon,
-} from 'lucide-react'
-import { Badge, ButtonLink, Card, EmptyState, PageHeader } from '../components/ui'
-
-type ComingSoonProps = {
-  title: string
-  phase: string // e.g. "Phase 3"
-  what: string // plain-English description of what will be on this page
-  icon: LucideIcon
-  detail?: string // extra line, e.g. the lesson id from the web address
-  subtitle?: string // line under the title, e.g. a welcome message
-}
-
-function ComingSoon({ title, phase, what, icon: Icon, detail, subtitle }: ComingSoonProps) {
-  return (
-    <>
-      <PageHeader title={title} subtitle={subtitle} />
-      <Card className="flex flex-col items-start gap-4">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-          <Icon aria-hidden="true" className="h-6 w-6" />
-        </span>
-        <Badge variant="phase">Coming in {phase}</Badge>
-        <p className="max-w-2xl text-lg">{what}</p>
-        {detail && <p className="text-muted">{detail}</p>}
-        <ButtonLink to="/" variant="secondary">
-          Back to the home page
-        </ButtonLink>
-      </Card>
-    </>
-  )
-}
-
-export const Opportunities = () => (
-  <ComingSoon
-    title="Opportunities"
-    phase="Phase 7"
-    icon={Briefcase}
-    what="Verified grants, programmes, internships and tech events in Kwara. Nothing is listed until a person has checked it against its official source."
-  />
-)
-
-export const OpportunityDetail = () => {
-  const { id } = useParams()
-  return (
-    <ComingSoon
-      title="Opportunity details"
-      phase="Phase 7"
-      icon={Briefcase}
-      what="Full details, eligibility, the official source link and the date it was last checked."
-      detail={`Opportunity: ${id}`}
-    />
-  )
-}
+import { Rocket } from 'lucide-react'
+import { ButtonLink, EmptyState, PageHeader } from '../components/ui'
 
 export const NotFound = () => (
   <>
