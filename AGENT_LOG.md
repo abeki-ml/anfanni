@@ -411,6 +411,35 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 5: Onboarding, transparent track recommendation, "Talk to a mentor"
+
+### Step 5.1 (backend)
+**What I did:**
+- Files created: `backend/app/recommend.py` (the scoring rules from brief 7.2 as pure functions with the reasons for every point; a tie returns all tied tracks), `backend/app/routes_guide.py` (`GET/POST /api/onboarding`, `GET /api/mentors`, `POST /api/mentor-requests`), `backend/tests/test_recommendation.py` (18 tests, including the 5 fixed profiles from brief Section 15), `backend/tests/test_guide.py` (15 tests).
+- Files changed: `backend/app/main.py`.
+**Prompts and AI settings added:** (1) profile extraction prompt (reads the free text into JSON: skills with level, goals and interests restricted to fixed words; text is wrapped in `<learner_text>` tags and treated as data); validated with Pydantic, one retry, then fall back to the form answers. (2) explanation prompt (2 to 3 sentences from ONLY the learner's facts and the score reasons). (3) mentor summary prompt (at most 80 words, plain text, first person, no phone or email). Phone numbers and emails are removed before any text is sent.
+**Decisions:**
+- Rules first, AI second: the track is chosen only by the visible scoring rules; the AI never changes a score, it only helps read the free text and write the explanation. The learner sees every point ("Why this track?").
+- A tie is never silently broken: the learner is asked to choose, and only a tied track is accepted.
+- The form wins over the AI if they disagree, and a skill verified by a project is never downgraded by redoing the form.
+- `GET /api/mentors` does NOT include the WhatsApp number (the brief allows it; I chose to show less). The number is only inside the `wa.me` link created when a logged-in learner taps "Chat on WhatsApp". Limit: 5 chats opened per learner per hour (my default).
+- Brief wording "freelance" is not counted as a "job or remote" goal for the Data Analysis +2 rule, exactly as written.
+- Mentor "available hours" stay empty (FARIDAT TO DECIDE); the learner sees "hours not set yet" until she sets them in Admin.
+- Not built: the brief's "time per week" form field (no rule uses it and the data model has no column for it).
+**Commands Faridat needs to run:** `python -m app.seed` loads the mentor card from `MENTOR_WHATSAPP_NUMBER` in `backend/.env` (already part of the seed command).
+**Errors and fixes:** none.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 5.2 (frontend)
+**What I did:**
+- Files created: `frontend/src/pages/Onboarding.tsx` (form, result with the score table, tie chooser), `frontend/src/Onboarding.test.tsx` (3 tests).
+- Files changed: `frontend/src/components/Mentor.tsx` (replaces the placeholder: mentor card, optional topic, opens WhatsApp, shows the note and an "Open WhatsApp" button in case the browser blocks pop-ups), `frontend/src/lib/api.ts`, `frontend/src/App.tsx` (/onboarding is now members-only), `frontend/src/App.test.tsx`.
+**My own test runs (not Faridat's check):** backend `pytest` 115 passed; frontend `npm test` 88 passed; build and lint clean.
+**Not tested by me:** the real WhatsApp opening on a phone; real AI reading of free text.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

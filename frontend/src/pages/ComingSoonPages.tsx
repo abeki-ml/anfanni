@@ -5,7 +5,6 @@
 import { useParams } from 'react-router'
 import {
   Briefcase,
-  Compass,
   FolderKanban,
   Rocket,
   type LucideIcon,
@@ -39,15 +38,6 @@ function ComingSoon({ title, phase, what, icon: Icon, detail, subtitle }: Coming
     </>
   )
 }
-
-export const Onboarding = () => (
-  <ComingSoon
-    title="Tell us about you"
-    phase="Phase 5"
-    icon={Compass}
-    what="A short form about what you already know and what you want. The Career Guide then recommends a track and shows why."
-  />
-)
 
 export const Project = () => {
   const { id } = useParams()

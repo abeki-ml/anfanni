@@ -225,3 +225,51 @@ export const sendGuide = (message: string) =>
   request<ChatReply>('/api/guide/chat', { method: 'POST', body: { message }, auth: true, timeoutMs: AI_TIMEOUT_MS })
 export const sendTutor = (lessonId: string, message: string) =>
   request<ChatReply>('/api/tutor', { method: 'POST', body: { lesson_id: lessonId, message }, auth: true, timeoutMs: AI_TIMEOUT_MS })
+
+/* ---------- Onboarding and mentors (Phase 5) ---------- */
+
+export type OnboardingInput = {
+  skills: { name: string; level: 'beginner' | 'intermediate' | 'advanced' }[]
+  goals: string[]
+  interests: string[]
+  device_access: string
+  free_text: string | null
+  chosen_track?: string
+}
+
+export type TrackScore = { slug: string; title: string; score: number; reasons: string[] }
+
+export type OnboardingResult = {
+  needs_choice: boolean
+  tied: TrackScore[]
+  recommended: { slug: string; title: string } | null
+  breakdown: TrackScore[]
+  explanation: string | null
+  start_lesson: { id: string; title: string } | null
+  skills_saved: { name: string; level: string }[]
+  ai_used: boolean
+}
+
+export type OnboardingSaved = {
+  skills: { name: string; level: string }[]
+  goals: string[]
+  interests: string[]
+  device_access: string | null
+  free_text: string | null
+  recommended: { slug: string; title: string } | null
+  ai_available: boolean
+}
+
+export type Mentor = { id: string; name: string; title: string | null; areas: string[]; available_hours: string | null }
+
+export const getOnboarding = () => request<OnboardingSaved>('/api/onboarding', { auth: true })
+export const postOnboarding = (data: OnboardingInput) =>
+  request<OnboardingResult>('/api/onboarding', { method: 'POST', body: data, auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const getMentors = () => request<Mentor[]>('/api/mentors', { auth: true })
+export const requestMentor = (mentor_id: string, topic: string | null) =>
+  request<{ mentor: { name: string }; message: string; link: string }>('/api/mentor-requests', {
+    method: 'POST',
+    body: { mentor_id, topic },
+    auth: true,
+    timeoutMs: AI_TIMEOUT_MS,
+  })

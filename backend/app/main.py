@@ -21,7 +21,7 @@ from app.auth import AuthUser, get_current_user, require_admin
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, utcnow
-from app import routes_ai, routes_learning
+from app import routes_ai, routes_guide, routes_learning
 from app.schemas import ProfileIn, ProfileOut
 
 app = FastAPI(title="Àǹfààní API", version="0.2.0")
@@ -146,3 +146,4 @@ def admin_check(_: AuthUser = Depends(require_admin)) -> dict[str, bool]:
 app.include_router(api)
 app.include_router(routes_learning.router)
 app.include_router(routes_ai.router)
+app.include_router(routes_guide.router)

@@ -10,11 +10,11 @@ import Privacy from './pages/Privacy'
 import Profile from './pages/Profile'
 import Dashboard from './pages/Dashboard'
 import Guide from './pages/Guide'
+import Onboarding from './pages/Onboarding'
 import Lesson from './pages/Lesson'
 import { TrackList, TrackPage } from './pages/Tracks'
 import {
   NotFound,
-  Onboarding,
   OpportunityDetail,
   Opportunities,
   Portfolio,
@@ -41,7 +41,6 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/privacy" element={<Privacy />} />
-          <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/p/:username" element={<Portfolio />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -59,6 +58,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/guide" element={<Guide />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/lessons/:id" element={<Lesson />} />
             <Route path="/projects/:id" element={<Project />} />
             <Route path="/profile" element={<Profile />} />

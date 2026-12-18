@@ -29,6 +29,7 @@ const fakeAnswers: Record<string, unknown> = {
     quiz: [{ id: 'q1', question: 'Pick one', options: ['A', 'B', 'C'] }], pass_mark: 60,
     progress: { completed: false, best_score: null }, previous_lesson_id: null, next_lesson_id: null,
   },
+  '/api/onboarding': { skills: [], goals: [], interests: [], device_access: null, free_text: null, recommended: null, ai_available: false },
   '/api/dashboard': {
     full_name: 'Aisha Bello', recommended_track_slug: null, needs_onboarding: true, completed_lessons: 0, next_lesson: null,
     tracks: [{ slug: 'data-analysis', title: 'Data Analysis', lesson_count: 1, completed_count: 0, recommended: false }],
@@ -69,7 +70,6 @@ const openPages: [string, RegExp][] = [
   ['/auth', /^log in$/i],
   ['/auth?mode=signup', /create your account/i],
   ['/privacy', /privacy notice/i],
-  ['/onboarding', /tell us about you/i],
   ['/p/aisha', /^portfolio$/i],
   ['/tracks', /learning tracks/i],
   ['/tracks/data-analysis', /^data analysis$/i],
@@ -81,6 +81,7 @@ const openPages: [string, RegExp][] = [
 const membersPages: [string, RegExp][] = [
   ['/dashboard', /^welcome, aisha$/i],
   ['/guide', /career guide/i],
+  ['/onboarding', /find your track/i],
   ['/lessons/abc', /^what an ai engineer does$/i],
   ['/projects/abc', /capstone project/i],
   ['/profile', /your profile/i],
