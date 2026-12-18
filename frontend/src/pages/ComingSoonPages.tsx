@@ -1,4 +1,4 @@
-// Phase 1 placeholder screens. Every route in the app loads, and each page that is
+// Placeholder screens (written in Phase 1). Every route in the app loads, and each page that is
 // not built yet says so clearly and names the phase that builds it
 // (AGENT_BRIEF.md Section 16). Each page moves into its own file in its phase.
 
@@ -9,14 +9,12 @@ import {
   FolderKanban,
   GraduationCap,
   House,
-  LogIn,
-  ShieldCheck,
   Sparkles,
-  UserRound,
   Rocket,
   type LucideIcon,
 } from 'lucide-react'
 import { Badge, ButtonLink, Card, EmptyState, PageHeader } from '../components/ui'
+import { useAuth } from '../lib/authContext'
 
 type ComingSoonProps = {
   title: string
@@ -24,12 +22,13 @@ type ComingSoonProps = {
   what: string // plain-English description of what will be on this page
   icon: LucideIcon
   detail?: string // extra line, e.g. the lesson id from the web address
+  subtitle?: string // line under the title, e.g. a welcome message
 }
 
-function ComingSoon({ title, phase, what, icon: Icon, detail }: ComingSoonProps) {
+function ComingSoon({ title, phase, what, icon: Icon, detail, subtitle }: ComingSoonProps) {
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader title={title} subtitle={subtitle} />
       <Card className="flex flex-col items-start gap-4">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
           <Icon aria-hidden="true" className="h-6 w-6" />
@@ -45,15 +44,6 @@ function ComingSoon({ title, phase, what, icon: Icon, detail }: ComingSoonProps)
   )
 }
 
-export const Auth = () => (
-  <ComingSoon
-    title="Log in or sign up"
-    phase="Phase 2"
-    icon={LogIn}
-    what="Sign up with your email, add your WhatsApp number, and choose whether you want opportunity alerts on WhatsApp."
-  />
-)
-
 export const Onboarding = () => (
   <ComingSoon
     title="Tell us about you"
@@ -63,14 +53,18 @@ export const Onboarding = () => (
   />
 )
 
-export const Dashboard = () => (
-  <ComingSoon
-    title="Dashboard"
-    phase="Phase 3"
-    icon={House}
-    what="Your progress, your next lesson, and later the tech events happening in Ilorin this week."
-  />
-)
+export const Dashboard = () => {
+  const { profile } = useAuth()
+  return (
+    <ComingSoon
+      title="Dashboard"
+      subtitle={profile ? `Welcome, ${profile.full_name}.` : undefined}
+      phase="Phase 3"
+      icon={House}
+      what="Your progress, your next lesson, and later the tech events happening in Ilorin this week."
+    />
+  )
+}
 
 export const Guide = () => (
   <ComingSoon
@@ -154,24 +148,6 @@ export const OpportunityDetail = () => {
     />
   )
 }
-
-export const Profile = () => (
-  <ComingSoon
-    title="Your profile"
-    phase="Phase 2"
-    icon={UserRound}
-    what="Your details and your settings, including the WhatsApp alert boxes you can switch on or off at any time."
-  />
-)
-
-export const Admin = () => (
-  <ComingSoon
-    title="Admin"
-    phase="Phase 7"
-    icon={ShieldCheck}
-    what="Only for the admin: verify opportunities, manage mentors and see impact stats. Access will be checked on the server, not just hidden in the menu."
-  />
-)
 
 export const NotFound = () => (
   <>

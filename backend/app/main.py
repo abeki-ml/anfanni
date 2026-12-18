@@ -2,18 +2,28 @@
 
 Think of the API as a waiter: the website (customer) asks for something, the
 waiter goes to the kitchen (database, AI) and brings back the answer.
-Phase 0 has only one thing on the menu: "are you awake?" (/api/health).
 """
 
+import re
+import secrets
+import unicodedata
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.orm import Session
 
+from app.auth import AuthUser, get_current_user, require_admin
 from app.config import settings
+from app.database import get_db
+from app.models import Profile, utcnow
+from app.schemas import ProfileIn, ProfileOut
 
-app = FastAPI(title="Àǹfààní API", version="0.1.0")
+app = FastAPI(title="Àǹfààní API", version="0.2.0")
 
 # CORS = the browser's safety rule that stops random websites from calling our
 # backend. We tell it: only the Àǹfààní website may call us.
@@ -23,6 +33,13 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.exception_handler(OperationalError)
+async def database_unreachable(_: Request, __: OperationalError) -> JSONResponse:
+    """If the database cannot be reached, say so politely instead of showing a crash."""
+    return JSONResponse(status_code=503, content={"detail": "The database is not reachable right now. Try again soon."})
+
 
 # Every route starts with /api (AGENT_BRIEF.md Section 11).
 api = APIRouter(prefix="/api")
@@ -38,6 +55,91 @@ class HealthResponse(BaseModel):
 def health() -> HealthResponse:
     """Public. Lets us (and later, hosting services) check the server is running."""
     return HealthResponse(status="ok")
+
+
+# ---------------------------------------------------------------- my profile
+
+
+def slugify(name: str) -> str:
+    """"Àisha Bello" -> "aisha-bello" (letters, digits and hyphens only; safe for a web address)."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:40] or "learner"
+
+
+def new_username(db: Session, full_name: str) -> str:
+    """A unique portfolio name like "aisha-bello-3fa9"."""
+    for _ in range(10):
+        candidate = f"{slugify(full_name)}-{secrets.token_hex(2)}"
+        if db.scalar(select(Profile.id).where(Profile.username == candidate)) is None:
+            return candidate
+    raise HTTPException(status_code=500, detail="Could not create a username. Please try again.")
+
+
+@api.get("/me", response_model=ProfileOut)
+def get_me(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> Profile:
+    """The logged-in person's own profile. 404 means: signed up, but profile not saved yet."""
+    profile = db.get(Profile, user.id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    return profile
+
+
+@api.put("/me", response_model=ProfileOut)
+def put_me(data: ProfileIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> Profile:
+    """Creates the profile the first time, updates it afterwards. Also saves the WhatsApp opt-ins."""
+    now = utcnow()
+    profile = db.get(Profile, user.id)
+
+    if profile is None:
+        if not data.privacy_consent:
+            raise HTTPException(status_code=422, detail="You must accept the privacy notice to create an account.")
+        # id and email come from the verified token, never from what the website sends.
+        profile = Profile(
+            id=user.id,
+            email=user.email,
+            username=new_username(db, data.full_name),
+            role="learner",  # nobody becomes admin through this route
+            privacy_consent_at=now,
+        )
+        db.add(profile)
+    elif user.email:
+        profile.email = user.email
+
+    profile.full_name = data.full_name
+    profile.whatsapp_number = data.whatsapp_number
+    profile.lga = data.lga
+    profile.age_range = data.age_range
+    profile.education_level = data.education_level
+
+    # Remember WHEN someone opted in; opting out clears the alert immediately (Section 7.1).
+    if data.whatsapp_opt_in and not profile.whatsapp_opt_in:
+        profile.whatsapp_opt_in_at = now
+    if not data.whatsapp_opt_in:
+        profile.whatsapp_opt_in_at = None
+    profile.whatsapp_opt_in = data.whatsapp_opt_in
+
+    if data.event_alerts_opt_in and not profile.event_alerts_opt_in:
+        profile.event_alerts_opt_in_at = now
+    if not data.event_alerts_opt_in:
+        profile.event_alerts_opt_in_at = None
+    profile.event_alerts_opt_in = data.event_alerts_opt_in
+
+    try:
+        db.commit()
+    except IntegrityError as error:
+        # Two requests creating the same profile at once (for example a double tap): the second loses.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Your profile was just saved. Please refresh the page.") from error
+    return profile
+
+
+# ---------------------------------------------------------------- admin
+
+
+@api.get("/admin/check")
+def admin_check(_: AuthUser = Depends(require_admin)) -> dict[str, bool]:
+    """Admins get {"ok": true}; everyone else gets 403. The website uses this to decide what to show."""
+    return {"ok": True}
 
 
 app.include_router(api)

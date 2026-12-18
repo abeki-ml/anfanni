@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
+import { RequireAuth } from './components/AuthProvider'
 import { AppLayout, PublicLayout } from './components/Layout'
 import Landing from './pages/Landing'
+import Admin from './pages/Admin'
+import Auth from './pages/Auth'
 import DesignSystem from './pages/DesignSystem'
+import Privacy from './pages/Privacy'
+import Profile from './pages/Profile'
 import {
-  Admin,
-  Auth,
   Dashboard,
   Guide,
   Lesson,
@@ -14,7 +17,6 @@ import {
   OpportunityDetail,
   Opportunities,
   Portfolio,
-  Profile,
   Project,
   Tracks,
 } from './pages/ComingSoonPages'
@@ -38,6 +40,7 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/p/:username" element={<Portfolio />} />
           <Route path="*" element={<NotFound />} />
@@ -45,17 +48,22 @@ export default function App() {
 
         {/* Learner frame: sidebar / bottom bar and top bar */}
         <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/guide" element={<Guide />} />
+          {/* Open to everyone */}
           <Route path="/tracks" element={<Tracks />} />
           <Route path="/tracks/:slug" element={<Tracks />} />
-          <Route path="/lessons/:id" element={<Lesson />} />
-          <Route path="/projects/:id" element={<Project />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/admin" element={<Admin />} />
           <Route path="/design" element={<DesignSystem />} />
+
+          {/* Members only: logged-out visitors are sent to the login page */}
+          <Route element={<RequireAuth />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/guide" element={<Guide />} />
+            <Route path="/lessons/:id" element={<Lesson />} />
+            <Route path="/projects/:id" element={<Project />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/admin" element={<Admin />} />
+          </Route>
         </Route>
       </Routes>
     </>

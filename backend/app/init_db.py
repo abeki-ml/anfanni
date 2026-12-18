@@ -1,0 +1,54 @@
+"""One-off command that creates all the tables in your Supabase database.
+
+Run it from the backend/ folder:   python -m app.init_db
+
+It is safe to run again: it only creates what is missing and never deletes anything.
+"""
+
+import sys
+
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import get_engine
+from app.models import Base
+
+
+def main() -> int:
+    try:
+        engine = get_engine()
+    except RuntimeError as error:
+        print(f"Problem: {error}")
+        return 1
+
+    try:
+        with engine.begin() as connection:  # begin() = one all-or-nothing transaction
+            # 1. pgvector: lets a column store AI "meaning vectors" (used from Phase 4).
+            connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            # 2. The tables.
+            Base.metadata.create_all(connection)
+            # 3. Row Level Security: the database's own lock. With no "policies", Supabase's public
+            #    API cannot read any of these tables. Only our backend can (it connects as the owner).
+            for table in Base.metadata.sorted_tables:
+                connection.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
+    except SQLAlchemyError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
+        print("Could not set up the database.")
+        print(f"Reason: {first_line}")
+        print("Check DATABASE_URL in backend/.env (see the README, 'If something goes wrong').")
+        return 1
+
+    existing = set(inspect(engine).get_table_names())
+    expected = [table.name for table in Base.metadata.sorted_tables]
+    missing = [name for name in expected if name not in existing]
+    if missing:
+        print(f"Some tables are missing: {', '.join(missing)}")
+        return 1
+
+    print(f"Done. {len(expected)} tables are ready, with Row Level Security switched on:")
+    print("  " + ", ".join(sorted(expected)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

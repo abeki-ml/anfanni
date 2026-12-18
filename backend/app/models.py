@@ -1,0 +1,349 @@
+"""The database tables (AGENT_BRIEF.md Section 10), written as Python classes.
+
+Each class is one table (one spreadsheet in the filing cabinet); each
+`mapped_column(...)` line is one column. SQLAlchemy turns these classes into
+real tables when you run:  python -m app.init_db
+
+Every table has an `id` (UUID), `created_at` and `updated_at`.
+
+For tests we also run these tables on SQLite, which has no arrays, jsonb or
+vectors. The three "with_variant" types below use the real PostgreSQL type on
+Supabase and a plain JSON column on SQLite.
+"""
+
+import uuid
+from datetime import date, datetime, timezone
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+EMBEDDING_DIMENSIONS = 384  # all-MiniLM-L6-v2 (the local embedding model suggested in Section 8)
+
+JsonType = JSON().with_variant(JSONB(), "postgresql")  # jsonb
+TextList = JSON().with_variant(ARRAY(String()), "postgresql")  # text[]
+EmbeddingType = JSON().with_variant(Vector(EMBEDDING_DIMENSIONS), "postgresql")  # pgvector
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _in(column: str, values: list[str]) -> str:
+    """Builds: column IN ('a','b'), a database rule that rejects any other value."""
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Timestamps:
+    """Added to every table: when the row was created and last changed."""
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+def uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+
+
+def user_fk() -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, ForeignKey("profiles.id", ondelete="CASCADE"))
+
+
+# ---------------------------------------------------------------- learning content
+
+
+class Track(Timestamps, Base):
+    __tablename__ = "tracks"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    slug: Mapped[str] = mapped_column(String(50), unique=True)  # ai-engineering / ml-engineering / data-analysis
+    title: Mapped[str] = mapped_column(String(150))
+    summary: Mapped[str | None] = mapped_column(Text)
+    who_its_for: Mapped[str | None] = mapped_column(Text)
+    device_needed: Mapped[str | None] = mapped_column(String(200))
+    skills_taught: Mapped[list[str]] = mapped_column(TextList, default=list)
+
+
+class Module(Timestamps, Base):
+    __tablename__ = "modules"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    track_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="CASCADE"))
+    order: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str | None] = mapped_column(Text)
+    skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+
+
+class Lesson(Timestamps, Base):
+    __tablename__ = "lessons"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    module_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("modules.id", ondelete="CASCADE"))
+    order: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    notes_md: Mapped[str | None] = mapped_column(Text)
+    video_youtube_id: Mapped[str | None] = mapped_column(String(20))
+    video_title: Mapped[str | None] = mapped_column(String(300))
+    video_creator: Mapped[str | None] = mapped_column(String(200))
+    video_url: Mapped[str | None] = mapped_column(String(500))
+    video_minutes: Mapped[int | None] = mapped_column(Integer)
+    practice_task_md: Mapped[str | None] = mapped_column(Text)
+    est_minutes: Mapped[int | None] = mapped_column(Integer)
+
+
+class LessonChunk(Timestamps, Base):
+    """A small piece of lesson text plus its embedding, used for AI search (RAG)."""
+
+    __tablename__ = "lesson_chunks"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    lesson_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lessons.id", ondelete="CASCADE"))
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType)
+
+
+class QuizQuestion(Timestamps, Base):
+    __tablename__ = "quiz_questions"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    lesson_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lessons.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(Text)
+    options: Mapped[list[str]] = mapped_column(JsonType)
+    correct_index: Mapped[int] = mapped_column(Integer)
+    explanation: Mapped[str | None] = mapped_column(Text)
+
+
+# ---------------------------------------------------------------- people
+
+
+class Profile(Timestamps, Base):
+    """One row per learner. `id` is the same id Supabase Auth gives the user."""
+
+    __tablename__ = "profiles"
+    __table_args__ = (
+        CheckConstraint(_in("role", ["learner", "admin"]), name="ck_profiles_role"),
+        CheckConstraint(
+            _in("device_access", ["phone_only", "laptop_sometimes", "laptop_daily"]),
+            name="ck_profiles_device_access",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)  # = the auth user id (no default on purpose)
+    full_name: Mapped[str] = mapped_column(String(100))
+    username: Mapped[str] = mapped_column(String(60), unique=True)  # for the portfolio address /p/<username>
+    email: Mapped[str] = mapped_column(String(320))
+    whatsapp_number: Mapped[str | None] = mapped_column(String(20))  # never shown to anyone else
+    whatsapp_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    whatsapp_opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_alerts_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    event_alerts_opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    privacy_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # added: proof of consent
+    lga: Mapped[str | None] = mapped_column(String(50))
+    age_range: Mapped[str | None] = mapped_column(String(20))
+    education_level: Mapped[str | None] = mapped_column(String(30))
+    device_access: Mapped[str | None] = mapped_column(String(30))
+    goals: Mapped[list[str]] = mapped_column(TextList, default=list)
+    interests: Mapped[list[str]] = mapped_column(TextList, default=list)
+    bio: Mapped[str | None] = mapped_column(Text)
+    portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False)
+    recommended_track_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="SET NULL"))
+    role: Mapped[str] = mapped_column(String(10), default="learner")
+    profile_embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType)
+
+
+class Mentor(Timestamps, Base):
+    """Human mentors. Numbers are served only to logged-in learners (Section 7.3)."""
+
+    __tablename__ = "mentors"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str | None] = mapped_column(String(100))
+    areas: Mapped[list[str]] = mapped_column(TextList, default=list)
+    whatsapp_number: Mapped[str] = mapped_column(String(20))
+    available_hours: Mapped[str | None] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class MentorRequest(Timestamps, Base):
+    __tablename__ = "mentor_requests"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    mentor_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("mentors.id", ondelete="CASCADE"))
+    ai_summary: Mapped[str | None] = mapped_column(Text)
+
+
+class ChatMessage(Timestamps, Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = (CheckConstraint(_in("role", ["user", "assistant"]), name="ck_chat_messages_role"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    context: Mapped[str] = mapped_column(String(80))  # "guide" or "tutor:<lesson_id>"
+    role: Mapped[str] = mapped_column(String(10))
+    content: Mapped[str] = mapped_column(Text)
+
+
+# ---------------------------------------------------------------- projects
+
+
+class Project(Timestamps, Base):
+    __tablename__ = "projects"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    track_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(200))
+    brief_md: Mapped[str | None] = mapped_column(Text)
+    rubric: Mapped[list[dict]] = mapped_column(JsonType)  # [{criterion, max_points, description}]
+    skills_verified: Mapped[list[str]] = mapped_column(TextList, default=list)
+
+
+class Submission(Timestamps, Base):
+    __tablename__ = "submissions"
+    __table_args__ = (
+        CheckConstraint(_in("status", ["submitted", "passed", "needs_work"]), name="ck_submissions_status"),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("projects.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = user_fk()
+    repo_url: Mapped[str | None] = mapped_column(String(500))
+    file_path: Mapped[str | None] = mapped_column(String(500))
+    writeup: Mapped[str | None] = mapped_column(Text)
+    ai_review: Mapped[dict | None] = mapped_column(JsonType)
+    ai_score: Mapped[float | None] = mapped_column(Float)
+    final_score: Mapped[float | None] = mapped_column(Float)  # set when the admin overrides the AI score
+    reviewed_by_mentor: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(20), default="submitted")
+
+
+class UserSkill(Timestamps, Base):
+    __tablename__ = "user_skills"
+    __table_args__ = (
+        UniqueConstraint("user_id", "skill_name", name="uq_user_skills_user_skill"),
+        CheckConstraint(_in("level", ["beginner", "intermediate", "advanced"]), name="ck_user_skills_level"),
+        CheckConstraint(_in("source", ["self_reported", "verified_by_project"]), name="ck_user_skills_source"),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    skill_name: Mapped[str] = mapped_column(String(100))
+    level: Mapped[str] = mapped_column(String(15), default="beginner")
+    source: Mapped[str] = mapped_column(String(25), default="self_reported")
+    evidence_submission_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("submissions.id", ondelete="SET NULL")
+    )
+
+
+class Progress(Timestamps, Base):
+    __tablename__ = "progress"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_progress_user_lesson"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    lesson_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lessons.id", ondelete="CASCADE"))
+    quiz_score: Mapped[float | None] = mapped_column(Float)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------------------------------------------------------------- opportunities and alerts
+
+OPPORTUNITY_TYPES = ["grant", "government_programme", "internship", "fellowship", "training", "job", "competition", "event"]
+OPPORTUNITY_STATUSES = ["open", "upcoming", "happening_now", "watch", "closed", "past"]
+
+
+class Opportunity(Timestamps, Base):
+    """Opportunities AND tech events. Only rows with is_verified = true are ever shown publicly."""
+
+    __tablename__ = "opportunities"
+    __table_args__ = (
+        CheckConstraint(_in("type", OPPORTUNITY_TYPES), name="ck_opportunities_type"),
+        CheckConstraint(_in("status", OPPORTUNITY_STATUSES), name="ck_opportunities_status"),
+        CheckConstraint(
+            "event_type IS NULL OR "
+            + _in(
+                "event_type",
+                ["conference", "meetup", "hackathon", "workshop", "demo_day", "summit", "community_session"],
+            ),
+            name="ck_opportunities_event_type",
+        ),
+        CheckConstraint("mode IS NULL OR " + _in("mode", ["in_person", "online", "hybrid"]), name="ck_opportunities_mode"),
+        CheckConstraint("cost IS NULL OR " + _in("cost", ["free", "paid", "unknown"]), name="ck_opportunities_cost"),
+        CheckConstraint(
+            "location_scope IS NULL OR " + _in("location_scope", ["kwara", "nigeria", "remote_global"]),
+            name="ck_opportunities_location_scope",
+        ),
+        CheckConstraint(
+            "source_type IS NULL OR " + _in("source_type", ["official", "news", "aggregator"]),
+            name="ck_opportunities_source_type",
+        ),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    title: Mapped[str] = mapped_column(String(300))
+    organisation: Mapped[str | None] = mapped_column(String(200))
+    type: Mapped[str] = mapped_column(String(30))
+    event_type: Mapped[str | None] = mapped_column(String(30))
+    event_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    venue: Mapped[str | None] = mapped_column(String(300))
+    city: Mapped[str | None] = mapped_column(String(100))
+    mode: Mapped[str | None] = mapped_column(String(15))
+    cost: Mapped[str | None] = mapped_column(String(10))
+    price_note: Mapped[str | None] = mapped_column(String(300))
+    registration_url: Mapped[str | None] = mapped_column(String(500))
+    organiser_community: Mapped[str | None] = mapped_column(String(200))
+    topics: Mapped[list[str]] = mapped_column(TextList, default=list)
+    recurrence_note: Mapped[str | None] = mapped_column(String(300))
+    description: Mapped[str | None] = mapped_column(Text)
+    eligibility_text: Mapped[str | None] = mapped_column(Text)
+    eligibility_rules: Mapped[dict | None] = mapped_column(JsonType)  # location, min_age, max_age, education, required_skills, mandatory_skills
+    benefits: Mapped[str | None] = mapped_column(Text)
+    location_scope: Mapped[str | None] = mapped_column(String(15))
+    deadline: Mapped[date | None] = mapped_column(Date)
+    deadline_note: Mapped[str | None] = mapped_column(String(200))  # e.g. "No deadline announced"
+    status: Mapped[str] = mapped_column(String(15), default="watch")
+    application_url: Mapped[str | None] = mapped_column(String(500))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    source_type: Mapped[str | None] = mapped_column(String(15))
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)  # false until Faridat checks the official source
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("profiles.id", ondelete="SET NULL"))
+    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType)
+
+
+class Match(Timestamps, Base):
+    __tablename__ = "matches"
+    __table_args__ = (UniqueConstraint("user_id", "opportunity_id", name="uq_matches_user_opportunity"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    opportunity_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("opportunities.id", ondelete="CASCADE"))
+    score: Mapped[float] = mapped_column(Float)
+    matched_skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+    missing_skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+    explanation: Mapped[str | None] = mapped_column(Text)
+
+
+class Notification(Timestamps, Base):
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(
+            _in("status", ["queued", "sent", "delivered", "failed"]), name="ck_notifications_status"
+        ),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    opportunity_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("opportunities.id", ondelete="SET NULL"))
+    channel: Mapped[str] = mapped_column(String(20), default="whatsapp")
+    template_name: Mapped[str | None] = mapped_column(String(100))
+    wa_message_id: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(15), default="queued")
+    error: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

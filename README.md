@@ -9,7 +9,7 @@ portfolio, a verified Opportunities Hub (including tech events in Ilorin and Kwa
 alerts when a matching opportunity appears. Every listing is checked by a human before it is
 shown.
 
-> **Status: Phase 1 (design system and layout) done.** Every page loads; pages that are not built yet are clearly marked “Coming in Phase N”. The full plan is in
+> **Status: Phase 2 (accounts and profiles) done.** You can sign up, log in and edit your profile, including WhatsApp alert settings. Pages that are not built yet are clearly marked “Coming in Phase N”. The full plan is in
 > [AGENT_BRIEF.md](AGENT_BRIEF.md) and the step-by-step build record is in
 > [AGENT_LOG.md](AGENT_LOG.md).
 
@@ -19,7 +19,7 @@ shown.
 |---|---|
 | Website (`frontend/`) | React, Vite, TypeScript, Tailwind CSS v4 |
 | Server (`backend/`) | Python, FastAPI, Pydantic |
-| Database, login, storage | Supabase (added in Phase 2) |
+| Database and login | Supabase (PostgreSQL, Auth) |
 | AI | Groq API (added in Phase 4) |
 | Alerts | WhatsApp Cloud API (added in Phase 8) |
 
@@ -67,11 +67,41 @@ pytest
 
 (`python -m pytest` works too.)
 
+## Connect it to Supabase (once)
+
+1. In your Supabase project, copy the **Project URL**, the **publishable key**, the **secret key**
+   and the **Session pooler** connection string (with your database password filled in).
+2. Create `frontend/.env.local` with the two public values:
+   ```
+   VITE_SUPABASE_URL=...
+   VITE_SUPABASE_ANON_KEY=...
+   ```
+3. Copy `backend/.env.example` to `backend/.env` and fill in `SUPABASE_URL`,
+   `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`.
+4. Create the tables (from `backend/`, environment switched on). It is safe to run again:
+   ```bash
+   python -m app.init_db
+   ```
+5. Restart both servers. Sign up on the website, then make your own account the admin:
+   ```bash
+   python -m app.make_admin you@example.com
+   ```
+
+**If something goes wrong**
+
+| What you see | Likely cause |
+|---|---|
+| `init_db`: "could not translate host name" or "connection failed" | `DATABASE_URL` is wrong. Use the **Session pooler** string, and make sure the password has no unusual symbols (or is URL-encoded). |
+| `init_db`: "password authentication failed" | The database password in `DATABASE_URL` is not the one you chose when creating the project. You can reset it in Supabase (Project Settings, Database). |
+| The site says "Login is not set up yet" | `frontend/.env.local` is missing or still has placeholder values. Restart `npm run dev` after editing it. |
+| Sign-up works but the profile does not save | The backend is not running, or `SUPABASE_URL` in `backend/.env` is wrong. The Profile page lets you finish saving. |
+| Every request says "Please log in again" | `SUPABASE_URL` in `backend/.env` must be exactly the project URL used by the website. |
+
 ## Secrets
 
 API keys and tokens live only in `backend/.env`, which is never committed. Copy
 `backend/.env.example` to `backend/.env` and fill it in when a phase needs it. The website only
-ever receives the public Supabase URL and anon key.
+ever receives the public Supabase URL and publishable (anon) key.
 
 ## Project folders
 

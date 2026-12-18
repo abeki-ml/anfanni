@@ -46,7 +46,7 @@ export default function Landing() {
           opportunities that are checked by a person before you see them.
         </p>
         <div className="flex flex-wrap gap-3">
-          <ButtonLink to="/auth">Get started</ButtonLink>
+          <ButtonLink to="/auth?mode=signup">Get started</ButtonLink>
           <ButtonLink to="/opportunities" variant="secondary">
             Browse opportunities
           </ButtonLink>

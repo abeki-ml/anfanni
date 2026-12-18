@@ -17,12 +17,18 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
-    # extra="ignore": the .env file will hold keys for later phases (Supabase,
-    # Groq, WhatsApp). Ignore them for now instead of crashing.
+    # extra="ignore": the .env file will hold keys for later phases (Groq,
+    # WhatsApp). Ignore them for now instead of crashing.
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
     # The one website address allowed to call this backend (CORS).
     frontend_origin: str = DEFAULT_FRONTEND_ORIGIN
+
+    # Supabase (Phase 2). Empty means "not set up yet".
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""  # secret; not needed until "delete my account"
+    supabase_jwt_secret: str = ""  # ONLY for old projects that still sign tokens with a shared secret
+    database_url: str = ""  # secret: contains the database password
 
     @field_validator("frontend_origin", mode="before")
     @classmethod
@@ -31,6 +37,14 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             cleaned = value.strip().rstrip("/")
             return cleaned or DEFAULT_FRONTEND_ORIGIN
+        return value
+
+    @field_validator("supabase_url", mode="before")
+    @classmethod
+    def clean_supabase_url(cls, value: object) -> object:
+        # "https://abc.supabase.co/" and "https://abc.supabase.co" must mean the same thing.
+        if isinstance(value, str):
+            return value.strip().rstrip("/")
         return value
 
 

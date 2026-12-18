@@ -1,10 +1,16 @@
-# Backend packages for Àǹfààní (Phase 0).
+# Backend packages for Àǹfààní.
 # "~=" means: accept bug-fix updates, but not a new minor version that could break things.
-# More packages (SQLAlchemy, Groq, ...) are added in the phase that first needs them.
+# More packages (Groq, ...) are added in the phase that first needs them.
 
 fastapi~=0.168.3              # the web framework
 uvicorn[standard]~=0.58.0     # the server that runs the FastAPI app
 pydantic-settings~=2.16.4     # reads settings from backend/.env
+
+# Phase 2: database and login
+sqlalchemy~=2.1.10            # talk to the database with Python classes instead of raw SQL
+psycopg[binary]~=3.3.10       # the driver that connects SQLAlchemy to PostgreSQL (Supabase)
+pgvector~=0.5.1               # the "vector" column type used for AI search later
+PyJWT[crypto]~=2.15.1         # checks the login tokens (JWTs) that Supabase gives users
 
 # Only for running tests (safe to leave installed everywhere):
 pytest~=9.2.0

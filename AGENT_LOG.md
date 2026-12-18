@@ -244,6 +244,96 @@ This log records how Àǹfààní was built with an AI coding agent: what Farida
 
 ---
 
+## Phase 2: Accounts, profiles and the database (Checkpoint A, part 2)
+
+### Step 2.1 — 2026-12-18 15:48
+**Faridat asked:** "A–E are done: Supabase project created, 'Confirm email' is off; backend/.env has SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and DATABASE_URL; frontend/.env.local has VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (new publishable key sb_publishable_..., new secret key sb_secret_...); WhatsApp wording: approved. Continue Phase 2 to the end of Checkpoint A."
+**What I did:**
+- Did not open, print or change `backend/.env`. I read ONLY the variable names and the shape (not the values) of `frontend/.env.local`, which holds public values, to learn how the project signs logins.
+- Finding: in `frontend/.env.local`, `VITE_SUPABASE_URL` is still the placeholder `your-project.supabase.co`, so I could not test the real project. The publishable key line looks real (right prefix and length). I told Faridat in the hand-over message.
+- Approved opt-in wording is used word for word in `frontend/src/lib/forms.ts` (`WHATSAPP_OPT_IN_TEXT`, `EVENT_OPT_IN_TEXT`).
+- Files changed: `backend/requirements.txt` — added sqlalchemy, psycopg[binary], pgvector, PyJWT[crypto]. `frontend/package.json` / `package-lock.json` — added `@supabase/supabase-js`.
+**Commands Faridat needs to run:** `pip install -r requirements.txt` (in folder: `backend/`, environment on) and `npm install` (in folder: `frontend/`) if she is on another copy.
+**Decisions:**
+- Login check uses Supabase's PUBLIC signing keys (JWKS), not a shared secret — alternative: ask Supabase "is this token valid?" on every request — local checking is faster, works offline from Supabase's servers per request, and needs no secret. An old-style shared secret is supported as an OPTIONAL fallback (`SUPABASE_JWT_SECRET`, empty by default) in case the project turns out to use the legacy method.
+- The backend connects to the database directly with `DATABASE_URL` — the new-style secret key (`sb_secret_...`) is therefore NOT needed yet; it is kept in config for "delete my account" later.
+**Errors and fixes:** `curl` could not resolve the project host (exit code 6) → the URL in `frontend/.env.local` is a placeholder, not a real project address → not fixable by me; Faridat must paste the real Project URL (see the hand-over message).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 2.2 — 2026-12-18 15:48
+**Faridat asked:** "Supabase: project, tables (Section 10)" (Phase 2).
+**What I did:**
+- Files created: `backend/app/models.py` — the 16 tables of Section 10 as Python classes (profiles, user_skills, tracks, modules, lessons, lesson_chunks, quiz_questions, progress, projects, submissions, opportunities, matches, notifications, chat_messages, mentors, mentor_requests). Every table has id, created_at, updated_at. The database itself rejects invalid values for roles, statuses, types and similar (CHECK rules). New opportunities are `is_verified = false` by default.
+- Files created: `backend/app/database.py` — creates the connection lazily (the app and its tests still start when `DATABASE_URL` is empty) and hands one session to each request. Converts Supabase's `postgresql://` string for the psycopg driver.
+- Files created: `backend/app/init_db.py` — `python -m app.init_db`: enables pgvector, creates the missing tables, switches Row Level Security on for all 16. Safe to run again. Prints friendly errors and never prints the connection string.
+- Files changed: `backend/app/config.py` — new settings `supabase_url`, `supabase_service_role_key`, `supabase_jwt_secret`, `database_url`.
+- Files changed: `backend/.env.example` — explains the new keys (still all empty).
+- Files created: `backend/tests/test_database_schema.py` — 7 tests (16 tables, timestamps, the SQL for PostgreSQL has vector/array/jsonb types, verification default, invalid values refused, connection-string conversion).
+**Commands Faridat needs to run:** `python -m app.init_db` (in folder: `backend/`, environment on). Expected: `Done. 16 tables are ready, with Row Level Security switched on:` and a list of table names.
+**Decisions:**
+- SQLAlchemy models create the tables (no hand-written SQL file) — alternative: a `schema.sql` pasted into the Supabase SQL editor — one command, no copy-paste, and the code and the tables cannot disagree.
+- Row Level Security ON with no policies — the website never talks to the database directly (only the backend does, as the database owner), so the public API gets no access at all.
+- Embedding size 384 (all-MiniLM-L6-v2, Section 8) — changing it later needs a migration.
+- Added a column the brief's table list does not have: `profiles.privacy_consent_at` — Section 7.1 requires proof of consent to the privacy notice.
+- No foreign key from `profiles.id` to Supabase's `auth.users` — it would not work in tests and the profile is created by the backend; deleting an account (Phase 9) will remove both.
+- Arrays/jsonb/vector columns use a plain JSON column only under SQLite (tests) — so the same models run in tests without a Postgres server.
+**Errors and fixes:** none in this step.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 2.3 — 2026-12-18 15:48
+**Faridat asked:** "auth (sign up/in/out), profile with WhatsApp opt-in, backend JWT check" (Phase 2).
+**What I did:**
+- Files created: `backend/app/auth.py` — reads the login token, checks the signature, expiry, project (issuer) and audience, and REQUIRES exp/sub/aud/iss. Public-key algorithms only (ES256/RS256/EdDSA); the shared-secret algorithm is accepted only when `SUPABASE_JWT_SECRET` is set. `require_admin` reads the role from the DATABASE, never from the token.
+- Files created: `backend/app/schemas.py` — the rules for profile data: 16 Kwara LGAs, age ranges (18+), education levels, WhatsApp number in international format, "alerts need a number", "event alerts need WhatsApp alerts", unknown fields refused (nobody can send `role: admin`).
+- Files changed: `backend/app/main.py` — `GET /api/me`, `PUT /api/me` (create or update; id and email come from the token; consent required on creation; opt-in times saved; opting out clears them), `GET /api/admin/check`, and a polite 503 if the database cannot be reached.
+- Files created: `backend/app/make_admin.py` — `python -m app.make_admin you@example.com`: the ONLY way to become admin.
+- Files created: `backend/tests/test_auth_and_profile.py` — 38 tests with real signed tokens: valid; none; garbage; expired; no expiry; other project; anon token; forged signature; HS256 trick; legacy secret; profile create/read/update; consent; unknown/role field; phone formats; opt-in rules; opt-out; two users isolated; usernames; admin gate; promote command; token claiming to be admin; database not set up.
+**Commands Faridat needs to run:** `python -m app.make_admin <the email she signed up with>` (in folder: `backend/`, environment on), after signing up on the website. Expected: `Done. <name> is now an admin. Reload the website to see the Admin link.`
+**Decisions:**
+- Profile is saved by `PUT /api/me` right after the Supabase sign-up (a full replacement of the form fields) — alternative: a database trigger that creates an empty profile at sign-up — the backend then controls every rule (consent, number format, opt-in).
+- WhatsApp number is OPTIONAL unless the alert box is ticked — the brief lists it among the registration fields but also says collect only what is needed; Faridat can make it required.
+- Only 18 and over: age ranges are 18-24, 25-29, 30-35, 36+ — the platform targets about 18-35, and under-18s would need parental consent for their data. **These ranges and the education list (secondary, NCE, OND, HND, bachelor's, postgraduate, other) are my choices, not from the brief. Faridat to review.**
+- Event alerts without WhatsApp alerts are REFUSED (error), not silently switched off — clearer for the learner.
+- Opting out clears the opt-in time — nobody needs proof of consent they withdrew.
+- Username like `aisha-bello-3fa9` is generated on sign-up (random 4-character ending for uniqueness); editable later (portfolio, Phase 6).
+**Errors and fixes:**
+- Test `test_token_without_expiry_is_rejected` FAILED (the server accepted a token that never expires) → PyJWT only checks the expiry date if the token has one → added `options={"require": ["exp","sub","aud","iss"]}` in `decode_token`; the test now passes. This was a real security gap found by my own test.
+- Test `+23480123` expected to be invalid but passed → my test was wrong: it has 8 digits, which is a legal length → replaced with `+234801` (too short).
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 2.4 — 2026-12-18 15:48
+**Faridat asked:** same Phase 2 items on the website side: "Can register, log in, edit profile; opt-in saved".
+**What I did:**
+- Files created: `frontend/src/lib/supabase.ts` (login client; null with a clear message if the two public values are missing), `frontend/src/lib/forms.ts` (choices, WhatsApp number clean-up like 08012345678 → +2348012345678, validation, friendly login errors, `safeNext` against "send me to a fake website after login" tricks), `frontend/src/lib/authContext.ts` (who is logged in), `frontend/src/components/AuthProvider.tsx` (restores the login, loads the profile; `RequireAuth` = members-only door), `frontend/src/components/ProfileFields.tsx` (the profile questions, shared by sign-up and profile page).
+- Files created: `frontend/src/pages/Auth.tsx` (log in / sign up, consent tick box, both WhatsApp boxes unticked by default, events box locked until WhatsApp is ticked), `Profile.tsx` (edit details and both opt-ins; finishes a profile that failed to save; log out), `Privacy.tsx` (privacy notice, DRAFT wording), `Admin.tsx` (asks the server; shows "Not allowed" unless 200).
+- Files changed: `frontend/src/lib/api.ts` — adds the login token to requests, readable error messages from the server, `getMe`, `saveMe`, `checkAdmin`. `frontend/src/components/ui.tsx` — added `TextField`, `SelectField`, `CheckboxField`. `frontend/src/components/Layout.tsx` — "Admin" appears in the menu only for admins, "Log in" button for visitors, "Dashboard" button on public pages when logged in. `frontend/src/App.tsx` — members-only pages (dashboard, guide, lessons, projects, profile, admin) sit behind `RequireAuth`; tracks, opportunities and the design page stay open. `frontend/src/main.tsx` — wraps the app in `AuthProvider`. `frontend/src/pages/ComingSoonPages.tsx` — removed Auth, Profile and Admin placeholders; dashboard greets by name. `frontend/src/pages/Landing.tsx` — "Get started" opens the sign-up form.
+**Commands Faridat needs to run:** `npm run dev` (in folder: `frontend/`) and the backend server; see the checkpoint checklist.
+**Decisions:**
+- Members-only pages are guarded in two places — the website redirects to the login page (friendly) and the backend refuses without a valid token (real security).
+- Form borders strengthened to about 3:1 contrast after I noticed faint borders in my screenshot.
+- The Privacy notice describes only what is collected TODAY and says plainly what comes later. **Faridat must read and approve it; it also has no contact method for deletion requests (not invented), only the planned "Delete my account" button.**
+- Password minimum 8 characters in the form (Supabase's own default minimum is lower).
+**Errors and fixes:** none in this step.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 2.5 — 2026-12-18 15:48
+**Faridat asked:** "At the end of each phase run the tests yourself and show me the results, make a local git commit named 'Phase X: <short summary>' (never push), log every step."
+**What I did (my own runs, not Faridat's check):**
+- Backend `pytest`: 45 passed. Frontend `npm test`: 75 passed (3 test files). `npm run build`: no errors. `npm run lint`: no warnings.
+- Proved the tests can fail: I broke two rules on purpose (the phone-number clean-up and the login door); 14 tests failed; I restored the files and all 75 passed again.
+- Ran the real PostgreSQL steps on a THROWAWAY database in Docker (image `pgvector/pgvector:pg17`, container started by me and stopped by me; it never touched Faridat's Supabase): `python -m app.init_db` created the 16 tables, vector extension on, row security on for 16 of 16, second run safe; then the sign-up/profile/admin flow and arrays, jsonb and a 384-number vector worked.
+- Took screenshots of the log-in and sign-up screens at phone and laptop size (light) and the sign-up screen in dark mode. Stopped my dev server by its process id.
+- Searched for secrets: no `.env` file is tracked by Git, and no key-like text in project files.
+- I never connected to Faridat's Supabase project and never opened `backend/.env`. Note: the backend's settings loader reads `backend/.env` automatically whenever Python code runs (including tests); I overrode the Supabase and database values in tests and in the throwaway-database run, and printed none of its contents.
+- The Docker image `pgvector/pgvector:pg17` is still on this computer (I did not delete anything). To remove it, Faridat can run `docker rmi pgvector/pgvector:pg17`.
+- Local git commit: "Phase 2: accounts, profiles, database tables and admin gate". Nothing pushed.
+**Not tested by me:** the real Supabase sign-up (email, password, session), real login in a browser, and `init_db` against Supabase. Those are Faridat's checks in the checklist.
+**Commands Faridat needs to run:** `pytest` (in `backend/`), `npm test` (in `frontend/`).
+**Errors and fixes:** none beyond those in Steps 2.1 and 2.3.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

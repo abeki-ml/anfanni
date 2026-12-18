@@ -64,4 +64,7 @@ Update this section as each phase adds them, so any agent or person can run the 
   - first time: `python3 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`
   - every new terminal: `source .venv/bin/activate`
   - run: `uvicorn app.main:app --reload --port 8000` (health check: http://localhost:8000/api/health, docs: http://localhost:8000/docs)
+- Database (from `backend/`, environment activated; needs `DATABASE_URL` in `backend/.env`):
+  - create/update tables: `python -m app.init_db` (safe to repeat)
+  - make an account admin: `python -m app.make_admin you@example.com`
 - Tests (from `backend/`, environment activated): `pytest` (`python -m pytest` also works; `backend/pytest.ini` sets the import path)

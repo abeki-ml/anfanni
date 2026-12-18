@@ -2,7 +2,7 @@
 // looks consistent (think of them as Lego bricks: Button, Card, Badge, and the
 // three "what is happening?" screens: Loading, Empty, Error).
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { BadgeCheck, CircleAlert, Clock, Inbox, type LucideIcon } from 'lucide-react'
 import { usePageTitle } from '../lib/pageTitle'
@@ -197,5 +197,91 @@ export function ErrorState({
       </div>
       {onRetry && <Button onClick={onRetry}>Try again</Button>}
     </Card>
+  )
+}
+
+/* ---------- Form fields ---------- */
+
+const controlClasses =
+  'min-h-11 w-full rounded-xl bg-background px-3 text-base text-ink ring-1 ring-ink/60 placeholder:text-muted aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600 disabled:opacity-60'
+
+function FieldMessages({ id, hint, error }: { id: string; hint?: string; error?: string }) {
+  return (
+    <>
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}
+
+function describedBy(id: string, hint?: string, error?: string) {
+  const ids = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ')
+  return ids || undefined
+}
+
+type FieldExtras = { label: string; hint?: string; error?: string }
+
+export function TextField({ label, hint, error, className = '', ...input }: FieldExtras & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId()
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
+      <input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, hint, error)} className={controlClasses} {...input} />
+      <FieldMessages id={id} hint={hint} error={error} />
+    </div>
+  )
+}
+
+export function SelectField({ label, hint, error, className = '', children, ...select }: FieldExtras & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId()
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
+      <select id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, hint, error)} className={controlClasses} {...select}>
+        {children}
+      </select>
+      <FieldMessages id={id} hint={hint} error={error} />
+    </div>
+  )
+}
+
+export function CheckboxField({
+  label,
+  hint,
+  error,
+  ...input
+}: { label: ReactNode; hint?: string; error?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, hint, error)}
+          className="mt-1 h-5 w-5 shrink-0 accent-primary"
+          {...input}
+        />
+        <label htmlFor={id} className={input.disabled ? 'text-muted' : ''}>
+          {label}
+        </label>
+      </div>
+      <div className="pl-8">
+        <FieldMessages id={id} hint={hint} error={error} />
+      </div>
+    </div>
   )
 }

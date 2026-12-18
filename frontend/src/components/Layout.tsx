@@ -10,12 +10,14 @@ import {
   House,
   Moon,
   Search,
+  ShieldCheck,
   Sparkles,
   Sun,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { ButtonLink } from './ui'
+import { useAuth } from '../lib/authContext'
 import { useTheme } from '../lib/theme'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
@@ -28,6 +30,13 @@ const navItems: NavItem[] = [
   { to: '/opportunities', label: 'Opportunities', icon: Briefcase },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ]
+
+// The menu is the same list for everyone, plus "Admin" ONLY for admins.
+// (This just hides a link. The server is what really blocks non-admins.)
+function useNavItems(): NavItem[] {
+  const { profile } = useAuth()
+  return profile?.role === 'admin' ? [...navItems, { to: '/admin', label: 'Admin', icon: ShieldCheck }] : navItems
+}
 
 function Logo() {
   return (
@@ -68,6 +77,8 @@ function SkipLink() {
 /* ---------- Learner pages ---------- */
 
 export function AppLayout() {
+  const items = useNavItems()
+  const { session } = useAuth()
   return (
     <div className="min-h-screen lg:pl-64">
       <SkipLink />
@@ -78,7 +89,7 @@ export function AppLayout() {
           <Logo />
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {navItems.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -112,13 +123,19 @@ export function AppLayout() {
         </form>
         <div className="ml-auto flex items-center gap-1 sm:ml-0">
           <ThemeToggle />
-          <Link
-            to="/profile"
-            aria-label="Your profile"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink transition hover:bg-ink/10"
-          >
-            <UserRound aria-hidden="true" className="h-5 w-5" />
-          </Link>
+          {session ? (
+            <Link
+              to="/profile"
+              aria-label="Your profile"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink transition hover:bg-ink/10"
+            >
+              <UserRound aria-hidden="true" className="h-5 w-5" />
+            </Link>
+          ) : (
+            <ButtonLink to="/auth" variant="secondary" size="sm">
+              Log in
+            </ButtonLink>
+          )}
         </div>
       </header>
 
@@ -129,9 +146,10 @@ export function AppLayout() {
       {/* Bottom bar: phones and tablets only. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {navItems.map(({ to, label, icon: Icon }) => (
+        {items.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -153,6 +171,7 @@ export function AppLayout() {
 /* ---------- Public pages ---------- */
 
 export function PublicLayout() {
+  const { session } = useAuth()
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
@@ -161,9 +180,15 @@ export function PublicLayout() {
           <Logo />
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
-            <ButtonLink to="/auth" variant="secondary" size="sm">
-              Log in
-            </ButtonLink>
+            {session ? (
+              <ButtonLink to="/dashboard" variant="secondary" size="sm">
+                Dashboard
+              </ButtonLink>
+            ) : (
+              <ButtonLink to="/auth" variant="secondary" size="sm">
+                Log in
+              </ButtonLink>
+            )}
           </div>
         </div>
       </header>
