@@ -25,6 +25,11 @@ function read(): DemoNote | null {
   }
 }
 
+// How many times "Restart demo" was pressed in this visit. The page area is rebuilt each time (see Layout.tsx), so it never keeps showing the
+// numbers of the copy that was just deleted. (It must NOT be rebuilt for anything else: a half-typed login form would be wiped.)
+let restarts = 0
+export const getDemoRestarts = () => restarts
+
 export const getDemoNote = (): DemoNote | null => read()
 export const getDemoToken = (): string | null => read()?.token ?? null
 
@@ -65,6 +70,7 @@ export async function beginDemo(restart = false): Promise<DemoNote> {
   const started = await startDemo(old)
   forgetEverything() // nothing remembered for the old copy may be shown for the new one
   const note = { token: started.token, userId: started.user_id, expiresAt: started.expires_at }
+  if (restart) restarts += 1
   write(note)
   return note
 }

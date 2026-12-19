@@ -3,7 +3,7 @@
 //   PublicLayout = a simple header and footer. For the landing page, login and portfolios.
 // Each page renders inside the <Outlet /> (the empty slot in the middle of the frame).
 
-import { Suspense } from 'react'
+import { Suspense, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import {
   Briefcase,
@@ -20,6 +20,7 @@ import {
 import { DemoBanner } from './DemoBanner'
 import { ButtonLink, LoadingState } from './ui'
 import { useAuth } from '../lib/authContext'
+import { getDemoRestarts, onDemoChange } from '../lib/demo'
 import { useTheme } from '../lib/theme'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
@@ -79,8 +80,8 @@ function SkipLink() {
 
 export function AppLayout() {
   const items = useNavItems()
-  const { session, isDemo } = useAuth()
-  const pageKey = isDemo ? (session?.user.id ?? 'demo') : 'page'
+  const { session } = useAuth()
+  const pageKey = useSyncExternalStore(onDemoChange, getDemoRestarts)
   return (
     <div className="min-h-screen lg:pl-60 print:pl-0">
       <SkipLink />
@@ -178,8 +179,8 @@ export function AppLayout() {
 /* ---------- Public pages ---------- */
 
 export function PublicLayout() {
-  const { session, isDemo } = useAuth()
-  const pageKey = isDemo ? (session?.user.id ?? 'demo') : 'page'
+  const { session } = useAuth()
+  const pageKey = useSyncExternalStore(onDemoChange, getDemoRestarts)
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />

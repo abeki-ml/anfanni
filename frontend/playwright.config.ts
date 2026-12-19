@@ -20,8 +20,14 @@ export default defineConfig({
     screenshot: 'off',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'desktop', testIgnore: /phones\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // A small phone: 375 px wide, touch, mobile layout.
-    { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+    { name: 'phone', testIgnore: /phones\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+    // The two real phones, against the PRODUCTION build served the way Vercel serves it (e2e/vercel-like-server.mjs, port 5190), so the
+    // same-site /api forwarding in vercel.json is what is tested. iPhone Safari is WebKit: set E2E_WEBKIT=1 on a machine that has WebKit
+    // installed (`npx playwright install webkit`, plus its system libraries). Without it the iPhone profile runs in Chromium with the iPhone's
+    // screen, touch and user agent.
+    { name: 'iphone', testMatch: /phones\.spec/, use: { ...devices['iPhone 15'], baseURL: 'http://localhost:5190', defaultBrowserType: process.env.E2E_WEBKIT ? 'webkit' : 'chromium' } },
+    { name: 'android', testMatch: /phones\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:5190' } },
   ],
 })

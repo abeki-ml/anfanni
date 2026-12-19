@@ -117,6 +117,28 @@ describe('logging in with a leftover demo copy in the browser', () => {
   })
 })
 
+describe('the login form with a leftover demo copy', () => {
+  it('keeps what the person already typed when the demo copy is ended in the background', async () => {
+    window.localStorage.setItem('anfanni-demo', JSON.stringify({ token: 'demo.old', userId: 'd0000000-0000-0000-0000-000000000001', expiresAt: 'x' }))
+    let release: () => void = () => undefined
+    const late = new Promise<void>((done) => (release = done))
+    answer = async (path, method) => {
+      if (path === '/api/demo/session' && method === 'GET') {
+        await late
+        return json({ active: true })
+      }
+      if (path === '/api/demo/session') return json({ ended: true })
+      return baseAnswers(path) ?? json({})
+    }
+    open('/auth')
+    await screen.findByRole('heading', { name: 'Log in', level: 1 })
+    type('Email', 'aisha@example.com')
+    await act(async () => release()) // now the app learns the demo is still alive, and ends it
+    await waitFor(() => expect(window.localStorage.getItem('anfanni-demo')).toBeNull())
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('aisha@example.com') // the form was not rebuilt (this wiped it once)
+  })
+})
+
 describe('sign-up', () => {
   it('a late "no profile yet" answer does not overwrite the profile that was just saved', async () => {
     let releaseMe: () => void = () => undefined

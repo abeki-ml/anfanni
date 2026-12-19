@@ -2,20 +2,25 @@
 // (Later phases add more functions here, e.g. getTracks(), getOpportunities().)
 
 import { supabase } from './supabase'
+import { apiBase, apiFetch, configureApiBase, isSameSite, sameSiteApi, type ApiEnv } from './apiBase'
 import { getDemoToken } from './demo'
 import { forgetEverything } from './useLoad'
 
 // Where the backend lives. In development it is the FastAPI server on your laptop.
 // To point at a different server, set VITE_API_URL in frontend/.env.local (on Vercel: Project Settings, Environment Variables).
 // The value is baked into the website when it is BUILT, so after changing it on Vercel you must redeploy.
-export function resolveApiUrl(env: { VITE_API_URL?: string; PROD?: boolean }): { url: string; missing: boolean } {
+export function resolveApiUrl(env: ApiEnv): { url: string; missing: boolean } {
   const given = (env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
   if (given) return { url: given, missing: false }
   // A production website that falls back to "localhost" would silently talk to nothing: refuse and say why instead.
   return { url: 'http://localhost:8000', missing: Boolean(env.PROD) }
 }
 const API = resolveApiUrl(import.meta.env)
-const API_URL = API.url
+// In production the website asks its OWN address and Vercel forwards to the backend (see lib/apiBase.ts), so VITE_API_URL is only the fallback
+// and a build without it still works.
+const SAME_SITE = sameSiteApi(import.meta.env, typeof window === 'undefined' ? 'localhost' : window.location.hostname)
+configureApiBase(SAME_SITE, API.missing ? '' : API.url)
+const API_MISSING = API.missing && !SAME_SITE
 const API_MISSING_MESSAGE = 'This website was built without its server address (VITE_API_URL). Tell the site owner.'
 
 // Give up after 8 seconds so the page never "loads" forever on a weak connection.
@@ -96,7 +101,7 @@ async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; auth?: boolean | 'optional'; timeoutMs?: number } = {},
 ): Promise<T> {
-  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
+  if (API_MISSING) throw new ApiError(API_MISSING_MESSAGE)
   const headers: Record<string, string> = {}
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.auth) {
@@ -110,7 +115,7 @@ async function request<T>(
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? TIMEOUT_MS)
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await apiFetch(path, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -135,7 +140,8 @@ async function request<T>(
       throw new ApiError('The server took too long to answer. It may be waking up: wait a few seconds and try again.')
     }
     // The address is not a secret (it is in every request the browser makes); naming it makes "wrong address" and "blocked by CORS" easy to spot.
-    throw new ApiError(`Could not reach the server (${hostOf(API_URL)}). It may be offline, or it does not allow this website's address (${window.location.origin}).`)
+    const where = isSameSite() ? window.location.host : hostOf(apiBase())
+    throw new ApiError(`Could not reach the server (${where}). It may be offline, or it does not allow this website's address (${window.location.origin}).`)
   } finally {
     clearTimeout(timer)
   }
@@ -271,7 +277,7 @@ const STREAM_TIMEOUT_MS = 90000
 // Sends a question and reports each event as it arrives, so the screen can show "Searching verified opportunities…".
 // Resolves with the final answer. Throws ApiError if the AI could not answer.
 async function streamChat(path: string, body: unknown, onEvent: (event: ChatEvent) => void): Promise<ChatReply> {
-  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
+  if (API_MISSING) throw new ApiError(API_MISSING_MESSAGE)
   const token = await accessToken()
   if (!token) throw new ApiError('Please log in to continue.', 401)
   const controller = new AbortController()
@@ -292,7 +298,7 @@ async function streamChat(path: string, body: unknown, onEvent: (event: ChatEven
   }
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await apiFetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
@@ -554,7 +560,7 @@ export const getEvents = (filters: { when?: string; topic?: string; cost?: strin
   request<EventsOut>(`/api/events${query(filters)}`)
 export const getCommunities = () => request<Community[]>('/api/communities')
 // A plain link: the browser downloads the calendar file itself.
-export const calendarUrl = (id: string) => `${API_URL}/api/events/${encodeURIComponent(id)}/calendar.ics`
+export const calendarUrl = (id: string) => `${apiBase()}/api/events/${encodeURIComponent(id)}/calendar.ics`
 
 /* ---------- Admin (Phase 7) ---------- */
 
@@ -769,7 +775,7 @@ export const issueCertificate = (slug: string, fullName: string, confirm: boolea
   request<CertificateData>(`/api/tracks/${encodeURIComponent(slug)}/certificate`, { method: 'POST', body: { full_name: fullName, confirm }, auth: true })
 export const getMyCertificates = () => request<CertificateData[]>('/api/me/certificates', { auth: true })
 export const verifyCertificate = (code: string) => request<CertificateData>(`/api/verify/${encodeURIComponent(code)}`)
-export const certificateQrUrl = (code: string) => `${API_URL}/api/verify/${encodeURIComponent(code)}/qr.svg`
+export const certificateQrUrl = (code: string) => `${apiBase()}/api/verify/${encodeURIComponent(code)}/qr.svg`
 
 /* ---------- Build Portfolio (Phase 15) ---------- */
 
@@ -975,8 +981,8 @@ export const adminRestoreCertificate = (id: string) => request<CertificateData>(
 
 export type DemoStarted = { token: string; expires_at: string; user_id: string }
 export const startDemo = (restartToken: string | null) =>
-  request<DemoStarted>('/api/demo/start', { method: 'POST', body: restartToken ? { restart_token: restartToken } : {} })
-export const getDemoSession = () => request<{ active: boolean; expires_at: string }>('/api/demo/session', { auth: true })
+  request<DemoStarted>('/api/demo/start', { method: 'POST', body: restartToken ? { restart_token: restartToken } : {}, timeoutMs: WAKE_UP_MS })
+export const getDemoSession = () => request<{ active: boolean; expires_at: string }>('/api/demo/session', { auth: true, timeoutMs: WAKE_UP_MS })
 export const endDemoSession = () => request<{ ended: boolean }>('/api/demo/session', { method: 'DELETE', auth: true })
 
 /* ---------- What the website needs to word itself truthfully (Phase 17) ---------- */
@@ -988,12 +994,12 @@ export const getPublicConfig = () => request<PublicConfig>('/api/config')
 
 // The picture itself is the request body (its type is the Content-Type), so there is no file name for anyone to misuse.
 export async function adminUploadFlyer(id: string, file: File): Promise<AdminOpportunity> {
-  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
+  if (API_MISSING) throw new ApiError(API_MISSING_MESSAGE)
   const token = await accessToken()
   if (!token) throw new ApiError('Please log in to continue.', 401)
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/admin/opportunities/${encodeURIComponent(id)}/image`, {
+    response = await apiFetch(`/api/admin/opportunities/${encodeURIComponent(id)}/image`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type },
       body: file,
@@ -1051,11 +1057,11 @@ export const setActiveTrack = (slug: string, confirmSwitch = false) =>
 // The video position is saved often (every ~15 seconds), so it must NOT wipe the page memory each time (request() does that after a save).
 // Leaving the page: `keepalive` lets the browser finish the request even while the page closes.
 export async function saveVideoPosition(videoId: string, seconds: number, leaving = false): Promise<void> {
-  if (API.missing) return
+  if (API_MISSING) return
   const token = await accessToken()
   if (!token) return
   try {
-    await fetch(`${API_URL}/api/videos/${encodeURIComponent(videoId)}/position`, {
+    await apiFetch(`/api/videos/${encodeURIComponent(videoId)}/position`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ seconds: Math.max(0, Math.round(seconds * 10) / 10) }),
@@ -1065,4 +1071,11 @@ export async function saveVideoPosition(videoId: string, seconds: number, leavin
   } catch {
     // a missed save is retried by the next one
   }
+}
+
+// Wakes the backend while the visitor is still reading the landing page (the free Render plan sleeps and needs about 30 seconds), so the
+// first real request (the demo, a login) does not have to wait for it. Never fails loudly.
+export function wakeBackend(): void {
+  if (API_MISSING) return
+  void apiFetch('/api/health').catch(() => undefined)
 }

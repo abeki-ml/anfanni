@@ -47,7 +47,7 @@ export default function Demo() {
       />
     )
   }
-  return <LoadingState label="Setting up your demo account…" />
+  return <LoadingState label="Setting up your demo account… the first visit of the day can take up to a minute while the server wakes up." />
 }
 
 function usePageTitleOnce() {

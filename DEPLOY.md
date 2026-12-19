@@ -74,6 +74,7 @@ Leave the WhatsApp variables out until Meta is set up: alerts then wait in the a
 ## 3. Website on Vercel
 
 1. vercel.com > **Add New > Project** > choose this repository > set **Root Directory** to `frontend`. Vercel detects Vite; `frontend/vercel.json` sets the build and, importantly, the **rewrite** that sends every address (`/demo`, `/verify/ANF-…`, `/p/<name>`, `/opportunities/<id>`) to the app, so a refresh or a shared link does not show "404".
+   The same file also forwards every `/api/...` address on the website to the Render backend (`https://anfanni-api.onrender.com/api/...`). The website calls its own `/api` address, so a phone never makes a cross-site request to `onrender.com`. **If you rename the Render service, change the address in the first rewrite of `frontend/vercel.json`.**
 2. Add the variables below (Project Settings > Environment Variables), for **Production** (and Preview if you use it).
 3. Deploy. These `VITE_` values are copied into the website when it is **built**, so after you change one you must **redeploy**.
 
@@ -81,7 +82,7 @@ Leave the WhatsApp variables out until Meta is set up: alerts then wait in the a
 
 | Variable | Needed? | Secret? | What it is |
 |---|---|---|---|
-| `VITE_API_URL` | **yes** | no | The backend address from Render, for example `https://anfanni-api.onrender.com` (no trailing slash). If it is missing in a production build, the website says so instead of silently calling `localhost`. |
+| `VITE_API_URL` | **yes** | no | The backend address from Render, for example `https://anfanni-api.onrender.com` (no trailing slash). Keep it set: the website normally calls its own `/api` (forwarded by `vercel.json`), and uses this address only as a back-up if the forwarding fails. (`VITE_API_MODE=direct` switches the forwarding off, only if it ever misbehaves.) If it is missing in a production build, the website says so instead of silently calling `localhost`. |
 | `VITE_SUPABASE_URL` | **yes** | no | `https://<project>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | **yes** | **no (public by design)** | The Supabase **publishable** key (`sb_publishable_…`) or legacy `anon` key. It is designed to be visible in the browser. **Never put the secret key here.** |
 
@@ -121,6 +122,7 @@ In the Meta developer dashboard set the webhook address to `https://<your-render
 | Login works but the API says "Please log in again" | `SUPABASE_URL` on Render is wrong, or does not match `VITE_SUPABASE_URL`. |
 | Sign-up or log-in "works" in Supabase (the user is listed, "Last sign in" is set) but the site shows "You are logged in, but we could not load your account" | The website cannot reach the backend, or the backend refuses its address. The message names the backend address it tried. Check `VITE_API_URL` (Vercel) and `FRONTEND_ORIGIN` / `EXTRA_FRONTEND_ORIGINS` (Render). |
 | The same thing on your own computer (`localhost:5173`) | `frontend/.env.local` has `VITE_API_URL` pointing at the live Render address, and Render only allows the Vercel address. Either set `VITE_API_URL=http://localhost:8000` (and run the local backend), or add `EXTRA_FRONTEND_ORIGINS=http://localhost:5173` on Render. Restart `npm run dev` after changing `.env.local`. |
+| The demo or login works on a laptop but not on a phone | Phones and mobile networks block or drop cross-site calls more often. The website now calls its own `/api` (forwarded to Render by `frontend/vercel.json`), so make sure the deployed folder contains that file (Root Directory `frontend`). Open `https://<your-site>/api/health` on the phone: it should show JSON, not a web page. |
 | First request takes 30 seconds | The free Render plan was asleep. |
 | "The database is not set up on the server yet" | `DATABASE_URL` is missing or wrong on Render. Use the Session pooler address. |
 | No flyers appear | `SUPABASE_SERVICE_ROLE_KEY` is missing on Render, or `python -m app.fetch_images` has not been run. |
