@@ -66,7 +66,7 @@ export function prefetchLoad<T>(name: string, deps: unknown[], load: () => Promi
   fetchAndRemember(key, load).catch(() => undefined)
 }
 
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options?: { cache?: string }): Loaded<T> {
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options?: { cache?: string; skip?: boolean }): Loaded<T> {
   const [attempt, setAttempt] = useState(0)
   const [settled, setSettled] = useState<Settled<T> | null>(null)
   const key = `${JSON.stringify(deps)}#${attempt}`
@@ -75,6 +75,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options?: { 
 
   useEffect(() => {
     let cancelled = false
+    if (options?.skip) return // nothing to ask (for example, a visitor who is not logged in)
     // A remembered answer that is still fresh needs no trip to the server (unless the person pressed "try again").
     if (cacheKey && attempt === 0) {
       const fresh = remembered.get(cacheKey)
@@ -99,6 +100,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options?: { 
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
+  if (options?.skip) return { status: 'loading' }
   const reload = () => setAttempt((n) => n + 1)
   const setData = (data: T) => {
     if (cacheKey) remember(cacheKey, data)

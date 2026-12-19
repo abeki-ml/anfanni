@@ -159,6 +159,10 @@ class Profile(Timestamps, Base):
     onboarding_text: Mapped[str | None] = mapped_column(Text)  # what the learner wrote about themselves (Phase 5)
     portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False)
     recommended_track_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="SET NULL"))
+    # The ONE track the learner is following now (Phase 21). Saved on the server the moment they press "Start learning". Progress in other
+    # tracks is kept but hidden until they switch back.
+    active_track_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="SET NULL"))
+    active_track_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[str] = mapped_column(String(10), default="learner")
     # A throwaway copy of the demo learner for a judge or visitor (never an admin). Deleted after 24 hours (app/demo.py).
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -424,6 +428,17 @@ class VideoChapter(Timestamps, Base):
     title: Mapped[str] = mapped_column(String(300))
     start_seconds: Mapped[int] = mapped_column(Integer, default=0)
     summary: Mapped[str | None] = mapped_column(Text)  # 2 to 3 lines, written by Faridat; the AI tutor reads it
+
+
+class VideoPosition(Timestamps, Base):
+    """Where a learner stopped in a course video, so it resumes from there on any device."""
+
+    __tablename__ = "video_positions"
+    __table_args__ = (UniqueConstraint("user_id", "video_id", name="uq_video_positions_user_video"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    video_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("track_videos.id", ondelete="CASCADE"))
+    seconds: Mapped[float] = mapped_column(Float, default=0.0)
 
 
 class ChapterProgress(Timestamps, Base):

@@ -276,14 +276,19 @@ def submit_quiz(
 
 @router.get("/dashboard")
 def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """What the dashboard shows: recommended track, progress in every track, and the next lesson to do.
+    """What the dashboard shows: the ONE active track with its progress, the recommended track (only named), and the next lesson to do.
 
     Two database statements: your name and recommended track; then every track with its modules and lessons and your ticks.
     (It used to ask once per track and load every lesson's long notes just to count them.)"""
-    me = db.execute(select(Profile.full_name, Profile.recommended_track_id).where(Profile.id == user.id)).first()
+    me = db.execute(select(Profile.full_name, Profile.recommended_track_id, Profile.active_track_id).where(Profile.id == user.id)).first()
     if me is None:
         raise HTTPException(status_code=404, detail="Profile not found.")
-    full_name, recommended_id = me
+    full_name, recommended_id, active_id = me
+    if active_id is None:  # a learner who made progress before "active track" existed is moved into the track they last worked in (once)
+        from app import learning_state  # imported here: learning_state itself needs this file
+
+        adopted = learning_state.active_track(db, db.get(Profile, user.id))
+        active_id = adopted.id if adopted else None
 
     rows = db.execute(
         select(Track.id, Track.slug, Track.title, Module.title, Lesson.id, Lesson.title, Progress.id.is_not(None))
@@ -291,6 +296,7 @@ def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(
         .outerjoin(Module, Module.track_id == Track.id)
         .outerjoin(Lesson, Lesson.module_id == Module.id)
         .outerjoin(Progress, and_(Progress.lesson_id == Lesson.id, Progress.user_id == user.id, Progress.completed_at.is_not(None)))
+        .where(Track.id.in_([i for i in (active_id, recommended_id) if i]))  # ONE track at a time: progress in other tracks is kept, but not shown here
         .order_by(Track.position, Track.title, Module.order, Lesson.order)
     ).all()
 
@@ -304,7 +310,10 @@ def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(
     tracks = []
     candidates = []
     completed_total = 0
+    recommended_entry = by_track.get(recommended_id)
     for entry in by_track.values():
+        if entry["id"] != active_id:
+            continue  # only the active track is listed (the recommended one is only named, below)
         finished = sum(1 for lesson in entry["lessons"] if lesson["done"])
         completed_total += finished
         tracks.append(
@@ -314,15 +323,14 @@ def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(
                 "lesson_count": len(entry["lessons"]),
                 "completed_count": finished,
                 "recommended": recommended_id == entry["id"],
+                "active": active_id == entry["id"],
             }
         )
         candidates.append((finished, entry))
 
-    # The next lesson: in the recommended track, otherwise in the track you have made most progress in.
+    # The next lesson: in the active track.
     next_lesson = None
-    chosen = next((c for c in candidates if c[1]["id"] == recommended_id), None)
-    if chosen is None and any(c[0] for c in candidates):
-        chosen = max(candidates, key=lambda c: c[0])
+    chosen = candidates[0] if candidates else None
     if chosen:
         upcoming = next((lesson for lesson in chosen[1]["lessons"] if not lesson["done"]), None)
         if upcoming:
@@ -330,7 +338,9 @@ def dashboard(user: AuthUser = Depends(get_current_user), db: Session = Depends(
 
     return {
         "full_name": full_name,
-        "recommended_track_slug": next((t["slug"] for t in tracks if t["recommended"]), None),
+        "recommended_track_slug": recommended_entry["slug"] if recommended_entry else None,
+        "recommended_track_title": recommended_entry["title"] if recommended_entry else None,
+        "active_track_slug": next((t["slug"] for t in tracks if t["active"]), None),
         "needs_onboarding": recommended_id is None,
         "tracks": tracks,
         "completed_lessons": completed_total,

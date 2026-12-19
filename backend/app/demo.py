@@ -25,7 +25,7 @@ from app.config import settings
 from app.embeddings import embed
 from app.models import (
     Base, Certificate, ChapterProgress, ChatMessage, DemoSession, Lesson, Module, PortfolioProfile, PortfolioProject, Profile,
-    ProjectBrief, Progress, Roadmap, Track, UserSkill, utcnow,
+    ProjectBrief, Progress, Roadmap, Track, UserSkill, VideoPosition, utcnow,
 )
 from app.roles import MILESTONE_KEYS, ROLE_BY_SLUG
 from app.routes_learning import ordered_lessons
@@ -177,6 +177,7 @@ def seed_learner(db: Session) -> Profile:
         bio="I finished OND Business Administration and I am learning data analysis to find remote work. (Demo account: sample content.)",
         onboarding_text="I finished OND Business Admin, I use Excel a little, I want remote work.",
         recommended_track_id=story.id if story else None, portfolio_public=False, created_at=now, updated_at=now,
+        active_track_id=story.id if story else None, active_track_at=now,  # Data Analysis is her ONE active track
     )
     profile.profile_embedding = embed("data analysis Excel remote work beginner laptop Kwara Nigeria AI")
     db.add(profile)
@@ -193,6 +194,8 @@ def seed_learner(db: Session) -> Profile:
         video = course.main_video(db, story.id)
         chapters = course.chapters_of(db, video.id) if video else []
         rows += [ChapterProgress(user_id=profile.id, chapter_id=c.id) for c in chapters[: len(chapters) // 2]]
+        if video and len(chapters) > len(chapters) // 2:  # she resumes at her current chapter: the video starts there
+            rows.append(VideoPosition(user_id=profile.id, video_id=video.id, seconds=float(chapters[len(chapters) // 2].start_seconds)))
 
     # --- Digital Marketing with AI: finished (over the 80% of chapters a certificate needs), with a sample certificate
     if finished:

@@ -1182,6 +1182,31 @@ Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want
 
 ---
 
+## Phase 21: Save and resume learning, portfolio checklist and next steps, one track at a time — requested by Faridat, 19 Dec 2026
+
+### Step 21.1 (PART 3 first: save and resume learning, bug fix)
+**Faridat reported:** after "Start learning", going to Opportunities and coming back to Learn "starts all over again": track and progress not remembered.
+
+**Cause (found by reading the code):**
+1. **"Start learning" saved nothing.** It was a plain link to the first lesson. The server never learned which track the learner chose.
+2. **The button was decided only by finished lesson quizzes** (`completed_count`). Watching the video and ticking chapters (the main way to learn since Phase 15) never counted, so a learner who had ticked 20 chapters still saw "Start learning".
+3. **The video position was never stored anywhere**, so the video always started at 0:00.
+4. The dashboard listed every track and picked "the next lesson" by guesswork (the recommended or the track with most quizzes), not by what the learner was actually doing.
+5. (Secondary) pages keep remembered answers for 15 seconds; after progress changes made without a save there is a short window of stale answers. Every real save already clears them, and the new position save clears them when the learner leaves.
+
+**Fix:**
+- New `profiles.active_track_id` (+ `active_track_at`). `PUT /api/me/active-track` saves the track on the server the moment "Start learning" is pressed. `GET /api/me/learning` returns, from the database: the active track, chapters done/needed, the next chapter, quizzes, lessons and the saved video position.
+- New table `video_positions` and `PUT /api/videos/{id}/position`. The player reports its time (YouTube sends it about twice a second); the page saves it about every 15 seconds while it changes, and once more when the learner leaves (closing the tab, hiding the tab on a phone, moving to another page) using a `keepalive` request. The video resumes from that second ("Resume the video at 5:51:15"; pressing the thumbnail also resumes there).
+- Learn page, dashboard and track page show **"Continue learning: <track> — Chapter X: <title>"** read from the server. A learner never sees "Start learning" again for the track they follow (the header says "Continue learning").
+- Learners who made progress before this feature are moved (once, and saved) into the track they last worked in, so nobody loses their place.
+- Every progress change was already saved by the server (chapter ticks, quizzes, project milestones); the learning state reads them from the database, so it is identical after navigating, refreshing, logging out and in, or on another device. The dashboard now shows only the active track.
+- Demo learner: Data Analysis is her one active track, her video resumes at chapter 36.
+**Files:** `backend/app/learning_state.py`, `routes_me.py` (new), `models.py`, `init_db.py` (adds the two profile columns and the table), `routes_course.py`, `course.py`, `routes_learning.py` (dashboard), `demo.py`; `frontend/src/lib/videoPosition.ts`, `lib/learning.ts`, `components/Continue.tsx`, `components/Course.tsx`, `components/ui.tsx` (ConfirmDialog), `pages/Tracks.tsx`, `pages/Dashboard.tsx`, `lib/api.ts`, `lib/useLoad.ts` (`skip`). Tests: `backend/tests/test_resume.py` (17), `frontend/src/Resume.test.tsx` (13); four older dashboard tests were updated to the one-track dashboard.
+**My own runs:** backend `pytest` 898 passed; frontend `npm test` 271 passed; `tsc`, lint clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

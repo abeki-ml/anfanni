@@ -501,3 +501,40 @@ export function CheckboxField({
     </div>
   )
 }
+
+/* ---------- Confirm dialog ---------- */
+
+// A question the person must answer before something that is hard to undo (for example changing track).
+export function ConfirmDialog({
+  title, children, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel, busy = false,
+}: {
+  title: string
+  children: ReactNode
+  confirmLabel: string
+  cancelLabel?: string
+  onConfirm: () => void
+  onCancel: () => void
+  busy?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onCancel}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-body`}
+        className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-line bg-surface p-6"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.key === 'Escape' && onCancel()}
+      >
+        <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
+        <div id={`${id}-body`} className="flex flex-col gap-2 text-base text-muted">{children}</div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+          <Button onClick={onConfirm} loading={busy} autoFocus>{confirmLabel}</Button>
+        </div>
+      </div>
+    </div>
+  )
+}

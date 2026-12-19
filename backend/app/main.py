@@ -26,7 +26,7 @@ from app.auth import AuthUser, get_current_user, require_admin, warm_up_login_ke
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, utcnow
-from app import routes_admin, routes_ai, routes_build, routes_course, routes_demo, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_roadmap, routes_stats, whatsapp
+from app import routes_admin, routes_ai, routes_build, routes_course, routes_demo, routes_me, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_roadmap, routes_stats, whatsapp
 from app.schemas import ProfileIn, ProfileOut
 
 logger = logging.getLogger("anfanni.main")
@@ -209,6 +209,7 @@ app.include_router(routes_match.admin_router)
 app.include_router(routes_stats.router)
 app.include_router(routes_build.router)
 app.include_router(routes_build.admin_router)
+app.include_router(routes_me.router)
 app.include_router(routes_course.router)
 app.include_router(routes_demo.router)
 app.include_router(routes_course.admin_router)

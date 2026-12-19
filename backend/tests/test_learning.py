@@ -289,12 +289,13 @@ def test_every_track_has_a_capstone_project_whose_rubric_adds_up_to_100(db):
         assert projects[0].skills_verified, slug
 
 
-def test_the_dashboard_lists_tracks_from_beginner_to_advanced(api, db):
+def test_the_dashboard_lists_only_the_one_active_track_and_names_the_others_nowhere(api, db):
     seeded(db)
     make_profile(db)
+    assert api.get("/api/dashboard", headers=login()).json()["tracks"] == []  # nothing chosen yet: no track is listed
+    api.put("/api/me/active-track", json={"slug": "data-analysis"}, headers=login())
     board = api.get("/api/dashboard", headers=login()).json()
-    assert [t["slug"] for t in board["tracks"]] == [
-        "digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
+    assert [t["slug"] for t in board["tracks"]] == ["data-analysis"] and board["active_track_slug"] == "data-analysis"
 
 
 def test_a_new_learner_can_complete_a_lesson_in_a_new_track(api, db):

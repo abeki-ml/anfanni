@@ -106,6 +106,7 @@ def progress_summary(chapters: list[VideoChapter], done: set[uuid.UUID]) -> dict
         "continue_from": {"id": str(first_open.id), "position": first_open.position, "title": first_open.title, "start_seconds": first_open.start_seconds}
         if first_open and count
         else None,
+        "next": {"id": str(first_open.id), "position": first_open.position, "title": first_open.title, "start_seconds": first_open.start_seconds} if first_open else None,
         "complete": bool(total) and count == total,
         "needed_for_certificate": chapters_needed(total),
         "enough_for_certificate": bool(total) and count >= chapters_needed(total),

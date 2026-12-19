@@ -13,7 +13,7 @@ from app import course
 from app.auth import AuthUser, get_current_user, get_optional_user, has_profile, require_admin
 from app.config import settings
 from app.database import get_db
-from app.models import Certificate, ChapterProgress, Profile, Track, TrackVideo, VideoChapter, utcnow
+from app.models import Certificate, ChapterProgress, Profile, Track, TrackVideo, VideoChapter, VideoPosition, utcnow
 
 router = APIRouter(prefix="/api")
 admin_router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -32,8 +32,9 @@ def cert_payload(db: Session, certificate: Certificate, track: Track) -> dict:
     return course.certificate_payload(certificate, track, demo=is_demo)
 
 
-def video_payload(video: TrackVideo, chapters: list[VideoChapter], done: set[uuid.UUID] | None) -> dict:
+def video_payload(video: TrackVideo, chapters: list[VideoChapter], done: set[uuid.UUID] | None, position: float | None = None) -> dict:
     return {
+        "position_seconds": position,  # where this learner stopped (None for a visitor)
         "id": str(video.id),
         "kind": video.kind,
         "youtube_id": video.youtube_id,
@@ -59,9 +60,10 @@ def get_course(slug: str, user: AuthUser | None = Depends(get_optional_user), db
     chapters_by_video = {v.id: course.chapters_of(db, v.id) for v in videos}
     done = course.done_chapter_ids(db, user.id, [c.id for chs in chapters_by_video.values() for c in chs]) if user else set()
     main = next((v for v in videos if v.kind == "main"), None)
+    positions = {row.video_id: row.seconds for row in db.scalars(select(VideoPosition).where(VideoPosition.user_id == user.id, VideoPosition.video_id.in_([v.id for v in videos])))} if user and videos else {}
     return {
         "track": {"slug": track.slug, "title": track.title},
-        "videos": [video_payload(v, chapters_by_video[v.id], done if user else None) for v in videos],
+        "videos": [video_payload(v, chapters_by_video[v.id], done if user else None, positions.get(v.id, 0.0) if user else None) for v in videos],
         "progress": course.progress_summary(chapters_by_video[main.id], done) if main else None,
         "go_deeper": track.go_deeper or [],
     }

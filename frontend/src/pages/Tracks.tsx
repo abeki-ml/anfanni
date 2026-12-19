@@ -1,9 +1,11 @@
 // The learning tracks: the list (beginner to advanced) and one page per track.
 
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowRight, BookOpen, CircleCheck, Clock, Laptop } from 'lucide-react'
-import { Badge, ButtonLink, Card, EmptyState, ErrorState, LoadingState, PageHeader, ProgressBar, Section, Table } from '../components/ui'
-import { getTrack, getTracks } from '../lib/api'
+import { Badge, Button, ButtonLink, Card, ConfirmDialog, EmptyState, ErrorState, LoadingState, Notice, PageHeader, ProgressBar, Section, Table } from '../components/ui'
+import { ContinueCard } from '../components/Continue'
+import { ApiError, getLearning, getTrack, getTracks, setActiveTrack } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useLoad } from '../lib/useLoad'
 import { CACHE } from '../lib/prefetch'
@@ -11,12 +13,21 @@ import { CourseSection } from '../components/Course'
 
 export function TrackList() {
   const page = useLoad(getTracks, [], { cache: CACHE.tracks })
+  const { session } = useAuth()
+  const learning = useLoad(getLearning, [Boolean(session)], { cache: 'learning', skip: !session })
+  const active = learning.status === 'ready' ? learning.data.active_track : null
   return (
     <>
       <PageHeader
         title="Learning tracks"
         subtitle="Pick a path. Each lesson has a short note, a video or free course, a quiz and a practice task. Start free, on your phone if that is what you have."
       />
+      {learning.status === 'ready' && active && (
+        <div className="mb-10 flex flex-col gap-3">
+          <ContinueCard learning={learning.data} />
+          <p className="text-sm text-muted">You follow one track at a time. The other tracks below are for browsing: you can switch, and your progress here is kept.</p>
+        </div>
+      )}
       {page.status === 'loading' && <LoadingState label="Loading tracks…" variant="grid" />}
       {page.status === 'error' && <ErrorState message={page.message} onRetry={page.retry} />}
       {page.status === 'ready' &&
@@ -69,6 +80,27 @@ export function TrackPage() {
   const { slug = '' } = useParams()
   const { session } = useAuth()
   const page = useLoad(() => getTrack(slug), [slug, Boolean(session)], { cache: CACHE.track })
+  const learning = useLoad(getLearning, [Boolean(session)], { cache: 'learning', skip: !session })
+  const [confirming, setConfirming] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+  const current = learning.status === 'ready' ? learning.data.active_track : undefined // undefined = not known yet, null = no active track
+
+  // "Start learning" saves the active track on the server AT ONCE. If another track is active, the learner is asked first.
+  async function start(confirm = false) {
+    setStarting(true)
+    setStartError(null)
+    try {
+      await setActiveTrack(slug, confirm)
+      setConfirming(false)
+      if (learning.status === 'ready') learning.reload()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409 && !confirm) setConfirming(true)
+      else setStartError(error instanceof ApiError ? error.message : 'Could not save your choice. Please try again.')
+    } finally {
+      setStarting(false)
+    }
+  }
 
   if (page.status === 'loading') return <LoadingState label="Loading track…" variant="page" />
   if (page.status === 'error') {
@@ -86,7 +118,6 @@ export function TrackPage() {
 
   const track = page.data
   const percent = track.lesson_count ? (100 * track.completed_count) / track.lesson_count : 0
-  const startTo = track.next_lesson_id ? `/lessons/${track.next_lesson_id}` : null
 
   return (
     <>
@@ -100,17 +131,31 @@ export function TrackPage() {
           </>
         }
         actions={
-          session ? (
-            startTo ? (
-              <ButtonLink to={startTo}>{track.completed_count ? 'Continue learning' : 'Start learning'}</ButtonLink>
-            ) : track.lesson_count > 0 ? (
-              <Badge variant="success">All ready lessons completed</Badge>
-            ) : null
-          ) : (
+          !session ? (
             <ButtonLink to="/auth?mode=signup">Sign up to start</ButtonLink>
+          ) : current === undefined ? null : current?.slug === slug ? (
+            <ButtonLink to="#watch">Continue learning</ButtonLink> // never "Start learning" again for the track you follow
+          ) : current ? (
+            <Button loading={starting} onClick={() => void start(false)}>Switch to this track</Button>
+          ) : (
+            <Button loading={starting} onClick={() => void start(false)}>Start learning</Button>
           )
         }
       />
+      {startError && <Notice tone="error" className="mb-6">{startError}</Notice>}
+      {confirming && current && (
+        <ConfirmDialog
+          title={`Change your track to ${track.title}?`}
+          confirmLabel={`Yes, switch to ${track.title}`}
+          onConfirm={() => void start(true)}
+          onCancel={() => setConfirming(false)}
+          busy={starting}
+        >
+          <p>You follow one track at a time. Right now that is <strong>{current.title}</strong>.</p>
+          <p>Your progress in {current.title} is saved but hidden. If you switch back later, you continue exactly where you stopped.</p>
+          <p>Your dashboard, portfolio checklist and target role will change to {track.title}.</p>
+        </ConfirmDialog>
+      )}
 
       <div className="flex flex-col gap-10">
         <div className="grid gap-4 sm:grid-cols-2">

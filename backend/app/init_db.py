@@ -25,6 +25,8 @@ COLUMN_UPGRADES = [
     "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_url varchar(600)",
     "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_origin varchar(10)",
     "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_checked_at timestamptz",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS active_track_id uuid REFERENCES tracks(id) ON DELETE SET NULL",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS active_track_at timestamptz",
     "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_via varchar(160)",
     "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_page_url varchar(600)",
     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false",

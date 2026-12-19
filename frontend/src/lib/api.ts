@@ -220,6 +220,8 @@ export type QuizResult = {
 }
 
 export type DashboardOut = {
+  active_track_slug?: string | null
+  recommended_track_title?: string | null
   full_name: string
   recommended_track_slug: string | null
   needs_onboarding: boolean
@@ -708,6 +710,7 @@ export type CourseVideo = {
   creator: string
   embeddable: boolean
   watch_url: string
+  position_seconds?: number | null // where this learner stopped (null for a visitor)
   chapters: CourseChapter[]
 }
 export type CourseProgress = {
@@ -716,6 +719,7 @@ export type CourseProgress = {
   percent: number
   continue_from: { id: string; position: number; title: string; start_seconds: number } | null
   complete: boolean
+  next?: { id: string; position: number; title: string; start_seconds: number } | null // the first chapter not ticked yet
   needed_for_certificate?: number // 80% of the chapters, rounded up
   enough_for_certificate?: boolean
 }
@@ -997,3 +1001,37 @@ export async function adminUploadFlyer(id: string, file: File): Promise<AdminOpp
 }
 export const adminRemoveFlyer = (id: string) => request<AdminOpportunity>(`/api/admin/opportunities/${id}/image`, { method: 'DELETE', ...admin })
 export const adminFetchFlyer = (id: string) => request<AdminOpportunity>(`/api/admin/opportunities/${id}/image/fetch`, { method: 'POST', timeoutMs: 30000, ...admin })
+
+/* ---------- Learning state: the one active track, where I stopped (Phase 21) ---------- */
+
+export type NextChapter = { id: string; position: number; title: string; start_seconds: number }
+export type LearningState = {
+  active_track: { slug: string; title: string; level: string | null } | null
+  recommended?: { slug: string; title: string } | null
+  chapters?: { done: number; total: number; percent: number; needed: number; enough: boolean; next: NextChapter | null; video_id: string | null; position_seconds: number }
+  quizzes?: { passed: number; total: number }
+  lessons?: { done: number; total: number; next: { id: string; title: string } | null }
+}
+export const getLearning = () => request<LearningState>('/api/me/learning', { auth: true })
+// "Start learning" / "Change track": saved on the server at once. confirmSwitch is needed when another track is active.
+export const setActiveTrack = (slug: string, confirmSwitch = false) =>
+  request<LearningState>('/api/me/active-track', { method: 'PUT', body: { slug, confirm_switch: confirmSwitch }, auth: true })
+
+// The video position is saved often (every ~15 seconds), so it must NOT wipe the page memory each time (request() does that after a save).
+// Leaving the page: `keepalive` lets the browser finish the request even while the page closes.
+export async function saveVideoPosition(videoId: string, seconds: number, leaving = false): Promise<void> {
+  if (API.missing) return
+  const token = await accessToken()
+  if (!token) return
+  try {
+    await fetch(`${API_URL}/api/videos/${encodeURIComponent(videoId)}/position`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ seconds: Math.max(0, Math.round(seconds * 10) / 10) }),
+      keepalive: leaving,
+    })
+    if (leaving) forgetEverything() // the next page must read the new position from the server
+  } catch {
+    // a missed save is retried by the next one
+  }
+}

@@ -286,10 +286,11 @@ def test_the_lesson_page_is_three_statements_with_the_right_neighbours(api, db, 
 def test_the_dashboard_is_two_statements_however_many_tracks_there_are(api, db, counter):
     seed_content(db)
     make_profile(db)
+    api.put("/api/me/active-track", json={"slug": "data-analysis"}, headers=login())
     counter.reset()
     body = api.get("/api/dashboard", headers=login()).json()
     assert counter.count == 2
-    assert [t["slug"] for t in body["tracks"]] == ["digital-marketing-ai", "data-analysis", "ai-automation-agents", "ai-engineering", "ml-engineering"]
+    assert [t["slug"] for t in body["tracks"]] == ["data-analysis"]  # only the active track, however many exist
     assert body["completed_lessons"] == 0
 
 
@@ -306,9 +307,9 @@ def test_the_dashboard_counts_ticks_per_track_and_picks_the_next_lesson(api, db)
     db.commit()
     body = api.get("/api/dashboard", headers=login()).json()
     by_slug = {t["slug"]: t for t in body["tracks"]}
-    assert by_slug["digital-marketing-ai"]["completed_count"] == 2 and by_slug["ai-engineering"]["completed_count"] == 0
+    assert list(by_slug) == ["digital-marketing-ai"] and by_slug["digital-marketing-ai"]["completed_count"] == 2  # moved into the track they last worked in
     assert body["completed_lessons"] == 2
-    assert body["next_lesson"]["track_title"] == "Digital Marketing with AI"  # the track with the most progress
+    assert body["next_lesson"]["track_title"] == "Digital Marketing with AI"
     profile.recommended_track_id = marketing.id
     db.commit()
     assert api.get("/api/dashboard", headers=login()).json()["recommended_track_slug"] == "digital-marketing-ai"

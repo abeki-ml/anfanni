@@ -3,7 +3,8 @@
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section, SectionSkeleton } from '../components/ui'
-import { getDashboard, getEvents, getMatches, getRoadmap } from '../lib/api'
+import { ContinueCard } from '../components/Continue'
+import { getDashboard, getEvents, getLearning, getMatches, getRoadmap } from '../lib/api'
 import { formatEventWhen } from '../lib/format'
 import { nextStep, percentDone } from '../lib/roadmap'
 import { useLoad } from '../lib/useLoad'
@@ -105,6 +106,7 @@ function BestMatches() {
 
 export default function Dashboard() {
   const page = useLoad(getDashboard, [], { cache: CACHE.dashboard })
+  const learning = useLoad(getLearning, [], { cache: 'learning' })
 
   if (page.status === 'loading') return <LoadingState label="Loading your dashboard…" variant="list" />
   if (page.status === 'error') {
@@ -137,6 +139,21 @@ export default function Dashboard() {
           </Card>
         )}
 
+        {learning.status === 'ready' && learning.data.active_track ? (
+          <ContinueCard learning={learning.data} />
+        ) : learning.status === 'ready' ? (
+          <Card className="flex flex-col items-start gap-3">
+            <h2 className="text-xl font-semibold">Choose your track</h2>
+            <p className="max-w-xl text-muted">
+              You follow one track at a time, and everything here (progress, portfolio checklist, AI Guide) is about it.
+              {learning.data.recommended ? ` We recommend ${learning.data.recommended.title}.` : ''}
+            </p>
+            <ButtonLink to={learning.data.recommended ? `/tracks/${learning.data.recommended.slug}` : '/tracks'}>
+              {learning.data.recommended ? `See ${learning.data.recommended.title}` : 'Browse the tracks'}
+            </ButtonLink>
+          </Card>
+        ) : null}
+
         <Section title="Next up">
           {board.next_lesson ? (
             <Card className="flex flex-col items-start gap-3">
@@ -164,7 +181,8 @@ export default function Dashboard() {
 
         <RoadmapCard />
 
-        <Section title="Your progress" action={<Link to="/tracks" className="text-sm font-medium text-brand underline underline-offset-2">All tracks</Link>}>
+        <Section title="Your progress" action={<Link to="/tracks" className="text-sm font-medium text-brand underline underline-offset-2">Browse tracks</Link>}>
+          {board.tracks.length === 0 && <p className="text-sm text-muted">Your progress appears here once you start a track.</p>}
           <ul className="flex flex-col gap-3">
             {board.tracks.map((track) => (
               <li key={track.slug}>

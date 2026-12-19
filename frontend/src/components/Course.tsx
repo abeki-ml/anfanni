@@ -5,7 +5,7 @@
 // We use YouTube's own player in its privacy mode (youtube-nocookie) and always credit the creator. We never copy a video.
 
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Award, CircleCheck, ExternalLink as ExternalIcon, Play, CirclePlay } from 'lucide-react'
 import { Badge, Button, ButtonLink, Card, CheckboxField, ErrorState, Notice, ProgressBar, Section, Skeleton, TextField } from './ui'
 import {
@@ -14,6 +14,7 @@ import {
 } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useLoad } from '../lib/useLoad'
+import { usePositionSaver } from '../lib/videoPosition'
 
 function clock(seconds: number): string {
   const h = Math.floor(seconds / 3600)
@@ -26,7 +27,7 @@ function clock(seconds: number): string {
 const EMBED_ORIGIN = 'https://www.youtube-nocookie.com'
 
 // The picture first, the real player only after a press. `start` jumps to a time; changing it reloads the player there.
-export function LazyPlayer({ video, start = 0, play, onPlay }: { video: CourseVideo; start?: number; play: boolean; onPlay: () => void }) {
+export function LazyPlayer({ video, start = 0, play, onPlay, onTime }: { video: CourseVideo; start?: number; play: boolean; onPlay: () => void; onTime?: (seconds: number) => void }) {
   const [blocked, setBlocked] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
 
@@ -36,15 +37,17 @@ export function LazyPlayer({ video, start = 0, play, onPlay }: { video: CourseVi
     const listen = (event: MessageEvent) => {
       if (event.origin !== EMBED_ORIGIN || event.source !== frame.current?.contentWindow || typeof event.data !== 'string') return
       try {
-        const data = JSON.parse(event.data) as { event?: string; info?: number }
+        const data = JSON.parse(event.data) as { event?: string; info?: number | { currentTime?: number } }
         if (data.event === 'onError' && (data.info === 101 || data.info === 150 || data.info === 153)) setBlocked(true)
+        // YouTube reports the playing time about twice a second once we have said "listening": that is what we save.
+        if (data.event === 'infoDelivery' && typeof data.info === 'object' && typeof data.info?.currentTime === 'number') onTime?.(data.info.currentTime)
       } catch {
         // not a message we understand
       }
     }
     window.addEventListener('message', listen)
     return () => window.removeEventListener('message', listen)
-  }, [play])
+  }, [play, onTime])
 
   const canEmbed = video.embeddable && !blocked
   return (
@@ -147,6 +150,11 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
   const [jump, setJump] = useState<{ start: number; play: boolean }>({ start: 0, play: false })
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const reportTime = usePositionSaver(main?.id ?? null, loggedIn && Boolean(main)) // saves where the video stopped, on the server
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#watch') document.getElementById('watch')?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
 
   async function toggle(chapter: CourseChapter) {
     setBusy(chapter.id)
@@ -169,11 +177,22 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
       </Section>
     )
   }
-  const activeId = progress?.continue_from?.id
+  const activeId = (progress?.next ?? progress?.continue_from)?.id
+  const resumeAt = loggedIn && (main.position_seconds ?? 0) > 5 ? (main.position_seconds as number) : 0
+  const next = progress?.next ?? null
   return (
     <>
+      <div id="watch" className="scroll-mt-20" />
       <Section title="Watch the full course">
-        <LazyPlayer video={main} start={jump.start} play={jump.play} onPlay={() => setJump({ start: 0, play: true })} />
+        {loggedIn && next && (
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-brand/40 bg-brand/5 p-4">
+            <p className="font-semibold" data-testid="course-continue">Continue learning: {trackTitle} — Chapter {next.position}: {next.title}</p>
+            <Button onClick={() => setJump({ start: resumeAt || next.start_seconds, play: true })}>
+              {resumeAt ? `Resume the video at ${clock(resumeAt)}` : `Start chapter ${next.position}`}
+            </Button>
+          </div>
+        )}
+        <LazyPlayer video={main} start={jump.start} play={jump.play} onPlay={() => setJump({ start: resumeAt, play: true })} onTime={reportTime} />
 
         {progress && progress.total > 0 && (
           <div className="flex flex-col gap-2">
@@ -183,7 +202,7 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
                 {progress.needed_for_certificate ? ` · ${progress.needed_for_certificate} (80%) are needed for the certificate` : ''}
               </span>
               {progress.continue_from && (
-                <Button size="sm" onClick={() => setJump({ start: progress.continue_from!.start_seconds, play: true })}>
+                <Button size="sm" variant="secondary" onClick={() => setJump({ start: progress.continue_from!.start_seconds, play: true })}>
                   Continue from chapter {progress.continue_from.position}: {progress.continue_from.title}
                 </Button>
               )}
