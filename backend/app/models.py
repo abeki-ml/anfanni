@@ -363,6 +363,8 @@ class Opportunity(Timestamps, Base):
     image_url: Mapped[str | None] = mapped_column(String(600))  # about 1200 px wide, webp
     image_origin: Mapped[str | None] = mapped_column(String(10))  # "fetched" from the official page, or "uploaded" by an admin
     image_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when we last tried to fetch one
+    image_via: Mapped[str | None] = mapped_column(String(160))  # where the picture came from, e.g. "official page: og:image"
+    image_page_url: Mapped[str | None] = mapped_column(String(600))  # the page the picture was taken from (shown as the link next to "Image: ...")
 
 
 class Match(Timestamps, Base):

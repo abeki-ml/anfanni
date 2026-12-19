@@ -157,6 +157,20 @@ describe('the detail page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('says plainly when the picture is only the organiser\'s brand image from their homepage', async () => {
+    answers['/api/opportunities/a1'] = { ...(answers['/api/opportunities/a1'] as object), image_via: 'organiser homepage: brand image', image_page_url: 'https://kwara-ai.example.org/' }
+    renderApp('/opportunities/a1')
+    await screen.findByAltText('AI Summit flyer')
+    expect(screen.getByText(/Image: Kwara AI \(the organiser's brand image from their homepage\)/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: "Organiser's homepage" }).getAttribute('href')).toBe('https://kwara-ai.example.org/')
+  })
+
+  it('links the picture to the page it was taken from, for example an event listing', async () => {
+    answers['/api/opportunities/a1'] = { ...(answers['/api/opportunities/a1'] as object), image_via: 'event listing (lu.ma): og:image', image_page_url: 'https://lu.ma/kwara-ai' }
+    renderApp('/opportunities/a1')
+    expect((await screen.findByRole('link', { name: 'Official page' })).getAttribute('href')).toBe('https://lu.ma/kwara-ai')
+  })
+
   it('shows a placeholder and no credit when there is no flyer', async () => {
     renderApp('/opportunities/b1')
     await screen.findByRole('heading', { level: 1, name: 'Data Internship' })

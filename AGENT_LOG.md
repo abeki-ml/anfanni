@@ -1105,6 +1105,83 @@ I cannot know your number without reading `backend/.env`, so I searched for **ph
 
 ---
 
+## Phase 20: Pictures for (almost) every opportunity and event — requested by Faridat, 19 Dec 2026
+
+### Step 20.1 (what was wrong, the fixes, the result)
+**Faridat asked:** (first, "keep my phone number, don't scrub it": done, nothing was changed) make as many items as possible show a real picture: fix the failures, add fallbacks (twitter:image, first large page picture; the official event listing; the organiser's homepage brand image), never use AI-made or unrelated pictures, re-run for all items, and give a table plus the list of items still without a picture.
+
+**The command output was not pasted** (the message still said "[PASTE OUTPUT HERE]"), so I ran `python -m app.fetch_images` myself against your own database and Supabase (as you asked). Findings:
+- **Supabase is fine.** Keys, storage and the bucket work: **30 of the 39 items already had a picture** saved, and a stored picture loads publicly (HTTP 200, `image/webp`). So "most show a placeholder" was not because of storage.
+- **Likely reason you still saw placeholders:** the **"Low-data mode: hide pictures"** switch. It is the same switch as the lesson "text only" mode, so if it was ever ticked in a lesson, every picture is hidden everywhere. Untick it on the Opportunities page. (The API answer for each card does contain the picture addresses: checked against your real database.) Also restart the backend if it was running before `python -m app.init_db` added the new columns.
+- **The 9 real failures** (and their causes): 3MTT ×2 and IndabaX: the page has no preview picture; Google Summer of Code and Data Science Nigeria ×2: the page's own preview address returns 404; HNG: its preview picture is a tiny logo; ALX: the link redirected to plain `http://`; HacKwara: the source is a LinkedIn page (login wall).
+**Changes (all in `backend/app/images.py` unless noted):**
+1. For each page the picture candidates are tried in order: `og:image` → `twitter:image` → the page's preview link → the first **large** picture in the page (≥ 400 px wide; skipping anything named or described as logo, icon, sprite, avatar, badge, etc., svg, gif, data: and tiny ones). A candidate that fails (404, too small) no longer ends the search: the next one is tried.
+2. Pages are tried in order: the official page(s), then the **official event listing** (`lu.ma`, `luma.com`, Eventbrite, Meetup, GDG/Bevy `community.dev`), then the **organiser's homepage brand image** (og:image/twitter:image, a logo, or the site's big icon; ≥ 200 px). For items whose source is a news site or aggregator, the registration/listing page is tried *before* the article.
+3. The organiser's homepage is only ever the organiser's: the homepage in our communities list whose name matches, or the front page of an **official** source. **Never** a news site's homepage, and never LinkedIn, Facebook, Instagram, X, Medium, YouTube or similar (they hide pictures behind a login).
+4. `http://` links (and redirects to `http://`) are asked for over `https://`; plain http is never fetched.
+5. New columns `image_via` and `image_page_url` (added by `python -m app.init_db`) remember where each picture came from. The detail page credits correctly: the organiser for its own page, event listing or homepage ("the organiser's brand image from their homepage"), but the **news site's name** for a picture from a news article, and links to the page it came from. Picture boxes now have a white background so transparent logos stay visible in dark mode (`frontend/src/components/Flyer.tsx`).
+6. Safety/speed: one item may take at most 75 seconds and one download 20 seconds, DNS lookups at most 8 seconds (the first full run was slow and was stopped by the 15-minute limit: some sites answer very slowly). All earlier safety rules are unchanged (public addresses only, 5 MB, 10 s, only real jpg/png/webp, our own file names).
+7. `python -m app.fetch_images` now has `--refresh`, `--unrecorded`, flushes its output as it goes, and ends with a table (item, picture, source used, reason).
+No AI image was made. A news article's picture is only taken from the item's own source page or its registration page.
+
+**Result: 37 of 39 items now have a real picture** (it was 30). Items still without a picture:
+- **Google Summer of Code 2027**: the official site is a JavaScript app and its only preview picture (`/static/img/og-image.png`) answers "404 not found" on Google's own server; there is no other picture on the page and no organiser homepage to try.
+- **HacKwara**: its only official page is on LinkedIn (needs a login); no picture can be read.
+Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want one.
+
+**Table** (source used for each; "official page: og:image" etc.):
+| Item | Picture | Source used / reason |
+|---|---|---|
+| 3MTT × Google Career Certificate scholarships | yes | official page: large picture on the page |
+| 3MTT DeepTech_Ready programme | yes | official page: og:image |
+| 3MTT Delivery Network (general membership) | yes | official page: large picture on the page |
+| Airtel–3MTT NextGen Fellowship 2026 | yes | official page: og:image (news article, credited to legit.ng) |
+| ALX AI Career Essentials | yes | organiser homepage: brand image (the ALX logo) |
+| AWS Student Community Day Ilorin | yes | event listing (meetup.com): og:image |
+| Build With AI Ilorin | yes | event listing (GDG/Bevy): og:image |
+| Cloud Native Ilorin sessions | yes | official page: og:image |
+| Data Science Nigeria AI Bootcamp | yes | official page: large picture on the page |
+| Data Science Nigeria: free AI classes, AI Bootcamp and internship | yes | official page: large picture on the page |
+| develoPPP Ventures (Nov–Dec 2026 round) | yes | official page: og:image (credited to opportunitiesforyouth.org) |
+| DevFest Ilorin | yes | event listing (GDG/Bevy): og:image |
+| Founders Friday Ilorin | yes | event listing (luma.com): og:image |
+| Google Summer of Code 2027 | **no** | its only preview picture answers 404; JavaScript page with no other picture |
+| Hack4Dev | yes | event listing (luma.com): og:image |
+| HacKwara | **no** | official page is LinkedIn (login wall), nothing readable |
+| HNG Internship | yes | official page: large picture on the page (its og:image is a tiny logo) |
+| IIH SHIFT (Scaling Homegrown Innovations & Frontier Technologies) | yes | official page: og:image (credited to opportunitydesk.org) |
+| Ilorin DevBox Series: Cloud and AI on AWS | yes | event listing (luma.com): og:image |
+| Ilorin Innovation Challenge & Hackathon | yes | event listing (luma.com): og:image |
+| Ilorin Innovation Hub Accelerator | yes | official page: og:image |
+| Ilorin Innovation Hub Demo Day: The Convergence | yes | event listing (luma.com): og:image |
+| Ilorin Web3 Conference | yes | event listing (luma.com): og:image |
+| IndabaX Nigeria | yes | official page: large picture on the page |
+| Innovation Friday Series | yes | event listing (luma.com): og:image |
+| International Women's Day (IWD) Ilorin Summit | yes | event listing (luma.com): og:image |
+| Kwapreneur | yes | official page: og:image (news article, credited to dailytrust.com) |
+| Kwara AI Summit 2.0 | yes | official page: og:image |
+| Kwara Futures Exhibition | yes | official page: og:image |
+| KwaraBuild Tech Conference (KBTC) | yes | official page: og:image |
+| KWASSIP Youth Entrepreneurial Empowerment Scheme | yes | official page: og:image (news article) |
+| KWASU Tech Festival | yes | event listing (luma.com): og:image |
+| MetaMask Community Builder Night Ilorin | yes | event listing (luma.com): og:image |
+| Microsoft Data Centre Academy Skilling Bootcamp | yes | official page: og:image |
+| NACOSS TechFest (UNILORIN) | yes | event listing (lu.ma): og:image |
+| Outreachy | yes | official page: og:image |
+| Technical Workforce Development Programme (TWDP) | yes | official page: og:image |
+| Tony Elumelu Foundation Entrepreneurship Programme (2027 cycle) | yes | official page: og:image |
+| UNDP Young Africa Innovates (Kwara) | yes | official page: og:image |
+
+**I looked at all 37 pictures** (contact sheets of the stored thumbnails). All relate to their item, its organiser or the article about it. Three are not flyers, so check them and replace in Admin if you prefer: **Kwapreneur** (a portrait of a man, from a Daily Trust article about the programme), **HNG Internship** (a stock-style photo of two people from HNG's own page) and **Airtel–3MTT NextGen Fellowship** (a news photo of two men). Pictures taken from news sites belong to those sites; the card credits them by name and links the page, and an admin can remove any picture.
+
+**Files:** `backend/app/images.py`, `backend/app/fetch_images.py`, `backend/app/extract.py` (DNS lookup time limit), `backend/app/models.py`, `backend/app/init_db.py`, `backend/app/routes_opps.py` (new fields and the picture credit), `frontend/src/components/Flyer.tsx`, `FlyerAdmin.tsx`, `frontend/src/lib/api.ts`, `README.md`; tests in `backend/tests/test_images.py` (now 95: candidate order, page-picture rules, listing sites, organiser homepage rules, news sites never used as a homepage, https upgrade, time limits, credit) and `frontend/src/Flyers.test.tsx`.
+**Commands Faridat must run (from `backend/`):** `python -m app.init_db` (adds `image_via`, `image_page_url`; I already ran it on your database), and for new items later `python -m app.fetch_images`. Restart the backend.
+**My own runs (not Faridat's checks):** backend `pytest` 878 passed; frontend `npm test` 258 passed; `tsc`, lint and build clean. The real fetch ran against your database and Supabase; it saved or replaced pictures only for items without a recorded source and added the new columns' values. I did not push or deploy anything and I did not read `backend/.env`.
+**How Faridat checked it:** _(left empty for Faridat)_
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

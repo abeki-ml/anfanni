@@ -118,6 +118,16 @@ def source_name(opp: Opportunity) -> str | None:
     return opp.organiser_community or opp.organisation or host_of(opp.source_url)
 
 
+def image_credit(opp: Opportunity) -> str | None:
+    """Whose picture it is. The organiser, when the picture came from the organiser's own page, event listing or homepage (or an admin
+    uploaded it). When it came from a news or listing site's article, the credit names THAT website, so we never credit an organiser
+    for a photo a newspaper took."""
+    if not opp.image_url:
+        return None
+    from_other_site = (opp.image_via or "").startswith("official page") and opp.source_type in ("news", "aggregator")
+    return (host_of(opp.image_page_url or opp.source_url) if from_other_site else None) or source_name(opp)
+
+
 def official_link(opp: Opportunity) -> str | None:
     return (opp.registration_url or opp.application_url or opp.source_url) if opp.type == "event" else (opp.application_url or opp.registration_url or opp.source_url)
 
@@ -161,7 +171,9 @@ def card(opp: Opportunity, detail: bool = False) -> dict:
         "official_label": "Register" if opp.type == "event" else "Apply on official site",
         "image_thumb_url": opp.image_thumb_url,
         "image_url": opp.image_url,
-        "image_credit": source_name(opp) if opp.image_url else None,  # shown as "Image: <organiser or source>"
+        "image_credit": image_credit(opp),  # shown as "Image: <organiser or source>"
+        "image_via": opp.image_via if opp.image_url else None,
+        "image_page_url": (opp.image_page_url or opp.source_url) if opp.image_url else None,  # the page the picture was taken from
     }
     if detail:
         data.update(

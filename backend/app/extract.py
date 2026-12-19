@@ -10,6 +10,7 @@ AGENT_BRIEF.md Sections 7.9 and 12. Three safety ideas, in plain words:
 """
 
 import ipaddress
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 import json
 import re
 import socket
@@ -63,10 +64,14 @@ def host_is_allowed(host: str) -> bool:
 
 def resolve_ips(host: str) -> list[str]:
     """DNS lookup (a separate function so tests can replace it)."""
+    # getaddrinfo has no time limit of its own, so it runs in a helper thread that we stop waiting for after 8 seconds.
+    pool = ThreadPoolExecutor(max_workers=1)
     try:
-        return sorted({info[4][0] for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)})
-    except socket.gaierror as error:
+        return sorted({info[4][0] for info in pool.submit(socket.getaddrinfo, host, 443, proto=socket.IPPROTO_TCP).result(timeout=8)})
+    except (socket.gaierror, FuturesTimeout) as error:
         raise FetchError("That website address could not be found.") from error
+    finally:
+        pool.shutdown(wait=False)
 
 
 def check_url(url: str, *, trusted_only: bool = True) -> str:

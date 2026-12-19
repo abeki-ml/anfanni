@@ -8,7 +8,7 @@ import { flyerProblem } from '../lib/flyers'
 import { adminFetchFlyer, adminRemoveFlyer, adminUploadFlyer, type AdminOpportunity } from '../lib/api'
 
 export function FlyerAdmin({ item }: { item: AdminOpportunity }) {
-  const [current, setCurrent] = useState({ thumb: item.image_thumb_url, credit: item.image_credit })
+  const [current, setCurrent] = useState({ thumb: item.image_thumb_url, credit: item.image_credit, via: item.image_via })
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -18,7 +18,7 @@ export function FlyerAdmin({ item }: { item: AdminOpportunity }) {
     setMessage(null)
     try {
       const next = await action()
-      setCurrent({ thumb: next.image_thumb_url, credit: next.image_credit })
+      setCurrent({ thumb: next.image_thumb_url, credit: next.image_credit, via: next.image_via })
       setMessage({ tone: 'success', text: done })
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : 'Something went wrong.' })
@@ -43,7 +43,7 @@ export function FlyerAdmin({ item }: { item: AdminOpportunity }) {
           {current.thumb ? <img src={current.thumb} alt={`${item.title} flyer`} className="h-full w-full object-contain" /> : <FlyerPlaceholder kind={item.type} />}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-sm text-muted">{current.thumb ? `Image: ${current.credit ?? 'unknown source'}` : 'No flyer yet: learners see a placeholder.'} Never use a picture you do not have the right to show: prefer the organiser&rsquo;s own flyer.</p>
+          <p className="text-sm text-muted">{current.thumb ? `Image: ${current.credit ?? 'unknown source'}${current.via ? ` (${current.via})` : ''}` : 'No flyer yet: learners see a placeholder.'} Never use a picture you do not have the right to show: prefer the organiser&rsquo;s own flyer.</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} id={`flyer-${item.id}`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => chosen(e.target.files?.[0])} />
             <label htmlFor={`flyer-${item.id}`} className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-surface px-3 text-sm font-semibold ring-1 ring-line hover:bg-ink/5">

@@ -97,7 +97,6 @@ def test_the_preview_picture_is_found_in_og_image_then_twitter_image_and_made_ab
 
 
 @pytest.mark.parametrize("url", [
-    "http://example.org/a.png",  # not https
     "https://127.0.0.1/a.png", "https://localhost/a.png", "https://10.0.0.5/a.png", "https://192.168.1.1/a.png",
     "https://169.254.169.254/latest/meta-data/", "https://[::1]/a.png",  # private, loopback, cloud metadata
     "https://user:pass@example.org/a.png", "https://example.org:8443/a.png", "ftp://example.org/a.png", "file:///etc/passwd",
@@ -270,9 +269,9 @@ def test_a_relative_preview_address_is_resolved_against_the_page(db, monkeypatch
 
 
 @pytest.mark.parametrize("pages,reason", [
-    ({PAGE: ("text/html", b"<html><head></head></html>")}, "no preview image"),
+    ({PAGE: ("text/html", b"<html><head></head></html>")}, "no picture on the page"),
     ({PAGE: ("text/html", page_with("https://cdn.example.org/x.svg")), "https://cdn.example.org/x.svg": ("image/svg+xml", b"<svg/>")}, "not an image"),
-    ({PAGE: ("text/html", page_with("http://cdn.example.org/x.png"))}, "https"),
+    ({PAGE: ("text/html", page_with("http://cdn.example.org/x.png"))}, "HTTP 404"),  # asked for over https (never http), and not there
     ({PAGE: ("text/html", page_with("https://127.0.0.1/x.png"))}, "private address"),
     ({PAGE: ("text/html", page_with("https://cdn.example.org/x.png")), "https://cdn.example.org/x.png": ("image/png", b"not really a png")}, "readable image"),
 ])
@@ -461,7 +460,7 @@ def test_an_admin_can_fetch_the_flyer_from_the_official_page(api, db, admin, mon
     web(monkeypatch, {PAGE: ("text/html", b"<html></html>")})
     other = item(db, title="No picture on its page")
     failed = api.post(f"/api/admin/opportunities/{other.id}/image/fetch", headers=admin)
-    assert failed.status_code == 422 and "no preview image" in failed.json()["detail"]
+    assert failed.status_code == 422 and "no picture on the page" in failed.json()["detail"]
 
 
 def test_a_missing_item_is_a_404(api, admin):
@@ -521,3 +520,216 @@ def test_the_two_real_fetchers_use_that_helper(monkeypatch):
     assert REAL_HTTP_GET("https://example.org/", images.MAX_PAGE_BYTES).text.startswith("<html>already")
     assert extract.http_get("https://example.org/").text.startswith("<html>already")
     assert gzip  # (imported only to show the case this is about)
+
+
+# ------------------------------------------------------------------ the fallback chain (19 Dec 2026)
+
+
+def big_page(*imgs: str, head: str = "") -> bytes:
+    body = "".join(imgs)
+    return f"<html><head>{head}</head><body>{body}</body></html>".encode()
+
+
+def test_plain_http_addresses_are_asked_for_over_https_and_never_fetched_over_http(monkeypatch):
+    calls = web(monkeypatch, {"https://cdn.example.org/a.png": ("image/png", picture())})
+    final, body = images.fetch_bytes("http://cdn.example.org/a.png", images.MAX_IMAGE_BYTES, images.ALLOWED_TYPES)
+    assert final == "https://cdn.example.org/a.png" and calls == ["https://cdn.example.org/a.png"]
+
+
+def test_a_redirect_to_http_is_followed_over_https(monkeypatch):
+    calls = web(monkeypatch, {"https://a.example.org/x": (301, "http://www.example.org/x"), "https://www.example.org/x": ("text/html", b"<html></html>")})
+    images.fetch_bytes("https://a.example.org/x", images.MAX_PAGE_BYTES, images.HTML_TYPES)
+    assert calls == ["https://a.example.org/x", "https://www.example.org/x"]
+
+
+def test_candidates_come_in_order_og_then_twitter_then_the_first_large_page_picture():
+    html = big_page(
+        '<img src="/img/logo.png" width="800">', '<img src="/img/icon-small.png">', '<img src="/img/tiny.jpg" width="120" height="120">',
+        '<img src="data:image/gif;base64,AAAA">', '<img src="/img/art.svg">', '<img src="/img/spin.gif">',
+        '<img src="/img/speakers.jpg" width="900" alt="Speakers">', '<img src="/img/venue.webp">',
+        head='<meta name="twitter:image" content="/t.png"><meta property="og:image" content="/o.png">',
+    )
+    got = images.page_candidates(html.decode(), PAGE)
+    assert [(label, url.replace("https://summit.example.org", "")) for label, url, _ in got] == [
+        ("og:image", "/o.png"), ("twitter:image", "/t.png"), ("large picture on the page", "/img/speakers.jpg"), ("large picture on the page", "/img/venue.webp"),
+    ]  # no logo, icon, tiny picture, data: picture, svg or gif
+    assert [w for _, _, w in got] == [images.MIN_WIDTH, images.MIN_WIDTH, images.LARGE_WIDTH, images.LARGE_WIDTH]
+
+
+def test_a_page_picture_must_really_be_400_px_wide_but_a_preview_picture_only_200():
+    assert images.process_image(picture(300, 200), 200)  # fine as a preview picture
+    with pytest.raises(images.ImageError, match="too small"):
+        images.process_image(picture(300, 200), images.LARGE_WIDTH)
+    assert images.process_image(picture(500, 300), images.LARGE_WIDTH)
+
+
+def test_the_brand_mode_for_an_organisers_homepage_accepts_the_logo():
+    html = big_page('<img src="/img/hero.jpg" width="900">', '<img class="site-logo" src="/img/brand.png">', head='<link rel="apple-touch-icon" href="/touch.png">')
+    got = images.page_candidates(html.decode(), "https://org.example/", brand=True)
+    assert [label for label, _, _ in got] == ["brand image", "brand image"] and got[0][1].endswith("/img/brand.png") and got[1][1].endswith("/touch.png")
+    assert not any(url.endswith("hero.jpg") for _, url, _ in got)  # only brand pictures, nothing else from a homepage
+
+
+def test_a_broken_preview_address_falls_through_to_the_next_candidate(db, monkeypatch, storage):
+    page = big_page('<img src="/media/flyer.jpg" width="1000">', head='<meta property="og:image" content="/gone.png">')
+    web(monkeypatch, {PAGE: ("text/html", page), "https://summit.example.org/media/flyer.jpg": ("image/jpeg", picture(1000, 700, "JPEG"))})  # /gone.png answers 404
+    opp = item(db)
+    via = images.fetch_for_opportunity(db, opp)
+    assert via == "official page: large picture on the page" and opp.image_via == via and opp.image_page_url == PAGE and opp.image_url
+
+
+def test_a_logo_sized_preview_picture_is_skipped_for_a_better_one(db, monkeypatch, storage):
+    page = big_page('<img src="/media/flyer.png" width="1200">', head='<meta property="og:image" content="/small-logo.png">')
+    web(monkeypatch, {PAGE: ("text/html", page), "https://summit.example.org/small-logo.png": ("image/png", picture(120, 120)), "https://summit.example.org/media/flyer.png": ("image/png", picture(1200, 600))})
+    assert images.fetch_for_opportunity(db, item(db)).endswith("large picture on the page")
+
+
+def test_the_official_event_listing_is_used_when_the_page_has_no_picture(db, monkeypatch, storage):
+    web(monkeypatch, {
+        PAGE: ("text/html", b"<html></html>"),
+        "https://lu.ma/kwara-ai": ("text/html", page_with("https://images.lumacdn.com/flyer.png")),
+        "https://images.lumacdn.com/flyer.png": ("image/png", picture(1000, 1000)),
+    })
+    opp = item(db, registration_url="https://lu.ma/kwara-ai")
+    via = images.fetch_for_opportunity(db, opp)
+    assert via == "event listing (lu.ma): og:image" and opp.image_page_url == "https://lu.ma/kwara-ai"
+
+
+@pytest.mark.parametrize("url", ["https://lu.ma/x", "https://luma.com/x", "https://www.eventbrite.com/e/x-1", "https://gdg.community.dev/events/details/google-gdg-ilorin-x/", "https://www.meetup.com/some-group/events/1/", "https://x.bevy.com/e"])
+def test_luma_eventbrite_gdg_bevy_and_meetup_addresses_are_recognised_as_event_listings(url):
+    assert images.host_matches(url, images.LISTING_SUFFIXES)
+    assert not images.host_matches("https://example.org/lu.ma", images.LISTING_SUFFIXES)
+
+
+def test_the_organisers_homepage_brand_image_is_the_last_resort(db, monkeypatch, storage):
+    web(monkeypatch, {
+        PAGE: ("text/html", b"<html></html>"),
+        "https://summit.example.org/": ("text/html", big_page('<img src="/brand/logo.png">')),
+        "https://summit.example.org/brand/logo.png": ("image/png", picture(600, 300)),
+    })
+    opp = item(db, source_type="official")
+    via = images.fetch_for_opportunity(db, opp)
+    assert via == "organiser homepage: brand image"
+    assert [label for label, _, _ in images.plan(opp)] == ["official page", "organiser homepage"]
+
+
+def test_a_news_site_or_aggregator_is_never_treated_as_the_organisers_homepage(db):
+    news = item(db, source_url="https://dailytrust.com/some-article", source_type="news", organiser_community="Kwara AI")
+    aggregator = item(db, title="Another", source_url="https://opportunitydesk.org/post", source_type="aggregator", organiser_community="Some Org")
+    for opp in (news, aggregator):
+        assert [label for label, _, _ in images.plan(opp)] == ["official page"]  # no homepage of the news site is tried
+    assert images.organiser_homepages(news) == []
+
+
+def test_login_walled_social_pages_are_never_used_as_a_homepage(db):
+    opp = item(db, source_url="https://linkedin.com/company/hackwara", source_type="official", organiser_community="HacKwara")
+    assert all("linkedin" not in address for _, address, _ in images.plan(opp)[1:])
+
+
+def test_a_community_in_our_list_gives_its_homepage_even_when_the_source_is_not_official(db):
+    opp = item(db, source_url="https://news.example/post", source_type="news", organiser_community="Kwarabuild Tech Community", organisation="Kwarabuild")
+    assert "https://medium.com/kwara-build" not in images.organiser_homepages(opp)  # medium.com is not a homepage
+    opp2 = item(db, title="G", source_url="https://news.example/post", source_type="news", organiser_community="GDG Ilorin (Google Developer Group)")
+    assert images.organiser_homepages(opp2) == ["https://gdg.community.dev/gdg-ilorin"]
+
+
+def test_for_news_sources_the_registration_page_is_tried_before_the_article(db):
+    opp = item(db, source_url="https://news.example/article", source_type="news", registration_url="https://lu.ma/abc")
+    assert [(label, url) for label, url, _ in images.plan(opp)] == [("event listing (lu.ma)", "https://lu.ma/abc"), ("official page", "https://news.example/article")]
+    official = item(db, title="Official one", source_url="https://org.example/event", source_type="official", registration_url="https://lu.ma/abc")
+    assert [label for label, _, _ in images.plan(official)][:2] == ["official page", "event listing (lu.ma)"]
+
+
+def test_when_nothing_works_the_reason_names_every_page_tried(db, monkeypatch, storage):
+    web(monkeypatch, {PAGE: ("text/html", b"<html></html>"), "https://summit.example.org/": ("text/html", b"<html></html>")})
+    opp = item(db, source_type="official")
+    with pytest.raises(images.ImageError) as error:
+        images.fetch_for_opportunity(db, opp)
+    text = str(error.value)
+    assert "official page (summit.example.org): no picture on the page" in text and "organiser homepage (summit.example.org): no picture on the page" in text
+    assert opp.image_url is None and opp.image_checked_at is not None
+
+
+def test_a_picture_that_does_not_belong_is_not_taken_from_an_unrelated_site(db, monkeypatch, storage):
+    """A news article whose only picture is a small portrait is not accepted as a "large picture", and the news site's homepage is never used."""
+    web(monkeypatch, {"https://news.example/a": ("text/html", big_page('<img src="/p.jpg" width="150">'))})
+    opp = item(db, source_url="https://news.example/a", source_type="news")
+    with pytest.raises(images.ImageError):
+        images.fetch_for_opportunity(db, opp)
+    assert opp.image_url is None
+
+
+def test_the_card_tells_where_the_picture_came_from(api, db, monkeypatch):
+    monkeypatch.setattr(settings, "require_verification", False)
+    item(db, title="Has via", image_thumb_url="https://x/t.webp", image_url="https://x/d.webp", image_via="event listing (lu.ma): og:image", image_page_url="https://lu.ma/abc")
+    card = (api.get("/api/events").json()["dated"] + api.get("/api/events").json()["watch"])[0]
+    assert (card["image_via"], card["image_page_url"]) == ("event listing (lu.ma): og:image", "https://lu.ma/abc")
+
+
+def test_a_picture_an_admin_uploaded_says_so(api, db, storage):
+    make_profile(db, ADMIN, "Faridat Admin", role="admin")
+    opp = item(db)
+    body = api.post(f"/api/admin/opportunities/{opp.id}/image", content=picture(), headers={**login(ADMIN, "a@example.com"), "Content-Type": "image/png"}).json()
+    assert body["image_via"] == "uploaded by an admin"
+
+
+def test_a_site_that_drips_bytes_slowly_is_given_up_on(monkeypatch):
+    clock = iter(range(0, 1000, 7))  # every look at the clock is 7 seconds later
+
+    class Stream:
+        is_redirect = False
+        status_code = 200
+        headers = {"content-type": "image/png"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def iter_bytes(self):
+            while True:
+                yield b"x"
+
+    class Client:
+        def __init__(self, **_):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def stream(self, *_):
+            return Stream()
+
+    monkeypatch.setattr(images.httpx, "Client", Client)
+    monkeypatch.setattr(images.time, "monotonic", lambda: next(clock))
+    with pytest.raises(images.ImageError, match="too slow"):
+        REAL_HTTP_GET("https://slow.example.org/a.png", images.MAX_IMAGE_BYTES)
+
+
+def test_one_item_stops_after_its_time_budget(db, monkeypatch, storage):
+    web(monkeypatch, {PAGE: ("text/html", page_with("https://cdn.example.org/a.png")), "https://cdn.example.org/a.png": ("image/png", picture())})
+    clock = iter([0, 0, 100, 200, 300, 400, 500])
+    monkeypatch.setattr(images.time, "monotonic", lambda: next(clock, 999))
+    with pytest.raises(images.ImageError, match="limit"):
+        images.fetch_for_opportunity(db, item(db, source_type="official"))
+
+
+# ------------------------------------------------------------------ whose picture it is
+
+
+def test_a_picture_from_a_news_article_is_credited_to_the_news_site_not_the_organiser(api, db, monkeypatch):
+    monkeypatch.setattr(settings, "require_verification", False)
+    item(db, title="From news", source_url="https://www.dailytrust.com/some-article", source_type="news", organiser_community="Kwara State Government",
+         image_thumb_url="https://x/t.webp", image_url="https://x/d.webp", image_via="official page: og:image", image_page_url="https://www.dailytrust.com/some-article")
+    item(db, title="From organiser", source_url="https://org.example/e", source_type="official", organiser_community="Kwara AI",
+         image_thumb_url="https://x/t2.webp", image_url="https://x/d2.webp", image_via="official page: og:image", image_page_url="https://org.example/e")
+    item(db, title="From listing", source_url="https://www.news.example/a", source_type="news", organiser_community="Ilorin Hub", registration_url="https://lu.ma/x",
+         image_thumb_url="https://x/t3.webp", image_url="https://x/d3.webp", image_via="event listing (lu.ma): og:image", image_page_url="https://lu.ma/x")
+    cards = {c["title"]: c for c in api.get("/api/events").json()["dated"] + api.get("/api/events").json()["watch"]}
+    assert cards["From news"]["image_credit"] == "dailytrust.com"
+    assert cards["From organiser"]["image_credit"] == "Kwara AI"
+    assert cards["From listing"]["image_credit"] == "Ilorin Hub"  # the organiser's own Luma page

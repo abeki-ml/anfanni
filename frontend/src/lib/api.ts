@@ -512,6 +512,8 @@ export type OpportunityCard = {
   image_thumb_url: string | null // the official flyer, about 400 px wide
   image_url: string | null // the official flyer, about 1200 px wide
   image_credit: string | null // shown as "Image: <credit>"
+  image_via?: string | null // where the picture came from, e.g. "organiser homepage: brand image"
+  image_page_url?: string | null // the page the picture was taken from
 }
 
 export type OpportunityFull = OpportunityCard & {

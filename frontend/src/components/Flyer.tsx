@@ -39,13 +39,18 @@ export function FlyerPlaceholder({ kind, className = '' }: { kind: Kind; classNa
 
 type Flyable = Pick<OpportunityCard, 'title' | 'type' | 'image_thumb_url' | 'image_url'>
 
+// The honest wording under a picture: whose it is, and when it is only the organiser's brand image rather than a flyer for this item.
+function creditText(item: Pick<OpportunityCard, 'image_credit' | 'image_via'>): string {
+  return item.image_via?.startsWith('organiser homepage') ? `Image: ${item.image_credit} (the organiser's brand image from their homepage)` : `Image: ${item.image_credit}`
+}
+
 // A card's picture. The box is always 16:9, so a late or missing picture changes nothing around it.
 export function FlyerThumb({ item }: { item: Flyable }) {
   const [lowData] = useTextOnly()
   const [failed, setFailed] = useState(false)
   const show = item.image_thumb_url && !lowData && !failed
   return (
-    <div className="aspect-[16/9] w-full overflow-hidden rounded-md border border-line bg-primary/5">
+    <div className="aspect-[16/9] w-full overflow-hidden rounded-md border border-line bg-white">
       {show ? (
         <img
           src={item.image_thumb_url!}
@@ -63,14 +68,14 @@ export function FlyerThumb({ item }: { item: Flyable }) {
 }
 
 // The detail page's picture: press it to see it large. Under it: whose image it is, and the link to the official page.
-export function FlyerDetail({ item }: { item: Flyable & Pick<OpportunityCard, 'image_credit' | 'source_url'> }) {
+export function FlyerDetail({ item }: { item: Flyable & Pick<OpportunityCard, 'image_credit' | 'source_url' | 'image_via' | 'image_page_url'> }) {
   const [lowData] = useTextOnly()
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const show = item.image_url && !lowData && !failed
   return (
     <figure className="flex flex-col gap-2">
-      <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-line bg-primary/5">
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-line bg-white">
         {show ? (
           <button type="button" onClick={() => setOpen(true)} aria-label={`Enlarge the flyer of ${item.title}`} className="group relative block h-full w-full">
             <img src={item.image_url!} alt={`${item.title} flyer`} decoding="async" onError={() => setFailed(true)} className="h-full w-full object-contain" />
@@ -84,11 +89,13 @@ export function FlyerDetail({ item }: { item: Flyable & Pick<OpportunityCard, 'i
       </div>
       {show && item.image_credit && (
         <figcaption className="text-xs text-muted">
-          Image: {item.image_credit}
-          {item.source_url && (
+          {creditText(item)}
+          {(item.image_page_url ?? item.source_url) && (
             <>
               {' · '}
-              <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Official page</a>
+              <a href={(item.image_page_url ?? item.source_url)!} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+                {item.image_via?.startsWith('organiser homepage') ? "Organiser's homepage" : 'Official page'}
+              </a>
             </>
           )}
         </figcaption>
