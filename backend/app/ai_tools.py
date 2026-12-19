@@ -105,10 +105,10 @@ TOOLS: list[dict] = [
         "function": {
             "name": "get_lessons",
             "description": (
-                "List ALL the learning tracks Àǹfààní offers right now (name, level, device needed, who it is for), with their modules and lessons "
-                "and each lesson's id. Use it when someone asks what they can learn, to recommend a track, or to point to one of our lessons."
+                "List ALL the learning tracks Àǹfààní offers right now (name, level, device needed, who it is for). Give `track` to also get that "
+                "track's modules and lessons with each lesson's id. Use it when someone asks what they can learn, to recommend a track, or to point to one of our lessons."
             ),
-            "parameters": {"type": "object", "properties": {}},
+            "parameters": {"type": "object", "properties": {"track": {"type": "string", "description": "A track name or keyword, for example 'data' or 'marketing'. Leave out to list the tracks only."}}},
         },
     },
 ]
@@ -195,18 +195,15 @@ def search_opportunities(db: Session, *, type: str | None = None, topic: str | N
         urls |= own_links(r)
         items.append(
             {
-                "id": str(r.id),
                 "title": r.title,
                 "organisation": r.organisation or NOT_STATED,
-                "type": r.type,
                 "status": "watch for the next round" if r.status == "watch" else r.status,
                 "deadline": r.deadline.isoformat() if r.deadline else (r.deadline_note or "no deadline announced"),
-                "who_can_apply": short(r.eligibility_text),
-                "benefits": short(r.benefits, 250),
+                "who_can_apply": short(r.eligibility_text, 300),
+                "benefits": short(r.benefits, 200),
                 "where": SCOPE_LABEL.get(r.location_scope or "", NOT_STATED),
                 "official_link": r.application_url or r.source_url or NOT_STATED,
                 "page_on_our_site": f"/opportunities/{r.id}",
-                "last_checked": iso(r.last_checked_at) or NOT_STATED,
             }
         )
     return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
@@ -234,18 +231,15 @@ def search_events(db: Session, *, topic: str | None = None, when: str | None = N
         urls |= own_links(r)
         dated_event = bool(r.event_start) and r.status != "watch"
         item = {
-            "id": str(r.id),
             "title": r.title,
             "organiser": r.organiser_community or r.organisation or NOT_STATED,
             "kind": r.event_type or NOT_STATED,
             "status": r.status,
             "starts": starts_text(r) if dated_event else "no confirmed date yet",
-            "ends": iso(r.event_end) if r.event_end else NOT_STATED,
             "venue": ", ".join(x for x in (r.venue, r.city) if x) or NOT_STATED,
             "format": (r.mode or NOT_STATED).replace("_", " "),
             "cost": r.price_note or r.cost or NOT_STATED,
             "topics": r.topics or [],
-            "repeats": r.recurrence_note or NOT_STATED,
             "register_link": r.registration_url or r.source_url or NOT_STATED,
             "page_on_our_site": f"/opportunities/{r.id}",
         }
@@ -253,38 +247,45 @@ def search_events(db: Session, *, topic: str | None = None, when: str | None = N
     return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
 
 
-def get_lessons(db: Session, **_: object) -> ToolOutcome:
-    """Every track we offer RIGHT NOW (read from the database, beginner to advanced) with its modules and lessons."""
+def get_lessons(db: Session, *, track: str | None = None, **_: object) -> ToolOutcome:
+    """Every track we offer RIGHT NOW (read from the database, beginner to advanced).
+
+    To keep the answer small (Groq's free plan counts every word), the modules and lessons are listed ONLY when the AI asks
+    about one track, for example get_lessons(track="data"). Without `track` it returns just the tracks.
+    """
+    wanted = words(track or "")
     tracks = []
     total = 0
-    for track in db.scalars(ordered_tracks()):
+    for item in db.scalars(ordered_tracks()):
         modules, ready = [], 0
-        for module in db.scalars(select(Module).where(Module.track_id == track.id).order_by(Module.order)):
+        show = bool(wanted) and any(w in f"{item.title} {item.slug}".lower() for w in wanted)
+        for module in db.scalars(select(Module).where(Module.track_id == item.id).order_by(Module.order)):
             lessons = list(db.scalars(select(Lesson).where(Lesson.module_id == module.id).order_by(Lesson.order)))
             ready += len(lessons)
+            if not show:
+                continue
             entry: dict = {"module": f"{module.order}. {module.title}"}
             if lessons:
-                entry["lessons"] = [{"id": str(l.id), "title": l.title, "minutes": l.est_minutes} for l in lessons]
+                entry["lessons"] = [{"id": str(l.id), "title": l.title} for l in lessons]
             else:
                 entry["status"] = "outlined, lessons coming soon"
             modules.append(entry)
         total += ready
-        tracks.append(
-            {
-                "track": track.title,
-                "level": track.level or NOT_STATED,
-                "device_needed": track.device_needed or NOT_STATED,
-                "who_its_for": short(track.who_its_for, 250),
-                "summary": short(track.summary, 250),
-                "lessons_ready": ready,
-                "page_on_our_site": f"/tracks/{track.slug}",
-                "modules": modules,
-            }
-        )
+        row: dict = {
+            "track": item.title,
+            "level": item.level or NOT_STATED,
+            "device_needed": item.device_needed or NOT_STATED,
+            "who_its_for": short(item.who_its_for, 160),
+            "lessons_ready": ready,
+            "page_on_our_site": f"/tracks/{item.slug}",
+        }
+        if show:
+            row["modules"] = modules
+        tracks.append(row)
     note = (
         "These are ALL the tracks we offer today, from beginner to advanced. Recommend only these. If the learner asks for a subject that is "
-        "not listed, say it is not available yet and suggest the closest track from this list. Do not mention lessons that are not listed. "
-        "Link a lesson as [title](/lessons/<id>); modules marked 'coming soon' have no lessons yet."
+        "not listed, say it is not available yet and suggest the closest track from this list. "
+        "To point to a lesson, call get_lessons again with the track name; link it as [title](/lessons/<id>)."
     )
     return ToolOutcome({"tracks": tracks, "note": note}, total)
 
@@ -305,7 +306,7 @@ def run_tool(db: Session, name: str, raw_arguments: object) -> ToolOutcome:
             return ToolOutcome({"error": "The tool arguments were not valid JSON."})
     if not isinstance(arguments, dict):
         return ToolOutcome({"error": "The tool arguments must be an object."})
-    clean = {k: v[:80] for k, v in arguments.items() if isinstance(v, str) and k in ("type", "topic", "location", "when")}
+    clean = {k: v[:80] for k, v in arguments.items() if isinstance(v, str) and k in ("type", "topic", "location", "when", "track")}
     if clean.get("type") not in (None, "grant", "government_programme", "internship", "fellowship", "training", "job", "competition"):
         clean.pop("type")
     return function(db, **clean)

@@ -192,6 +192,18 @@ class ChatMessage(Timestamps, Base):
     content: Mapped[str] = mapped_column(Text)
 
 
+class AIUsage(Timestamps, Base):
+    """One row per answered request to Groq. It lets the admin see "requests used today" and "how many came from the backup model"
+    (Groq's free plan allows only about 100 a day). It holds no learner data and no text: only the model name and Groq's own counters."""
+
+    __tablename__ = "ai_usage"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    model: Mapped[str] = mapped_column(String(120))
+    is_fallback: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    remaining_requests: Mapped[int | None] = mapped_column(Integer)  # Groq's "x-ratelimit-remaining-requests" after this call
+    limit_requests: Mapped[int | None] = mapped_column(Integer)  # Groq's "x-ratelimit-limit-requests" (the daily allowance)
+
+
 class Roadmap(Timestamps, Base):
     """One personal learning roadmap per learner (AGENT_BRIEF.md Section 12.6).
 
@@ -376,6 +388,7 @@ Index("ix_projects_track", Project.track_id)
 Index("ix_submissions_user_project", Submission.user_id, Submission.project_id)
 Index("ix_submissions_project", Submission.project_id)
 Index("ix_chat_messages_history", ChatMessage.user_id, ChatMessage.context, ChatMessage.created_at)  # the saved conversation
+Index("ix_ai_usage_day", AIUsage.created_at)  # "how many AI requests today"
 Index("ix_chat_messages_rate", ChatMessage.user_id, ChatMessage.created_at)  # "how many questions this hour"
 Index("ix_notifications_user_item", Notification.user_id, Notification.opportunity_id)  # "was this learner already told?"
 Index("ix_notifications_status", Notification.status)

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""  # secret
     groq_model: str = ""  # chosen from Groq's current model list; never hard-coded
     groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_fallback_model: str = ""  # the backup model used when the main one is rate-limited; empty = no backup (for example openai/gpt-oss-20b)
     ai_requests_per_hour: int = 30  # per learner (brief default for FARIDAT TO DECIDE item 7)
 
     # Learning rules (brief defaults for FARIDAT TO DECIDE items 3).

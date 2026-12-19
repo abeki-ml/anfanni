@@ -68,5 +68,5 @@ Update this section as each phase adds them, so any agent or person can run the 
   - create/update tables and speed indexes: `python -m app.init_db` (safe to repeat)
   - load lessons, quizzes, projects, the mentor card and 39 UNVERIFIED opportunities: `python -m app.seed` (safe to repeat; never overwrites edits)
   - make an account admin: `python -m app.make_admin you@example.com`
-- AI check (from `backend/`): `python -m app.ai_eval --check-data` (offline), `python -m app.ai_eval` (uses the Groq key, about 40 calls)
+- AI check (from `backend/`): `python -m app.ai_eval --check-data` (offline), `python -m app.ai_eval` (uses the Groq key, about 40 calls, paced under Groq's limits), `python -m app.ai_eval --section traps` (one section only)
 - Tests (from `backend/`, environment activated): `pytest` (`python -m pytest` also works; `backend/pytest.ini` sets the import path)

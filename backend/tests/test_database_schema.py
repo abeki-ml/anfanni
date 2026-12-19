@@ -14,7 +14,7 @@ from app.models import Base, Opportunity
 EXPECTED_TABLES = {
     "profiles", "user_skills", "tracks", "modules", "lessons", "quiz_questions",
     "progress", "projects", "submissions", "opportunities", "matches", "notifications",
-    "chat_messages", "mentors", "mentor_requests", "roadmaps",
+    "chat_messages", "mentors", "mentor_requests", "roadmaps", "ai_usage",
 }  # fmt: skip
 
 

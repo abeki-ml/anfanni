@@ -29,6 +29,7 @@ def no_real_secrets(monkeypatch):
         monkeypatch.setattr(settings, name, "")
     monkeypatch.setattr(settings, "supabase_url", PROJECT_URL)
     monkeypatch.setattr(settings, "ai_requests_per_hour", 30)
+    monkeypatch.setattr(settings, "groq_fallback_model", "")
     monkeypatch.setattr(settings, "quiz_pass_mark", 60)
     monkeypatch.setattr(settings, "project_pass_mark", 70)
 
@@ -51,7 +52,8 @@ def no_real_ai_calls(monkeypatch):
     def shut(*_, **__):
         raise ai.AIUnavailable("tests never call the real Groq")
 
-    monkeypatch.setattr(ai, "_complete", shut)
+    monkeypatch.setattr(ai, "_send", shut)
+    monkeypatch.setattr(ai, "record_usage", lambda *_, **__: None)  # no test writes to a real database
 
 
 @pytest.fixture

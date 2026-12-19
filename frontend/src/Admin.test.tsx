@@ -15,6 +15,7 @@ const stats = {
     drafts: [{ id: 'd1', title: 'Draft one', type: 'grant' }], draft_count: 39, closing_soon: [{ id: 'c1', title: 'Closing grant', deadline: '2027-01-05' }],
     needs_recheck: [], stale_after_days: 30, failed_messages: 2, submissions_to_review: 1,
   },
+  ai_usage: { requests_today: 37, from_backup_model: 4, daily_limit: 100, left_after_last_call: 63, backup_model_set: true },
   services: { database: true, ai: false, whatsapp: false, whatsapp_webhook_secret: false, mentor_available: true },
 }
 const users = {
@@ -48,6 +49,15 @@ describe('admin overview', () => {
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('Lessons completed')).toBeTruthy()
     expect(screen.getByText(/counted from the database/i)).toBeTruthy()
+  })
+
+  it('shows how many AI requests were used today and how many came from the backup model', async () => {
+    renderApp('/admin', loggedInAs(admin))
+    expect(await screen.findByText('AI requests today')).toBeTruthy()
+    expect(screen.getByText('Used today').parentElement?.textContent).toContain('37')
+    expect(screen.getByText('Used today').parentElement?.textContent).toContain('/ 100')
+    expect(screen.getByText('From the backup model').parentElement?.textContent).toContain('4')
+    expect(screen.getByText(/groq’s count/i).parentElement?.textContent).toContain('63')
   })
 
   it('lists what needs attention and says which services are not set up', async () => {

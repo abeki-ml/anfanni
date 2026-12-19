@@ -566,6 +566,12 @@ Both search tools reuse the public page's own filters (`visible()`, `select_even
 
 **Streaming:** `POST /api/guide/chat/stream` and `/api/tutor/stream` return one JSON line per event (`tool` running/done with a count, then `reply`, or `error`). The plain endpoints return the final answer as normal JSON.
 
+### 12.3b Groq free-plan limits (100 requests a day, 8,000 tokens a minute)
+- `ai._complete` retries a 429/503 after Groq's `retry-after` (else 5, 10, 20 seconds; never waits more than 30 s), up to 3 times, then tries `GROQ_FALLBACK_MODEL` (empty = none), then raises `AIBusy` ("The AI is busy, please try again in a moment.").
+- Each answered request is counted in the `ai_usage` table (model, backup or not, Groq's remaining-requests header): Admin, Overview shows today's count (UTC day) and the backup share.
+- Fewer tokens per call: the last 6 chat messages only, shorter prompt, smaller `max_tokens`, slim tool results; `get_lessons` lists lessons only when given a `track`.
+- `python -m app.ai_eval` paces itself from the response headers and takes `--section <name>`.
+
 ### 12.4 Matching formula (implement as pure, tested functions in `matching.py`)
 ```
 if not passes_hard_filters(user, opp): no match

@@ -809,6 +809,50 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 14: Working inside Groq's free-plan limits — requested by Faridat, 18 Dec 2026
+
+### Step 14.1 (pacing, retries, backup model, fewer tokens, admin counter)
+**Faridat asked:** Groq's free plan allows 100 requests a day and 8,000 tokens a minute for `openai/gpt-oss-120b`, and `ai_eval` failed by going over the minute limit. (1) Pace `ai_eval` from the `x-ratelimit-remaining-tokens` and `x-ratelimit-reset-tokens` headers and print requests remaining after each call. (2) On 429 wait for `retry-after` (else 5, 10, 20 s), up to 3 retries; add `--section <name>`. (3) Fewer tokens per call: shorter prompt, last ~6 messages, sensible `max_tokens`, small tool results. (4) In the real app: same retry, then `GROQ_FALLBACK_MODEL` (`openai/gpt-oss-20b`), then a friendly "AI is busy" message. (5) Admin dashboard: today's AI requests and how many came from the backup. Do not change `.env`; say what to add.
+
+**What I did, in plain words:** Groq counts every word we send, so the fix is both "send less" and "wait politely". Think of the minute's 8,000 tokens as a bucket of water that refills: before each evaluation call the script now looks at how much water Groq said is left, guesses what the next call needs, and waits for Groq's reset time if the bucket is too low.
+
+**Files changed:**
+- `backend/app/ai.py`: `_complete` split into small parts. `_send` makes ONE HTTP request; `_ask_model` waits and retries on 429/503 (Groq's `retry-after`, else 5/10/20 s, never longer than 30 s, so a "come back in an hour" answer skips ahead); `_complete` then tries the backup model once with one retry, then raises `AIBusy`. New: `Limits` (the response headers), `parse_duration` ("7.66s", "2m59.56s", "250ms"), `estimate_tokens`, `record_usage` (best effort, never breaks an answer), hooks `before_send`/`after_send` used by the evaluation. Prompt shortened (all strict rules and the "what can I learn" rules kept), `HISTORY_MESSAGES = 6` (was 8), `max_tokens` 700 for tools and 600 for plain chat (were 900 and 700). The busy message is now "The AI is busy, please try again in a moment."
+- `backend/app/ai_tools.py`: tool results carry only needed fields (dropped `id`, `type`, `last_checked`, `ends`, `repeats`; shorter text limits). `get_lessons` lists modules and lessons only when asked about one track (`track="data"`), so "what can I learn?" no longer sends every lesson id.
+- `backend/app/ai_eval.py`: `Pacer` (waits by headers, prints "requests left today" after every call, stops cleanly when the day's requests are used up), `--section <name>` (tutor, mentor, traps, tracks, faithful, review, roadmap), each section is printed as soon as it finishes so a later failure never loses it, `--pause` default is now 0 because the pacer waits when needed. The backup model is switched off during the evaluation so it measures the main model only.
+- `backend/app/config.py`, `backend/.env.example`: new optional `GROQ_FALLBACK_MODEL` (empty = no backup).
+- `backend/app/models.py`: new `ai_usage` table (model, backup yes/no, Groq's remaining and limit counters; no learner data, no text) and an index. Created by `python -m app.init_db` (safe to repeat).
+- `backend/app/routes_stats.py`: `ai_usage` block in `/api/admin/stats` (still 3 database statements).
+- `frontend/src/components/AdminPanels.tsx`, `frontend/src/lib/api.ts`: "AI requests today" panel on the admin overview (used / daily limit, from the backup model, Groq's own "left" number).
+- `backend/tests/conftest.py`, `tests/test_database_schema.py`, `tests/test_mentor.py`, `frontend/src/Admin.test.tsx`: updated for the new door (`_send`), the new table, the new busy message and the new panel. New `backend/tests/test_groq_limits.py`: header parsing, retry waits, backup model, friendly error, pacing, `--section`, last 6 messages, slim tool results, admin counter.
+- `README.md`, `AGENTS.md`, `AGENT_BRIEF.md` (Section 12.3b): commands and behaviour.
+
+**Commands Faridat must run:**
+1. Add this line to `backend/.env` yourself (I did not touch that file): `GROQ_FALLBACK_MODEL=openai/gpt-oss-20b`
+2. From `backend/` with the environment active: `python -m app.init_db` (creates the new `ai_usage` table; safe to repeat). Expected: it prints the tables it checked, with no error.
+3. Restart `uvicorn app.main:app --reload --port 8000`.
+4. Evaluate one section at a time to protect your 100 requests a day, for example `python -m app.ai_eval --section traps`. While it runs you will see lines like `[call 3] requests left today: 87 | tokens left this minute: 5200` and, when needed, `[pace] ... Waiting 12.0s.`
+
+**Decisions:**
+- Wait limit of 30 s per retry. Alternative: always obey `retry-after`. A learner will not wait 50 minutes; skipping straight to the backup model is better.
+- The backup model gets one retry (not three), so the worst case for a learner stays under about a minute.
+- A 413 ("request too large") goes straight to the backup: waiting cannot make one request smaller.
+- Usage is stored in the database (not in memory) so it survives restarts and works with more than one server. "Today" is the UTC day because Groq counts its day from 00:00 UTC.
+- Only answered requests are counted (Groq does not count a 429).
+- `get_lessons` without a track no longer returns lesson ids. Alternative: shorten each lesson. Dropping them is the biggest saving (about 33 lessons with 36-character ids) and the AI asks again for one track when it needs a link.
+
+**Errors and fixes:**
+- 2 tests failed after the changes: one expected the old busy sentence, one expected lesson ids from `get_lessons` with no track. Both updated, not hidden: the behaviour change is intended.
+- A new test first failed because the word "id" appears in the prompt note; it now checks for the quoted key `"id"`.
+
+**My own runs (not Faridat's checks):** backend `pytest` 549 passed; frontend `npm test` 171 passed; `tsc`, `lint` and `npm run build` clean; `python -m app.ai_eval --check-data` passed. I did NOT run the real evaluation (it uses your Groq key) and could not measure the real token savings.
+
+**How Faridat checked it:** _(left empty for Faridat)_
+
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

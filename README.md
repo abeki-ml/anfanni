@@ -103,6 +103,10 @@ npm run dev                            # opens on http://localhost:5173
 3. **AI** (needed for the mentor chat, roadmaps, project reviews, "add from a link"): create a Groq key and
    set `GROQ_API_KEY` and `GROQ_MODEL` in `backend/.env`. Without them those features say "not set up
    yet" and everything else keeps working.
+   On Groq's free plan (about 100 requests a day, 8,000 tokens a minute) also set `GROQ_FALLBACK_MODEL`
+   (for example `openai/gpt-oss-20b`). When the main model says "too many requests", the app waits and retries
+   (Groq's own retry-after, else 5, 10, 20 seconds), then asks this backup model, and only then shows
+   "The AI is busy, please try again in a moment." Admin, Overview shows today's AI requests and how many used the backup.
 4. **Mentor**: set `MENTOR_WHATSAPP_NUMBER` (for example `+234...`) in `backend/.env`, run
    `python -m app.seed` again, and fill in the available hours in Admin, Mentors.
 5. **WhatsApp alerts** (optional for a demo): set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
@@ -121,7 +125,8 @@ publish the ones that are right. Publishing also works out who matches and queue
 # folder backend/ (environment switched on)
 pytest                                  # backend tests
 python -m app.ai_eval --check-data      # offline check of the AI evaluation set
-python -m app.ai_eval                   # real AI check: uses your Groq key, about 40 calls
+python -m app.ai_eval                   # real AI check: uses your Groq key, about 40 calls; it paces itself under Groq's limits
+python -m app.ai_eval --section traps   # one section only: tutor, mentor, traps, tracks, faithful, review, roadmap
 
 # folder frontend/
 npm test                                # website tests

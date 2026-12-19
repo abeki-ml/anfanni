@@ -3,8 +3,14 @@
 Run it yourself, from the backend folder with the environment activated:
 
     python -m app.ai_eval --check-data     # offline: checks the questions against the lesson files. No AI, no key needed.
-    python -m app.ai_eval                  # real run: needs GROQ_API_KEY and GROQ_MODEL in backend/.env. Uses roughly 70 AI calls.
+    python -m app.ai_eval                  # real run: needs GROQ_API_KEY and GROQ_MODEL in backend/.env. Uses roughly 40 AI calls.
+    python -m app.ai_eval --section traps  # ONE section only: tutor, mentor, traps, tracks, faithful, review or roadmap
     python -m app.ai_eval --runs 1         # a faster run (one pass over the submissions instead of three)
+
+On Groq's free plan (about 100 requests a day and 8,000 tokens a minute) the script paces itself: before each call it waits until
+Groq's own response headers say there is enough token allowance, and after each call it prints how many requests are left today.
+A "too many requests" answer is retried after the wait Groq asks for (or 5, 10, then 20 seconds). If you run out of requests for the
+day, run one --section at a time on the next day.
 
 It prints a report in Markdown that you can paste into AGENT_LOG.md. It runs the SAME code as the website (the mentor with its
 tools and link guard, the roadmap generator, the project reviewer) against a THROWAWAY in-memory database that holds our real lessons
@@ -354,28 +360,114 @@ def review_run(runs: int) -> list[str]:
     return out
 
 
-def main() -> int:
+# ---------------------------------------------------------------- pacing for Groq's free plan (100 requests a day, 8,000 tokens a minute)
+
+
+class Pacer:
+    """Keeps the evaluation under Groq's per-minute token allowance, using what Groq itself reports in its response headers.
+
+    Think of the minute's tokens as water in a bucket that refills. Before each call we guess how much water the call needs
+    (the text we send plus the room for the answer). If the last response said the bucket holds less than that, we wait for the
+    time Groq gave in `x-ratelimit-reset-tokens`. After each call we print how many requests are left today.
+    """
+
+    def __init__(self, sleep=time.sleep, out=sys.stderr) -> None:
+        self.sleep = sleep
+        self.out = out
+        self.calls = 0
+        self.waited = 0.0
+
+    def say(self, text: str) -> None:
+        print(text, file=self.out, flush=True)
+
+    def before(self, payload: dict) -> None:
+        limits = ai.last_limits
+        if limits is None:
+            return
+        if limits.remaining_requests is not None and limits.remaining_requests <= 0:
+            raise ai.AIBusy("the daily request allowance is used up; try again after it resets (Groq resets it at 00:00 UTC)")
+        if limits.remaining_tokens is None:
+            return
+        need = ai.estimate_tokens(payload)
+        remaining = limits.remaining_tokens
+        elapsed = time.monotonic() - limits.at
+        if limits.limit_tokens and limits.reset_tokens is not None and elapsed >= limits.reset_tokens:
+            remaining = limits.limit_tokens  # long enough ago: the bucket has refilled
+        if remaining >= need:
+            return
+        if limits.limit_tokens and need > limits.limit_tokens:
+            self.say(f"[pace] this call may need about {need} tokens, more than the whole minute's {limits.limit_tokens}. Sending it anyway.")
+            return
+        wait = min(65.0, max(0.0, (limits.reset_tokens if limits.reset_tokens is not None else 60.0) - elapsed) + 0.5)
+        self.say(f"[pace] about {remaining} tokens left this minute, this call needs about {need}. Waiting {wait:.1f}s.")
+        self.sleep(wait)
+        self.waited += wait
+        limits.remaining_tokens = limits.limit_tokens or need  # the bucket is full again
+        limits.at = time.monotonic()
+        limits.reset_tokens = 0.0
+
+    def after(self, limits) -> None:
+        self.calls += 1
+        if limits is None:
+            return
+        left = "unknown" if limits.remaining_requests is None else str(limits.remaining_requests)
+        tokens = "unknown" if limits.remaining_tokens is None else str(limits.remaining_tokens)
+        self.say(f"[call {self.calls}] requests left today: {left} | tokens left this minute: {tokens}")
+
+
+def install_pacer(pacer: Pacer) -> None:
+    ai.before_send = pacer.before
+    ai.after_send = pacer.after
+    ai.allow_fallback = False  # measure the main model only: a silent switch to the backup would hide its problems
+
+
+SECTIONS = ["tutor", "mentor", "traps", "tracks", "faithful", "review", "roadmap"]
+
+
+def run_section(name: str, world: World, wait: float, runs: int) -> list[str]:
+    if name == "tutor":
+        return tutor_run(world, wait)
+    if name == "mentor":
+        return mentor_run(world, wait)
+    if name == "traps":
+        return trap_run(world, wait)
+    if name == "tracks":
+        return tracks_run(world, wait)
+    if name == "faithful":
+        return faithful_run(world, wait)
+    if name == "review":
+        return review_run(runs)
+    return roadmap_run(world)
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check the AI features against a fixed set of questions.")
     parser.add_argument("--check-data", action="store_true", help="offline: only check the evaluation set against the lesson files")
+    parser.add_argument("--section", choices=SECTIONS, help="run ONE section only (saves your 100 requests a day on Groq's free plan)")
     parser.add_argument("--runs", type=int, default=3, help="how many times to score each sample submission (default 3)")
-    parser.add_argument("--pause", type=float, default=2.0, help="seconds to wait between questions, to stay under Groq's limits (default 2)")
-    args = parser.parse_args()
+    parser.add_argument("--pause", type=float, default=0.0, help="extra seconds to wait between questions (default 0: the pacer already waits when needed)")
+    args = parser.parse_args(argv)
     if args.check_data:
         return check_data()
     if not ai.ai_is_configured():
         print("The AI is not set up. Add GROQ_API_KEY and GROQ_MODEL to backend/.env, or run with --check-data.")
         return 1
-    try:
-        world = World()
-        report = [
-            "# AI evaluation", "", f"Model: {ai.settings.groq_model}", "",
-            *tutor_run(world, args.pause), "", *mentor_run(world, args.pause), "", *trap_run(world, args.pause), "",
-            *tracks_run(world, args.pause), "", *faithful_run(world, args.pause), "", *review_run(max(1, args.runs)), "", *roadmap_run(world),
-        ]
-    except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
-        print(f"The AI call failed ({type(error).__name__}: {error}). Try again in a minute.")
-        return 1
-    print("\n".join(report))
+    install_pacer(Pacer())
+    chosen = [args.section] if args.section else SECTIONS
+    runs = max(1, args.runs)
+    print(f"# AI evaluation\n\nModel: {ai.settings.groq_model}\nSections: {', '.join(chosen)}\n", flush=True)
+    world = World()
+    done: list[str] = []
+    for name in chosen:
+        try:
+            lines = run_section(name, world, args.pause, runs)
+        except (ai.AIUnavailable, ai.AIBusy, ai.AIFailed) as error:
+            print(f"\nThe AI call failed in section '{name}' ({type(error).__name__}: {error}).", file=sys.stderr)
+            rest = [n for n in chosen if n not in done]
+            print(f"Finished: {', '.join(done) or 'nothing'}. Run the rest later, one at a time, for example: python -m app.ai_eval --section {rest[0]}", file=sys.stderr)
+            return 1
+        print("\n".join(lines) + "\n", flush=True)  # each section is printed as soon as it is done, so a later failure never loses it
+        done.append(name)
     return 0
 
 

@@ -180,7 +180,7 @@ def test_an_events_question_uses_the_events_tool_and_only_verified_upcoming_even
 
 def test_the_lessons_tool_lists_our_lessons_and_a_real_lesson_link_survives(api, world, model, db):
     lesson = db.scalars(select(Lesson).where(Lesson.title == "What a large language model is")).one()
-    model.script = [call_tool("get_lessons"), say(f"We teach this: [What a large language model is](/lessons/{lesson.id}).")]
+    model.script = [call_tool("get_lessons", track="AI"), say(f"We teach this: [What a large language model is](/lessons/{lesson.id}).")]
     body = ask(api, "Do you teach how LLMs work?").json()
     listed = json.dumps(tool_messages(model)[0])
     assert str(lesson.id) in listed and "What a large language model is" in listed
@@ -359,7 +359,7 @@ def test_the_stream_shows_each_tool_then_the_answer(api, world, model):
 def test_the_stream_reports_an_ai_failure_as_a_last_line_not_a_broken_connection(api, world, model):
     model.script = [ai.AIBusy("429")]
     events = parse_lines(ask(api, "Any internships?", "/api/guide/chat/stream"))
-    assert events == [{"type": "error", "status": 503, "message": "The AI is busy right now. Please wait a minute and try again."}]
+    assert events == [{"type": "error", "status": 503, "message": "The AI is busy, please try again in a moment."}]
 
 
 def test_the_tutor_stream_works_too(api, world, model, db):

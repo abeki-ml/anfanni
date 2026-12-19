@@ -381,7 +381,7 @@ export function OverviewPanel({ onGo }: { onGo: (tab: 'items' | 'reviews' | 'wha
   const page = useLoad(adminStats, [])
   if (page.status === 'loading') return <LoadingState label="Loading the overview…" />
   if (page.status === 'error') return <ErrorState message={page.message} onRetry={page.retry} />
-  const { impact, attention, services } = page.data
+  const { impact, attention, services, ai_usage: aiUsage } = page.data
   const nothing = attention.draft_count + attention.closing_soon.length + attention.needs_recheck.length + attention.failed_messages + attention.submissions_to_review === 0
 
   return (
@@ -432,6 +432,28 @@ export function OverviewPanel({ onGo }: { onGo: (tab: 'items' | 'reviews' | 'wha
             )}
           </ul>
         )}
+      </Section>
+
+      <Section title="AI requests today">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <dt className="text-xs font-medium text-muted">Used today</dt>
+            <dd className="mt-1 text-2xl font-semibold">{aiUsage.requests_today}{aiUsage.daily_limit ? <span className="text-base font-normal text-muted"> / {aiUsage.daily_limit}</span> : null}</dd>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <dt className="text-xs font-medium text-muted">From the backup model</dt>
+            <dd className="mt-1 text-2xl font-semibold">{aiUsage.from_backup_model}</dd>
+          </div>
+          {aiUsage.left_after_last_call !== null && (
+            <div className="rounded-lg border border-line bg-surface p-4">
+              <dt className="text-xs font-medium text-muted">Left today (Groq’s count)</dt>
+              <dd className="mt-1 text-2xl font-semibold">{aiUsage.left_after_last_call}</dd>
+            </div>
+          )}
+        </dl>
+        <p className="text-sm text-muted">
+          A day runs from 00:00 UTC, the same as Groq’s. {aiUsage.backup_model_set ? 'The backup model switches on when the main one is busy.' : 'No backup model is set: add GROQ_FALLBACK_MODEL to backend/.env to use one when the main model is busy.'}
+        </p>
       </Section>
 
       <Section title="Set-up status">

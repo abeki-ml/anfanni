@@ -14,7 +14,7 @@ from app import ai, whatsapp
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
-from app.models import Match, Mentor, MentorRequest, Notification, Opportunity, Profile, Progress, Submission, Track, utcnow
+from app.models import AIUsage, Match, Mentor, MentorRequest, Notification, Opportunity, Profile, Progress, Submission, Track, utcnow
 from app.routes_admin import STALE_AFTER_DAYS, admin_payload
 from app.routes_opps import visible
 
@@ -33,6 +33,7 @@ def stats(db: Session = Depends(get_db)) -> dict:
     now = utcnow()
     today = now.date()
     public = [*visible()]
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)  # Groq counts its day from 00:00 UTC
     numbers = db.execute(
         select(
             count_of(Profile, Profile.role == "learner").label("users"),
@@ -46,6 +47,10 @@ def stats(db: Session = Depends(get_db)) -> dict:
             count_of(Notification, Notification.status == "failed").label("failed_messages"),
             count_of(Submission, Submission.reviewed_by_mentor.is_(False)).label("submissions_to_review"),
             (count_of(Mentor, Mentor.is_active.is_(True)) > 0).label("mentor_available"),
+            count_of(AIUsage, AIUsage.created_at >= day_start).label("ai_today"),
+            count_of(AIUsage, AIUsage.created_at >= day_start, AIUsage.is_fallback.is_(True)).label("ai_today_fallback"),
+            select(AIUsage.remaining_requests).order_by(AIUsage.created_at.desc()).limit(1).scalar_subquery().label("ai_left"),
+            select(AIUsage.limit_requests).order_by(AIUsage.created_at.desc()).limit(1).scalar_subquery().label("ai_limit"),
         )
     ).one()
     drafts = list(db.scalars(select(Opportunity).where(Opportunity.is_verified.is_(False), Opportunity.status.not_in(["closed", "past"])).order_by(Opportunity.title)))
@@ -76,6 +81,13 @@ def stats(db: Session = Depends(get_db)) -> dict:
             "stale_after_days": STALE_AFTER_DAYS,
             "failed_messages": numbers.failed_messages,
             "submissions_to_review": numbers.submissions_to_review,
+        },
+        "ai_usage": {  # today = since 00:00 UTC, the same day Groq counts. "left" is Groq's own count from its last answer (may be None)
+            "requests_today": numbers.ai_today,
+            "from_backup_model": numbers.ai_today_fallback,
+            "daily_limit": numbers.ai_limit,
+            "left_after_last_call": numbers.ai_left,
+            "backup_model_set": bool(settings.groq_fallback_model.strip()),
         },
         "services": {
             "database": True,  # we just read from it

@@ -658,6 +658,7 @@ export type AdminStats = {
     failed_messages: number
     submissions_to_review: number
   }
+  ai_usage: { requests_today: number; from_backup_model: number; daily_limit: number | null; left_after_last_call: number | null; backup_model_set: boolean }
   services: { database: boolean; ai: boolean; whatsapp: boolean; whatsapp_webhook_secret: boolean; mentor_available: boolean }
 }
 export type Tally = { label: string; count: number }
