@@ -1,0 +1,62 @@
+# Render "Blueprint" for the Àǹfààní backend (FastAPI). Nothing here is deployed until YOU create the service on render.com
+# (New > Blueprint > pick this repository). See DEPLOY.md for every step.
+#
+# Secrets are NOT in this file. Every key marked "sync: false" is asked for in the Render dashboard when the service is created
+# and is stored only there.
+services:
+  - type: web
+    name: anfanni-api
+    runtime: python
+    plan: free                      # the free plan "goes to sleep" after 15 minutes without visitors; the first request then takes ~30 s
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: off          # deploy by hand from the dashboard, never automatically
+    envVars:
+      - key: PYTHON_VERSION         # the exact version the tests were run with (also in backend/.python-version)
+        value: 3.14.4
+
+      # --- the website that may call this backend (CORS) and that links point to
+      - key: FRONTEND_ORIGIN        # for example https://your-app.vercel.app  (no path, no trailing slash needed)
+        sync: false
+      - key: EXTRA_FRONTEND_ORIGINS # optional: a custom domain, comma-separated
+        sync: false
+
+      # --- Supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY   # SECRET
+        sync: false
+      - key: DATABASE_URL                # SECRET (contains the database password): use the Session pooler address
+        sync: false
+      - key: SUPABASE_JWT_SECRET         # SECRET, leave empty unless your Supabase project still uses a shared JWT secret
+        sync: false
+
+      # --- AI (Groq)
+      - key: GROQ_API_KEY                # SECRET
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: GROQ_FALLBACK_MODEL
+        sync: false
+
+      # --- behaviour of the MVP
+      - key: REQUIRE_VERIFICATION
+        value: "false"
+      - key: DEMO_ENABLED
+        value: "true"
+
+      # --- WhatsApp alerts (leave these out until Meta is set up: alerts then wait in the admin log)
+      - key: WHATSAPP_TOKEN              # SECRET
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN       # SECRET
+        sync: false
+      - key: WHATSAPP_APP_SECRET         # SECRET
+        sync: false
+      - key: WHATSAPP_TEMPLATE_NAME
+        sync: false
+      - key: WHATSAPP_EVENT_TEMPLATE_NAME
+        sync: false

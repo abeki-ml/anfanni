@@ -20,7 +20,7 @@ const video = (overrides = {}) => ({
   watch_url: 'https://www.youtube.com/watch?v=PSNXoAs2FtQ', chapters: chapters(), ...overrides,
 })
 const progress = (done: number, next?: Chapter) => ({
-  done, total: 3, percent: Math.round((100 * done) / 3), complete: done === 3,
+  done, total: 3, percent: Math.round((100 * done) / 3), complete: done === 3, needed_for_certificate: 3, enough_for_certificate: done >= 3,
   continue_from: next && done ? { id: next.id, position: next.position, title: next.title, start_seconds: next.start_seconds } : null,
 })
 
@@ -35,7 +35,7 @@ beforeEach(() => {
   ticks = []
   issued = []
   course = { track: { slug: 'data-analysis', title: 'Data Analysis' }, videos: [video(), video({ id: 'v2', kind: 'starter', youtube_id: 'cWGQncQxaHI', title: 'Learn Google Sheets', creator: 'freeCodeCamp.org (Eamonn Cottrell)', chapters: [] })], progress: progress(0), go_deeper: [{ label: 'HubSpot Academy', url: 'https://academy.hubspot.com/', note: 'Free courses.' }] }
-  certificate = { items: [{ key: 'chapters', label: 'Watch the course and tick every chapter', met: false, detail: '0 of 3 chapters ticked' }, { key: 'quiz', label: 'Pass the track quizzes (60% or more)', met: false, detail: '0 of 3 quizzes passed' }, { key: 'capstone', label: 'Finish the capstone project in Build Portfolio and have it approved', met: false, detail: 'Waiting for approval.' }], eligible: false, certificate: null, profile_name: 'Aisha Bello' }
+  certificate = { items: [{ key: 'chapters', label: 'Watch the course and tick at least 80% of its chapters', met: false, detail: '0 of 3 chapters ticked; you need 3 (80%)' }, { key: 'quiz', label: 'Pass the track quizzes (60% or more)', met: false, detail: '0 of 3 quizzes passed' }, { key: 'capstone', label: 'Finish the capstone project in Build Portfolio and have it approved', met: false, detail: 'Waiting for approval.' }], eligible: false, certificate: null, profile_name: 'Aisha Bello' }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -104,6 +104,12 @@ describe('the course video', () => {
     expect(screen.getByRole('progressbar', { name: /chapters done/i }).getAttribute('aria-valuenow')).toBe('33')
   })
 
+  it('says how many chapters the certificate needs (80%)', async () => {
+    course = { ...course, progress: { ...progress(1, chapters()[1]), total: 70, percent: 1, needed_for_certificate: 56 } }
+    open()
+    expect(await screen.findByText(/56 \(80%\) are needed for the certificate/)).toBeTruthy()
+  })
+
   it('shows "Watch on YouTube" when the video cannot be embedded', async () => {
     course = { ...course, videos: [video({ embeddable: false })] }
     open()
@@ -153,7 +159,8 @@ describe('the course video', () => {
 describe('the certificate on the track page', () => {
   it('lists the three requirements and does not ask for a name until they are met', async () => {
     open()
-    expect(await screen.findByText(/0 of 3 chapters ticked/)).toBeTruthy()
+    expect(await screen.findByText(/0 of 3 chapters ticked; you need 3 \(80%\)/)).toBeTruthy()
+    expect(screen.getByText(/at least 80% of its chapters/i)).toBeTruthy()
     expect(screen.getByText(/waiting for approval/i)).toBeTruthy()
     expect(screen.queryByLabelText(/full name, exactly as it should appear/i)).toBeNull()
   })

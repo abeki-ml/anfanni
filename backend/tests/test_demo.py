@@ -448,3 +448,14 @@ def test_with_the_real_chapters_the_demo_learner_has_about_half_of_the_data_anal
     assert progress["continue_from"]["position"] == 36  # "Continue from chapter 36"
     track = api.get("/api/tracks/data-analysis", headers=bearer(started)).json()
     assert 0 < track["completed_count"] < track["lesson_count"]
+
+
+def test_the_demos_sample_certificate_track_has_more_than_80_percent_of_its_chapters_ticked_but_not_all(api, world):
+    started = start(api)
+    h = bearer(started)
+    progress = api.get("/api/tracks/digital-marketing-ai/course", headers=h).json()["progress"]
+    assert progress["enough_for_certificate"] is True and progress["done"] == 18 and progress["total"] == 20 and not progress["complete"]
+    assert progress["continue_from"]["position"] == 19
+    # and the Data Analysis story is deliberately BELOW the bar: about half, so the learner still has work to do
+    story = api.get("/api/tracks/data-analysis/course", headers=h).json()["progress"]
+    assert story["enough_for_certificate"] is False and (story["done"], story["needed_for_certificate"]) == (35, 56)

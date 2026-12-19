@@ -21,3 +21,12 @@ dist-ssr/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Key and credential files: never commit these
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*credentials*.json
+secrets/

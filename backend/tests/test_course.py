@@ -161,8 +161,8 @@ def test_ticks_on_an_extra_video_do_not_count_towards_the_course(api, world):
     assert course.requirements(world, AISHA, track(world))["items"][0]["detail"].startswith("0 of 70")
 
 
-def test_the_main_courses_are_long_so_a_certificate_needs_every_one_of_their_chapters(world):
-    assert course.requirements(world, AISHA, track(world))["items"][0]["detail"] == "0 of 70 chapters ticked"
+def test_the_main_course_is_long_so_the_certificate_needs_56_of_its_70_chapters(world):
+    assert course.requirements(world, AISHA, track(world))["items"][0]["detail"] == "0 of 70 chapters ticked; you need 56 (80%)"
 
 
 def test_the_chapter_notes_for_the_ai_stay_short_and_favour_what_the_learner_asked_about(world):
@@ -302,7 +302,7 @@ def test_a_certificate_needs_chapters_quizzes_and_an_approved_capstone(api, worl
     rows = set_chapters(world, main_video(world))
     now = status(api)
     assert now["eligible"] is False and [i["met"] for i in now["items"]] == [False, False, False]
-    tick_all(api, rows)
+    tick_all(api, rows)  # 3 of 3
     assert [i["met"] for i in status(api)["items"]] == [True, False, False]
     pass_quizzes(world)
     assert [i["met"] for i in status(api)["items"]] == [True, True, False]
@@ -312,6 +312,79 @@ def test_a_certificate_needs_chapters_quizzes_and_an_approved_capstone(api, worl
     world.scalars(select(PortfolioProject)).one().status = "approved"
     world.commit()
     assert status(api)["eligible"] is True
+
+
+@pytest.mark.parametrize("total,needed", [(1, 1), (2, 2), (3, 3), (4, 4), (5, 4), (10, 8), (16, 13), (20, 16), (21, 17), (25, 20), (28, 23), (70, 56), (0, 0)])
+def test_the_certificate_needs_80_percent_of_the_chapters_rounded_up(total, needed):
+    assert course.chapters_needed(total) == needed
+    assert course.CHAPTER_SHARE == 0.8
+
+
+def seed_n_chapters(db, n):
+    rows = set_chapters(db, main_video(db), titles=[f"Part {i}" for i in range(1, n + 1)])
+    return rows
+
+
+def chapters_item(api):
+    return status(api)["items"][0]
+
+
+def test_ticking_80_percent_of_the_chapters_is_enough_and_79_is_not(api, world):
+    rows = seed_n_chapters(world, 10)
+    tick_all(api, rows[:7])
+    item = chapters_item(api)
+    assert item["met"] is False and item["detail"] == "7 of 10 chapters ticked; you need 8 (80%)"
+    tick_all(api, rows[7:8])
+    item = chapters_item(api)
+    assert item["met"] is True and item["detail"].startswith("8 of 10 chapters ticked")  # exactly 80%
+    tick_all(api, rows[8:])
+    assert chapters_item(api)["met"] is True  # all of them is still fine
+
+
+def test_the_real_70_chapter_course_needs_56_ticks(api, world):
+    chapters = course.chapters_of(world, main_video(world).id)
+    assert len(chapters) == 70
+    tick_all(api, chapters[:55])
+    assert chapters_item(api)["met"] is False and "you need 56 (80%)" in chapters_item(api)["detail"]
+    tick_all(api, chapters[55:56])
+    assert chapters_item(api)["met"] is True
+
+
+def test_eighty_percent_of_the_chapters_is_not_enough_on_its_own(api, world):
+    rows = seed_n_chapters(world, 5)
+    tick_all(api, rows[:4])  # 4 of 5
+    pass_quizzes(world)
+    result = status(api)
+    assert [i["met"] for i in result["items"]] == [True, True, False] and result["eligible"] is False  # the capstone is still missing
+    approve_capstone(world)
+    assert status(api)["eligible"] is True
+
+
+def test_80_percent_of_the_chapters_but_a_failed_quiz_is_not_enough(api, world):
+    rows = seed_n_chapters(world, 5)
+    tick_all(api, rows[:4])
+    pass_quizzes(world, score=40)
+    approve_capstone(world)
+    assert [i["met"] for i in status(api)["items"]] == [True, False, True] and status(api)["eligible"] is False
+
+
+def test_the_label_and_progress_say_80_percent(api, world):
+    rows = seed_n_chapters(world, 5)
+    assert "at least 80%" in chapters_item(api)["label"]
+    progress = api.put(f"/api/chapters/{rows[0].id}/progress", json={"done": True}, headers=login()).json()
+    assert (progress["needed_for_certificate"], progress["enough_for_certificate"], progress["complete"]) == (4, False, False)
+    api.put(f"/api/chapters/{rows[1].id}/progress", json={"done": True}, headers=login())
+    api.put(f"/api/chapters/{rows[2].id}/progress", json={"done": True}, headers=login())
+    last = api.put(f"/api/chapters/{rows[3].id}/progress", json={"done": True}, headers=login()).json()
+    assert last["enough_for_certificate"] is True and last["complete"] is False
+
+
+def test_a_certificate_can_be_issued_with_80_percent_of_the_chapters(api, world):
+    rows = seed_n_chapters(world, 5)
+    tick_all(api, rows[:4])
+    pass_quizzes(world)
+    approve_capstone(world)
+    assert issue(api).status_code == 200
 
 
 def test_a_quiz_below_the_pass_mark_does_not_count(api, world):

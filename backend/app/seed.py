@@ -236,11 +236,31 @@ def seed_mentor(db: Session) -> str:
 # ---------------------------------------------------------------- opportunities and events
 
 
+# Source links that were wrong in an earlier version of the seed file. An existing row is corrected ONLY while it still holds the old
+# link, so a link Faridat changed herself is never touched. title -> (old link, new link). Dates and everything else stay as they are.
+URL_FIXES: dict[str, tuple[str, str]] = {
+    "Google Summer of Code 2027": ("https://developers.google.com/open-source/gsoc/timeline", "https://summerofcode.withgoogle.com/"),
+}
+
+
+def fix_known_links(db: Session) -> int:
+    fixed = 0
+    for title, (old, new) in URL_FIXES.items():
+        for row in db.scalars(select(Opportunity).where(Opportunity.title == title, Opportunity.source_url == old)):
+            row.source_url = new
+            fixed += 1
+    if fixed:
+        db.commit()
+    return fixed
+
+
 def seed_opportunities(db: Session) -> int:
-    """Adds the researched opportunities and events from the brief, ALL unverified. Existing rows are not touched."""
+    """Adds the researched opportunities and events from the brief, ALL unverified. Existing rows are not touched
+    (except a source link listed in URL_FIXES that still has its old value)."""
     path = SEED_DIR / "opportunities.json"
     if not path.exists():
         return 0
+    fix_known_links(db)
     added = 0
     for item in json.loads(path.read_text(encoding="utf-8"))["opportunities"]:
         exists = db.scalar(select(Opportunity.id).where(Opportunity.title == item["title"]))

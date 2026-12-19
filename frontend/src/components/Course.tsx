@@ -180,6 +180,7 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
               <span>
                 {loggedIn ? 'Your progress' : 'Chapters'}: {progress.done} of {progress.total} chapters done
+                {progress.needed_for_certificate ? ` · ${progress.needed_for_certificate} (80%) are needed for the certificate` : ''}
               </span>
               {progress.continue_from && (
                 <Button size="sm" onClick={() => setJump({ start: progress.continue_from!.start_seconds, play: true })}>

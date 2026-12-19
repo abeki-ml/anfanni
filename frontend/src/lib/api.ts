@@ -6,8 +6,17 @@ import { getDemoToken } from './demo'
 import { forgetEverything } from './useLoad'
 
 // Where the backend lives. In development it is the FastAPI server on your laptop.
-// To point at a different server later, set VITE_API_URL in frontend/.env.local.
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
+// To point at a different server, set VITE_API_URL in frontend/.env.local (on Vercel: Project Settings, Environment Variables).
+// The value is baked into the website when it is BUILT, so after changing it on Vercel you must redeploy.
+export function resolveApiUrl(env: { VITE_API_URL?: string; PROD?: boolean }): { url: string; missing: boolean } {
+  const given = (env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+  if (given) return { url: given, missing: false }
+  // A production website that falls back to "localhost" would silently talk to nothing: refuse and say why instead.
+  return { url: 'http://localhost:8000', missing: Boolean(env.PROD) }
+}
+const API = resolveApiUrl(import.meta.env)
+const API_URL = API.url
+const API_MISSING_MESSAGE = 'This website was built without its server address (VITE_API_URL). Tell the site owner.'
 
 // Give up after 8 seconds so the page never "loads" forever on a weak connection.
 // (AI answers can take longer, so those calls pass AI_TIMEOUT_MS.)
@@ -79,6 +88,7 @@ async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; auth?: boolean | 'optional'; timeoutMs?: number } = {},
 ): Promise<T> {
+  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
   const headers: Record<string, string> = {}
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.auth) {
@@ -246,6 +256,7 @@ const STREAM_TIMEOUT_MS = 90000
 // Sends a question and reports each event as it arrives, so the screen can show "Searching verified opportunities…".
 // Resolves with the final answer. Throws ApiError if the AI could not answer.
 async function streamChat(path: string, body: unknown, onEvent: (event: ChatEvent) => void): Promise<ChatReply> {
+  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
   const token = await accessToken()
   if (!token) throw new ApiError('Please log in to continue.', 401)
   const controller = new AbortController()
@@ -703,6 +714,8 @@ export type CourseProgress = {
   percent: number
   continue_from: { id: string; position: number; title: string; start_seconds: number } | null
   complete: boolean
+  needed_for_certificate?: number // 80% of the chapters, rounded up
+  enough_for_certificate?: boolean
 }
 export type Course = {
   track: { slug: string; title: string }
@@ -955,6 +968,7 @@ export const getPublicConfig = () => request<PublicConfig>('/api/config')
 
 // The picture itself is the request body (its type is the Content-Type), so there is no file name for anyone to misuse.
 export async function adminUploadFlyer(id: string, file: File): Promise<AdminOpportunity> {
+  if (API.missing) throw new ApiError(API_MISSING_MESSAGE)
   const token = await accessToken()
   if (!token) throw new ApiError('Please log in to continue.', 401)
   let response: Response

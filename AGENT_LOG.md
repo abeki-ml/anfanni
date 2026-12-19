@@ -1063,6 +1063,48 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 19: 80% certificate rule, corrected Summer of Code link, and deployment preparation — requested by Faridat, 19 Dec 2026
+
+### Step 19.1 (certificate: 80% of the chapters)
+**Faridat asked:** require 80% of a track's chapters ticked (not 100%) + quiz passed + capstone approved; update the UI text, the demo seed and the tests.
+**What I did:** `app/course.py` has one constant `CHAPTER_SHARE = 0.8` and `chapters_needed(total)` (80% rounded UP: 56 of 70, 16 of 20, 4 of 5, 1 of 1; 0 when a course has no chapters). The requirement text is now "Watch the course and tick at least 80% of its chapters", with the line "7 of 10 chapters ticked; you need 8 (80%)". The progress answer also carries `needed_for_certificate` and `enough_for_certificate`; the track page says "56 (80%) are needed for the certificate". Only the **main** video counts (as before). The quiz rule (60%) and the admin-approved capstone are unchanged, and 80% of the chapters alone never issues a certificate.
+**Demo seed:** the sample certificate's track (Digital Marketing) now has **18 of 20 chapters ticked (90%)**: above the bar, with "Continue from chapter 19" still showing. The Data Analysis story stays at **35 of 70, below the 56 needed**, so the demo shows both sides of the rule.
+**Files:** `backend/app/course.py`, `backend/app/demo.py`, `frontend/src/lib/api.ts`, `frontend/src/components/Course.tsx`; tests in `backend/tests/test_course.py` (exact rounding table, 7 of 10 fails and 8 of 10 passes, 55 of 70 fails and 56 passes, 80% alone is not enough, a failed quiz still blocks, a certificate can be issued with 80%), `test_demo.py`, `frontend/src/Course.test.tsx`; `README.md`, `AGENT_BRIEF.md` (12.3c).
+
+### Step 19.2 (Google Summer of Code link)
+`backend/seed/opportunities.json`: the source link of "Google Summer of Code 2027" is now `https://summerofcode.withgoogle.com/`. **Dates, deadline note and description are unchanged.** Because `python -m app.seed` never overwrites an existing row, an already-seeded database would keep the dead link, so `seed.py` has a tiny `URL_FIXES` list: a row is corrected only while it still holds exactly the old link (a link you edited yourself is never touched). Tests: `backend/tests/test_seed_links.py` (4). `AGENT_BRIEF.md`'s research table row was updated too. **Run `python -m app.seed` once** to correct your database.
+
+### Step 19.3 (a. Render)
+- `render.yaml` (repository root): web service `anfanni-api`, `rootDir: backend`, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/api/health`, auto-deploy **off**, Python pinned (`PYTHON_VERSION` 3.14.4, also `backend/.python-version`; 3.14.4 is what every test ran on). Secrets are `sync: false`: Render asks for them in its dashboard, so no value is in the file.
+- **CORS** already used `FRONTEND_ORIGIN`; I added `Settings.cors_origins()` and an optional `EXTRA_FRONTEND_ORIGINS` (comma-separated, for a custom domain next to the `*.vercel.app` address). Trailing slashes are removed, duplicates dropped, and `*` is never accepted. Tests in `test_security.py` (3). I started the backend with Render's exact start command on a spare port and checked: `/api/health` answers `ok`; the preflight request from the configured website and from the extra origin is allowed; from `https://evil.example` it is refused (400). I stopped my process afterwards.
+### Step 19.3 (b. Vercel)
+`frontend/vercel.json`: framework Vite, build `npm run build`, output `dist`, the rewrite `/(.*)` to `/index.html` (so `/demo`, `/verify/…`, `/p/…` work on refresh and when shared), plus safe headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`) and a long cache for the hashed files in `/assets`.
+**The API base URL variable is `VITE_API_URL`** (already used by the code). New safety: a *production* build with no `VITE_API_URL` no longer quietly calls `localhost`; every call (including chat streaming and flyer upload) says "This website was built without its server address (VITE_API_URL)". Tests: `frontend/src/lib/apiUrl.test.ts`. I built the website with a sample address and confirmed it ends up inside the built files. The other two website variables are `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public publishable key).
+### Step 19.3 (c. DEPLOY.md)
+Written at the repository root: order of steps, the one-time database set-up from your laptop (`init_db`, `seed`, `make_admin`, with the production address exported in the terminal only), every Render and Vercel variable **by name** with "needed?" and "secret?", the Supabase **Authentication > URL Configuration** settings (Site URL = the Vercel address; Redirect URLs = `https://<vercel>/**` plus `http://localhost:5173/**`, and the preview pattern if used), the optional WhatsApp webhook address (`/api/whatsapp/webhook`), a 10-minute check list and a "if something goes wrong" table. `README.md` points to it. `MENTOR_WHATSAPP_NUMBER` is deliberately **not** set on Render (only the seed command reads it).
+### Step 19.3 (d. Safety check)
+I did not open `backend/.env` or `frontend/.env.local` (I only asked git whether they are ignored).
+- **Ignored:** `backend/.env` (rule `.env`), `frontend/.env.local` (rule `*.local`) and any `.env.*` are ignored. I added `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*service-account*.json`, `*credentials*.json` and `secrets/`, and checked that sample files of those names are ignored.
+- **Tracked now:** the only env-like file in git is `backend/.env.example`, and **every value in it is empty**.
+- **History (21 commits, all branches):** `.env`, `.env.local` and key files were **never committed** (0 commits touch them); the only env-like file ever in history is `.env.example`. Nothing is waiting untracked and un-ignored that would pick up a secret.
+- **Key-shaped strings:** I scanned every tracked file and every commit for: `sb_secret_`, `gsk_`, `EAA…` (Meta), JWT tokens (`eyJ…`), database addresses with a password, private-key blocks, Google (`AIza`) and AWS (`AKIA`) keys, and `password = "…"` or `key/secret/token = "<20+ characters>"`. **Result: no real key anywhere, now or in history.** The only matches are test files: fake passwords for login tests (`frontend/src/Auth.test.tsx`, `frontend/src/lib/supabase.test.ts`) and one fake signing secret for a token test (`backend/tests/test_auth_and_profile.py`). The Supabase hostnames in code are placeholders (`test-project`, `abc`, `demo`, `your-project`, …), not your real project. I did not print any matched value.
+- **Your real keys therefore only exist in `backend/.env` and `frontend/.env.local` on this computer** (and, once you deploy, in the Render and Vercel dashboards).
+### Step 19.3 (e. Files that contain a phone number)
+I cannot know your number without reading `backend/.env`, so I searched for **phone-number-shaped strings** (Nigerian 080…/090…/+234… forms and any +country number) in every tracked file and every commit and compared them (masked here: only the country code and the last two digits).
+- **Your real number appears to be in 2 tracked files** (it is the mentor card's number, ends in the same two digits in all three places, and the brief labels it as the mentor number):
+  1. `AGENT_BRIEF.md` lines 208 and 212 (the mentor section: the number in international form, once in local form, and the sentence naming `MENTOR_WHATSAPP_NUMBER`).
+  2. `backend/tests/test_ai.py` line 88 (a sample sentence used to prove that phone numbers are removed before text reaches the AI).
+  Both are in git history too (every commit since they were added). It is also, by design, in `backend/.env` (`MENTOR_WHATSAPP_NUMBER`) and in your database's `mentors` table (needs to be there to open WhatsApp).
+- **Everything else is an obvious dummy** (22 more files): `+2348012345678` / `08012345678` (the standard example) in the code, the tests and the docs, and a few test numbers ending in `…00`, `…01`, `…99`, `…67`. None of the website code (`frontend/src`, outside tests) or `dist` contains your real number.
+- **Why it matters:** if this repository is ever made public (a hackathon submission usually is), your number would be public. **I changed nothing**; you asked only for the list. I recommend: (1) replace the number in those two files with a dummy such as `+2348012345678`; (2) because nothing was ever pushed, erase it from history *before the first push* (rewrite the 21 local commits). Say the word and I will do both and show you the result; rewriting history is destructive, so I will not do it without your "yes".
+- To check yourself: `git grep -n "<your digits>"` (current files) and `git log --all -S"<your digits>" --oneline` (history), run in the repository folder.
+
+**My own runs (not Faridat's checks):** backend `pytest` 853 passed; frontend `npm test` 256 passed; `tsc`, lint and the production build clean; `python -m app.ai_eval --check-data` passed. I did not deploy, push or contact Render, Vercel or Supabase.
+**How Faridat checked it:** _(left empty for Faridat)_
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

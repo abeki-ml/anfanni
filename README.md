@@ -138,7 +138,11 @@ Without this, everything works except attaching a screenshot.
 
 Also: the "go deeper" link for Digital Marketing points to the HubSpot Academy home page, because I did not have the direct link to the "AI for Marketing" course. Replace it in the `tracks` row (`go_deeper`) or in `backend/seed/course_videos.json` before you re-seed a fresh database.
 
-**Certificates:** a learner gets one when all chapters are ticked, every track quiz is passed (60%+) and the capstone project is **approved by you** (Admin, Capstones and certificates). The certificate page `/certificates/<ID>` prints as A4 landscape (browser Print, Save as PDF). `/verify/<ID>` is public and shows only the name, track, date and valid or revoked. You can correct a name, revoke or restore a certificate in Admin.
+**Certificates:** a learner gets one when **at least 80% of the course video's chapters** are ticked, every track quiz is passed (60%+) and the capstone project is **approved by you** (Admin, Capstones and certificates). The certificate page `/certificates/<ID>` prints as A4 landscape (browser Print, Save as PDF). `/verify/<ID>` is public and shows only the name, track, date and valid or revoked. You can correct a name, revoke or restore a certificate in Admin.
+
+## Putting it on the internet
+
+See **DEPLOY.md** (Render for the backend, Vercel for the website, every environment variable by name, and the Supabase login-address settings). `render.yaml` and `frontend/vercel.json` are ready; nothing is deployed until you do it.
 
 ## Run it on your computer
 

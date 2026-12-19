@@ -194,12 +194,15 @@ def seed_learner(db: Session) -> Profile:
         chapters = course.chapters_of(db, video.id) if video else []
         rows += [ChapterProgress(user_id=profile.id, chapter_id=c.id) for c in chapters[: len(chapters) // 2]]
 
-    # --- Digital Marketing with AI: finished, with a sample certificate
+    # --- Digital Marketing with AI: finished (over the 80% of chapters a certificate needs), with a sample certificate
     if finished:
         for lesson in _lessons(db, finished):
             rows.append(Progress(user_id=profile.id, lesson_id=lesson.id, quiz_score=90.0, completed_at=now - timedelta(days=3)))
         video = course.main_video(db, finished.id)
-        rows += [ChapterProgress(user_id=profile.id, chapter_id=c.id) for c in (course.chapters_of(db, video.id) if video else [])]
+        finished_chapters = course.chapters_of(db, video.id) if video else []
+        # About 90% ticked: more than the 80% a certificate needs, and a few left so "Continue from chapter N" still shows.
+        enough = max(course.chapters_needed(len(finished_chapters)), round(0.9 * len(finished_chapters)))
+        rows += [ChapterProgress(user_id=profile.id, chapter_id=c.id) for c in finished_chapters[:enough]]
         rows.append(Certificate(code=course.new_code(db), user_id=profile.id, track_id=finished.id, full_name=DEMO_NAME, issued_at=now - timedelta(days=2), status="issued"))
 
     # --- Build Portfolio: role chosen, the beginner project finished with an approved case study

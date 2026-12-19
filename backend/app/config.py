@@ -21,8 +21,11 @@ class Settings(BaseSettings):
     # env_ignore_empty: a key left blank in .env (like in .env.example) means "use the default".
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", env_ignore_empty=True)
 
-    # The one website address allowed to call this backend (CORS).
+    # The website address allowed to call this backend (CORS). It is also the address used in links we send out (alerts, certificate QR codes).
     frontend_origin: str = DEFAULT_FRONTEND_ORIGIN
+    # More website addresses that may call the backend, comma-separated (for example a custom domain next to the *.vercel.app address).
+    # Used for CORS only. Optional.
+    extra_frontend_origins: str = ''
 
     # Supabase (Phase 2). Empty means "not set up yet".
     supabase_url: str = ""
@@ -73,6 +76,16 @@ class Settings(BaseSettings):
     alert_min_score: int = 70  # brief: send an alert at 70+
     event_alert_min_score: int = 60
     alert_cooldown_hours: int = 24  # at most one alert per learner per 24 hours (brief default)
+
+    def cors_origins(self) -> list[str]:
+        """Every website address allowed by CORS: FRONTEND_ORIGIN first, then EXTRA_FRONTEND_ORIGINS. Trailing slashes are removed
+        (a browser sends the address without one, so "https://x.vercel.app/" would never match)."""
+        found = [self.frontend_origin]
+        for raw in self.extra_frontend_origins.split(","):
+            origin = raw.strip().rstrip("/")
+            if origin and origin != "*" and origin not in found:  # "*" would let any website call us with a learner's login: never allowed
+                found.append(origin)
+        return found
 
     @field_validator("frontend_origin", mode="before")
     @classmethod

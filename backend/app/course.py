@@ -1,10 +1,12 @@
 """Course videos, chapters and certificates: the rules, with no web code in it (Phase 15, brief Part 1 and 2).
 
   * A track has ONE main full-course video. Its chapters are what a learner ticks off.
-  * A certificate needs three things: every chapter ticked, the track's quizzes passed, and the capstone project approved by an admin.
+  * A certificate needs three things: at least 80% of the course video's chapters ticked, the track's quizzes passed, and the capstone project
+    approved by an admin.
   * The certificate name is typed by the learner once, then locked.
 """
 
+import math
 import re
 import secrets
 import uuid
@@ -84,6 +86,14 @@ def done_chapter_ids(db: Session, user_id: uuid.UUID, chapter_ids: list[uuid.UUI
     return set(db.scalars(select(ChapterProgress.chapter_id).where(ChapterProgress.user_id == user_id, ChapterProgress.chapter_id.in_(chapter_ids))))
 
 
+CHAPTER_SHARE = 0.8  # the part of a course's chapters that must be ticked for a certificate (Faridat's rule, 19 Dec 2026)
+
+
+def chapters_needed(total: int) -> int:
+    """How many chapters must be ticked for a certificate: 80% rounded UP (56 of 70, 4 of 5, 1 of 1). 0 when the course has no chapters."""
+    return math.ceil(CHAPTER_SHARE * total - 1e-9) if total else 0
+
+
 def progress_summary(chapters: list[VideoChapter], done: set[uuid.UUID]) -> dict:
     total = len(chapters)
     count = sum(1 for c in chapters if c.id in done)
@@ -97,6 +107,8 @@ def progress_summary(chapters: list[VideoChapter], done: set[uuid.UUID]) -> dict
         if first_open and count
         else None,
         "complete": bool(total) and count == total,
+        "needed_for_certificate": chapters_needed(total),
+        "enough_for_certificate": bool(total) and count >= chapters_needed(total),
     }
 
 
@@ -174,8 +186,11 @@ def requirements(db: Session, user_id: uuid.UUID, track: Track) -> dict:
     capstone = capstone_status(db, user_id, track)
     items = [
         {
-            "key": "chapters", "label": "Watch the course and tick every chapter", "met": progress["complete"],
-            "detail": f'{progress["done"]} of {progress["total"]} chapters ticked' if progress["total"] else "This course has no chapters yet.",
+            "key": "chapters", "label": "Watch the course and tick at least 80% of its chapters", "met": progress["enough_for_certificate"],
+            "detail": (
+                f'{progress["done"]} of {progress["total"]} chapters ticked; you need {progress["needed_for_certificate"]} (80%)'
+                if progress["total"] else "This course has no chapters yet."
+            ),
         },
         {
             "key": "quiz", "label": f"Pass the track quizzes ({settings.quiz_pass_mark}% or more)", "met": quizzes > 0 and passed == quizzes,

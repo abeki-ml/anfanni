@@ -60,3 +60,25 @@ def test_public_routes_never_leak_unverified_or_private_fields(api):
         text = api.get(path).text.lower()
         for forbidden in ("whatsapp_number", "verified_by", "is_verified", "email"):
             assert forbidden not in text, f"{path} contains {forbidden}"
+
+
+# ------------------------------------------------------------------ CORS for the deployed website (Phase 19)
+
+
+def test_cors_uses_frontend_origin_and_an_optional_list_and_never_a_wildcard(monkeypatch):
+    from app.config import Settings
+
+    plain = Settings(_env_file=None, frontend_origin="https://anfanni.vercel.app/")
+    assert plain.cors_origins() == ["https://anfanni.vercel.app"]  # the trailing slash is removed
+    more = Settings(_env_file=None, frontend_origin="https://anfanni.vercel.app", extra_frontend_origins=" https://anfanni.org/ , https://anfanni.vercel.app,*, ")
+    assert more.cors_origins() == ["https://anfanni.vercel.app", "https://anfanni.org"]  # no duplicates, no "*"
+    assert Settings(_env_file=None, frontend_origin="").cors_origins() == ["http://localhost:5173"]  # empty = the local website
+
+
+def test_the_real_app_answers_only_the_configured_website(api):
+    from app.config import settings
+
+    for origin, allowed in ((settings.frontend_origin, True), ("https://evil.example", False)):
+        response = api.options("/api/health", headers={"Origin": origin, "Access-Control-Request-Method": "GET"})
+        assert (response.headers.get("access-control-allow-origin") == origin) is allowed, origin
+    assert api.get("/api/health", headers={"Origin": "https://evil.example"}).headers.get("access-control-allow-origin") is None
