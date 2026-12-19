@@ -21,6 +21,10 @@ COLUMN_UPGRADES = [
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS position integer",
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS go_deeper jsonb",
     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_text text",
+    "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_thumb_url varchar(600)",
+    "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_url varchar(600)",
+    "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_origin varchar(10)",
+    "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS image_checked_at timestamptz",
     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false",
 ]
 

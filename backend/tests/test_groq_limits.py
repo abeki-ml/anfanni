@@ -317,7 +317,7 @@ def test_listing_results_carry_only_the_needed_fields(db):
     db.add(Opportunity(title="Verified Internship", organisation="Org", type="internship", status="open", is_verified=True, location_scope="kwara", source_url="https://example.org/x", last_checked_at=utcnow()))
     db.commit()
     item = ai_tools.search_opportunities(db).result["results"][0]
-    assert set(item) == {"title", "organisation", "status", "deadline", "who_can_apply", "benefits", "where", "official_link", "page_on_our_site"}
+    assert set(item) == {"title", "organisation", "status", "deadline", "who_can_apply", "benefits", "where", "source", "official_link", "page_on_our_site"}
 
 
 # ------------------------------------------------------------------ the admin counter

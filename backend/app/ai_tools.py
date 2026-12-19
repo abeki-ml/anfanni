@@ -3,12 +3,12 @@
 The AI (ai.py) decides for itself when to call a tool. Each tool is an ordinary function that reads OUR database
 and returns plain data. The AI never touches the database directly, so these functions are the only door:
 
-  * search_opportunities(type, topic, location)  -> ONLY verified, not-closed listings (same rule as the public page)
-  * search_events(topic, when)                   -> ONLY verified events that have not finished
+  * search_opportunities(type, topic, location)  -> ONLY published, not-closed listings (same rule as the public page)
+  * search_events(topic, when)                   -> ONLY published events that have not finished
   * get_lessons()                                -> our tracks, modules and lessons, with their ids
 
-Because both search tools reuse `visible()` and `select_events()` from routes_opps.py, an unverified row can never
-reach the AI, exactly as it can never reach the public page.
+Because both search tools reuse `visible()` and `select_events()` from routes_opps.py, a row the public page hides (closed,
+past, or unverified while REQUIRE_VERIFICATION is on) can never reach the AI. The AI only ever sees rows from the database.
 
 Two guards are code, not prompts (a prompt is a request; code is a rule):
   * `clean_links` removes any web address the AI writes that did not come from a tool result or from the verified
@@ -29,7 +29,8 @@ from sqlalchemy.orm import Session
 from app.models import Lesson, Module, Opportunity, PortfolioProject, Track
 from app.course import main_video, chapters_of, clock
 from app.routes_learning import ordered_tracks
-from app.routes_opps import iso, select_events, sweep_if_due, time_is_known, visible
+from app.config import settings
+from app.routes_opps import iso, official_link, select_events, source_name, sweep_if_due, time_is_known, visible
 
 # ---------------------------------------------------------------- the verified resources list (brief Section 18)
 
@@ -62,8 +63,8 @@ TOOLS: list[dict] = [
         "function": {
             "name": "search_opportunities",
             "description": (
-                "Search Àǹfààní's VERIFIED, still-open opportunities (grants, government programmes, internships, fellowships, "
-                "training, jobs, competitions). Returns only listings a person has checked. Use it for ANY question about "
+                "Search Àǹfààní's published, still-open opportunities (grants, government programmes, internships, fellowships, "
+                "training, jobs, competitions). Returns only listings in our database. Use it for ANY question about "
                 "opportunities, internships, grants, scholarships, fellowships or jobs. Tech events are not included: use search_events."
             ),
             "parameters": {
@@ -85,7 +86,7 @@ TOOLS: list[dict] = [
         "function": {
             "name": "search_events",
             "description": (
-                "Search Àǹfààní's VERIFIED upcoming tech events (hackathons, meetups, conferences, workshops, summits) in Kwara and online. "
+                "Search Àǹfààní's published upcoming tech events (hackathons, meetups, conferences, workshops, summits) in Kwara and online. "
                 "Use it for ANY question about events, meetups, hackathons or what is happening soon."
             ),
             "parameters": {
@@ -114,11 +115,20 @@ TOOLS: list[dict] = [
     },
 ]
 
-LABELS = {
+LABELS = {  # what the screen shows while a tool runs. With verification switched on, the word "verified" is true, so it is used.
     "search_opportunities": ("Searching verified opportunities…", "Searched verified opportunities"),
     "search_events": ("Checking verified events…", "Checked verified events"),
     "get_lessons": ("Looking through our lessons…", "Looked through our lessons"),
 }
+PLAIN_LABELS = {
+    "search_opportunities": ("Searching opportunities…", "Searched opportunities"),
+    "search_events": ("Checking events…", "Checked events"),
+    "get_lessons": LABELS["get_lessons"],
+}
+
+
+def tool_labels() -> dict:
+    return LABELS if settings.require_verification else PLAIN_LABELS
 
 # ---------------------------------------------------------------- helpers
 
@@ -163,11 +173,27 @@ def own_links(opp: Opportunity) -> set[str]:
     return {normal_url(u) for u in (opp.application_url, opp.registration_url, opp.source_url) if u}
 
 
-EMPTY_NOTE = (
+EMPTY_NOTE_VERIFIED = (
     "Nothing verified matches. Tell the learner this honestly. Do NOT name or suggest any listing that is not in this result, "
     "and do not guess. Offer that they can switch on WhatsApp alerts in their Profile and will be told when a matching one is added."
 )
-ONLY_THESE_NOTE = "These are the ONLY listings you may mention. Copy their details exactly. Where a detail says 'not stated', say it is not stated."
+EMPTY_NOTE_PLAIN = (
+    "Nothing in our database matches. Tell the learner this honestly. Do NOT name or suggest any listing that is not in this result, "
+    "and do not guess. Offer that they can switch on WhatsApp alerts in their Profile and will be told when a matching one is added."
+)
+ONLY_THESE_NOTE_BASE = "These are the ONLY listings you may mention. Copy their details exactly. Where a detail says 'not stated', say it is not stated."
+NOT_CHECKED_NOTE = (
+    " These listings come from official public pages and a person has NOT checked each one. Always tell the learner to confirm the "
+    "deadline and rules on the official link before they apply. Never add a date, rule or link that is not shown here."
+)
+
+
+def empty_note() -> str:
+    return EMPTY_NOTE_VERIFIED if settings.require_verification else EMPTY_NOTE_PLAIN
+
+
+def only_these_note() -> str:
+    return ONLY_THESE_NOTE_BASE if settings.require_verification else ONLY_THESE_NOTE_BASE + NOT_CHECKED_NOTE
 
 
 # ---------------------------------------------------------------- the three tools
@@ -203,11 +229,12 @@ def search_opportunities(db: Session, *, type: str | None = None, topic: str | N
                 "who_can_apply": short(r.eligibility_text, 300),
                 "benefits": short(r.benefits, 200),
                 "where": SCOPE_LABEL.get(r.location_scope or "", NOT_STATED),
-                "official_link": r.application_url or r.source_url or NOT_STATED,
+                "source": source_name(r) or NOT_STATED,
+                "official_link": official_link(r) or NOT_STATED,
                 "page_on_our_site": f"/opportunities/{r.id}",
             }
         )
-    return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
+    return ToolOutcome({"count": len(items), "results": items, "note": only_these_note() if items else empty_note()}, len(items), urls)
 
 
 def starts_text(event: Opportunity) -> str:
@@ -241,11 +268,12 @@ def search_events(db: Session, *, topic: str | None = None, when: str | None = N
             "format": (r.mode or NOT_STATED).replace("_", " "),
             "cost": r.price_note or r.cost or NOT_STATED,
             "topics": r.topics or [],
-            "register_link": r.registration_url or r.source_url or NOT_STATED,
+            "source": source_name(r) or NOT_STATED,
+            "register_link": official_link(r) or NOT_STATED,
             "page_on_our_site": f"/opportunities/{r.id}",
         }
         items.append(item)
-    return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
+    return ToolOutcome({"count": len(items), "results": items, "note": only_these_note() if items else empty_note()}, len(items), urls)
 
 
 def course_summary(db: Session, track_id: uuid.UUID) -> dict | None:

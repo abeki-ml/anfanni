@@ -3,7 +3,8 @@
 
 import { useState, type FormEvent } from 'react'
 import { Badge, Button, Card, Notice, SelectField, Table, TextAreaField, TextField } from './ui'
-import type { Draft, EligibilityRules, OpportunityForm } from '../lib/api'
+import { FlyerAdmin } from './FlyerAdmin'
+import type { AdminOpportunity, Draft, EligibilityRules, OpportunityForm } from '../lib/api'
 import { COST_LABELS, MODE_LABELS, SCOPE_LABELS, SOURCE_LABELS, TYPE_LABELS } from '../lib/format'
 import { toPayload, type FormState } from '../lib/opportunityForm'
 
@@ -15,12 +16,13 @@ const options = (labels: Record<string, string>) =>
   ))
 
 export function OpportunityEditor({
-  initial, existingRules = null, heading, draft, onSave, onCancel,
+  initial, existingRules = null, heading, draft, existing, onSave, onCancel,
 }: {
   initial: FormState
   existingRules?: EligibilityRules | null
   heading: string
   draft?: Draft
+  existing?: AdminOpportunity // set when editing a saved item: shows the flyer controls
   onSave: (payload: OpportunityForm) => Promise<void>
   onCancel: () => void
 }) {
@@ -46,6 +48,7 @@ export function OpportunityEditor({
   return (
     <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
       <h2 className="text-xl font-semibold">{heading}</h2>
+      {existing && <FlyerAdmin item={existing} />}
 
       {draft && (
         <div className="flex flex-col gap-4">

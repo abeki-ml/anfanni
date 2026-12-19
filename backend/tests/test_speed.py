@@ -442,7 +442,7 @@ def test_an_admin_change_makes_the_next_public_visit_check_deadlines_again(api, 
     api.get("/api/opportunities")  # the sweep has now run, so it will not run again for 30 seconds...
     assert cache.sweeps.get("done")
     row = _past_deadline_item(db)  # ...but someone adds an item whose deadline is already past, as an admin would
-    assert [r["title"] for r in api.get("/api/opportunities").json()] == ["Old call"]  # within the 30 seconds: not yet closed
+    assert api.get("/api/opportunities").json() == []  # not yet marked "closed" (the 30 seconds), but the date filter already hides it
     api.post(f"/api/admin/opportunities/{row.id}/close", headers=headers)  # any admin change clears the note
     assert cache.sweeps.get("done") is None
     assert api.get("/api/opportunities").json() == []

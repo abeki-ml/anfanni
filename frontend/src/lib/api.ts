@@ -493,8 +493,14 @@ export type OpportunityCard = {
   source_url: string | null
   source_type: 'official' | 'news' | 'aggregator' | null
   last_checked_at: string | null
-  verified: boolean
+  verified: boolean // true only if an admin really checked it
   description: string | null
+  source_name: string | null // who the information comes from
+  official_url: string | null // where to apply or register
+  official_label: string // "Apply on official site" or "Register"
+  image_thumb_url: string | null // the official flyer, about 400 px wide
+  image_url: string | null // the official flyer, about 1200 px wide
+  image_credit: string | null // shown as "Image: <credit>"
 }
 
 export type OpportunityFull = OpportunityCard & {
@@ -536,6 +542,8 @@ export type EligibilityRules = {
 }
 
 export type AdminOpportunity = OpportunityFull & {
+  published: boolean // public right now
+  require_verification: boolean
   is_verified: boolean
   verified_by: string | null
   eligibility_rules: EligibilityRules | null
@@ -937,3 +945,39 @@ export const startDemo = (restartToken: string | null) =>
   request<DemoStarted>('/api/demo/start', { method: 'POST', body: restartToken ? { restart_token: restartToken } : {} })
 export const getDemoSession = () => request<{ active: boolean; expires_at: string }>('/api/demo/session', { auth: true })
 export const endDemoSession = () => request<{ ended: boolean }>('/api/demo/session', { method: 'DELETE', auth: true })
+
+/* ---------- What the website needs to word itself truthfully (Phase 17) ---------- */
+
+export type PublicConfig = { require_verification: boolean; demo_enabled: boolean }
+export const getPublicConfig = () => request<PublicConfig>('/api/config')
+
+/* ---------- Admin: flyers (Phase 17) ---------- */
+
+// The picture itself is the request body (its type is the Content-Type), so there is no file name for anyone to misuse.
+export async function adminUploadFlyer(id: string, file: File): Promise<AdminOpportunity> {
+  const token = await accessToken()
+  if (!token) throw new ApiError('Please log in to continue.', 401)
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/admin/opportunities/${encodeURIComponent(id)}/image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type },
+      body: file,
+    })
+  } catch {
+    throw new ApiError('Could not reach the server. Is the backend running?')
+  }
+  if (!response.ok) {
+    let detail: string | null = null
+    try {
+      detail = messageFromDetail((await response.json()).detail)
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(detail ?? `The upload failed (code ${response.status}).`, response.status)
+  }
+  forgetEverything()
+  return (await response.json()) as AdminOpportunity
+}
+export const adminRemoveFlyer = (id: string) => request<AdminOpportunity>(`/api/admin/opportunities/${id}/image`, { method: 'DELETE', ...admin })
+export const adminFetchFlyer = (id: string) => request<AdminOpportunity>(`/api/admin/opportunities/${id}/image/fetch`, { method: 'POST', timeoutMs: 30000, ...admin })

@@ -34,7 +34,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.ai_tools import TOOLS, LABELS, VERIFIED_RESOURCES, clean_links, required_tool, run_tool
+from app.ai_tools import TOOLS, VERIFIED_RESOURCES, clean_links, required_tool, run_tool, tool_labels
 from app.models import AIUsage, ChatMessage, Lesson, utcnow
 
 logger = logging.getLogger("anfanni.ai")
@@ -423,7 +423,7 @@ def agent_events(
     """
     tools = TOOLS if tools is None else tools
     runner = runner or run_tool
-    labels = LABELS if labels is None else labels
+    labels = tool_labels() if labels is None else labels
     messages: list[dict] = [{"role": "system", "content": system}, *history(db, user_id, context, HISTORY_MESSAGES), {"role": "user", "content": strip_personal_data(question)}]
     used: list[dict] = []
     urls: set[str] = set()

@@ -9,7 +9,7 @@ import { nextStep, percentDone } from '../lib/roadmap'
 import { useLoad } from '../lib/useLoad'
 import { CACHE } from '../lib/prefetch'
 
-// "This week": verified events in the next 7 days. It is a bonus, so if it cannot load we simply show nothing.
+// "This week": events in the next 7 days. It is a bonus, so if it cannot load we simply show nothing.
 function EventsThisWeek() {
   const events = useLoad(() => getEvents({ when: 'week' }), [], { cache: CACHE.eventsWeek })
   if (events.status === 'loading') return <SectionSkeleton title="Tech events this week" />
@@ -18,7 +18,7 @@ function EventsThisWeek() {
   return (
     <Section title="Tech events this week" action={<Link to="/opportunities?tab=events" className="text-sm font-medium text-brand underline underline-offset-2">All events</Link>}>
       {items.length === 0 ? (
-        <p className="text-sm text-muted">No verified events in the next 7 days. Check the events list for later dates.</p>
+        <p className="text-sm text-muted">No upcoming events in the next 7 days. Check the events list for later dates.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((event) => (
@@ -74,7 +74,7 @@ function RoadmapCard() {
 // The score is already shown next to the title, so drop the repeated first sentence.
 const detail = (explanation: string) => explanation.replace(/^You match \d+%\.\s*/, '')
 
-// "Matches for you": the best-fitting verified opportunities. A bonus too, so a failure shows nothing.
+// "Matches for you": the best-fitting open opportunities. A bonus too, so a failure shows nothing.
 function BestMatches() {
   const matches = useLoad(getMatches, [], { cache: CACHE.matches })
   if (matches.status === 'loading') return <SectionSkeleton title="Matches for you" />
@@ -83,7 +83,7 @@ function BestMatches() {
   return (
     <Section title="Matches for you" action={<Link to="/opportunities" className="text-sm font-medium text-brand underline underline-offset-2">All opportunities</Link>}>
       {items.length === 0 ? (
-        <p className="text-sm text-muted">No verified opportunities match you yet. New ones are added after a person checks them.</p>
+        <p className="text-sm text-muted">No open opportunities match you yet. New ones are added regularly.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (

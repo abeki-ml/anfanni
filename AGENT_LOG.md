@@ -964,6 +964,56 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 17: Demo check, no verification step for the MVP, and flyer images — requested by Faridat, 19 Dec 2026
+
+### Step 17.1 (Part 1: demo mode)
+**Faridat asked:** (again) demo mode with `/demo`, a "Try the demo — no sign-up" button, a fresh copy per visitor, continue in the same browser, "Restart demo", delete after 24 hours, no extra restrictions, a normal learner, a banner on every page.
+**What I did:** nothing new to build: all of it was built, tested and committed in **Phase 16** (commit `e2cfbeb`). I re-read the request against that work and found no gap. Two small wording changes only: the demo's matches now come from "public" listings (not "verified" ones) because of Part 2, and the demo script in `AGENT_BRIEF.md` now describes the opportunities step in both modes. The safety limits explained in Phase 16 still apply (a demo stores no phone number and has no mentor chat; 20 starts per address per hour, 300 copies at once). **How Faridat checked it:** _(left empty for Faridat)_
+
+### Step 17.2 (Part 2: `REQUIRE_VERIFICATION`)
+**Faridat asked:** keep the verification feature but switch it off: a setting `REQUIRE_VERIFICATION` (default false); when false every seeded item (drafts too) and every new admin item is public at once; when true the admin flow is unchanged; hide items whose deadline or event end has passed; "Closing soon" within 7 days; items with no deadline stay; every item shows its official link and source name; AI tools, matching and WhatsApp alerts use published, open items; the AI never invents.
+
+**What I did, in plain words:** every public list, the AI tools, matching and alerts already asked one function, `visible()`, "what may the public see?". So the change is in one place: with the setting off it no longer asks "is it verified?". Everything else (closed, past, deadline gone) is asked in both modes. The card now also carries the source name and the official link and label.
+
+**Files changed:**
+- `backend/app/config.py`: `require_verification` (default `False`). `backend/.env.example`: the empty key (and `IMAGE_BUCKET`).
+- `backend/app/routes_opps.py`: `visible()` (setting-aware, plus "deadline not passed" directly in the query so an expired item vanishes at once, not up to 30 s later), `is_published`, `source_name`, `official_link`; the card gets `source_name`, `official_url`, `official_label` and the real `verified` value (it used to say `true` always, which would now be a false claim).
+- `backend/app/routes_admin.py`: a new item is public at once when the setting is off (and then needs its official source link, and matching and alerts run); with it on, a draft as before. The admin list says `published` and `require_verification`. `routes_stats.py`: no "drafts waiting" queue when off. `alerts.py`: demo copies get no alerts.
+- `backend/app/ai_tools.py`, `ai.py`: tool wording and chat labels say "verified" only when it is true; with it off, the tool result tells the AI that "a person has NOT checked each one" and to tell the learner to confirm on the official link; each result row has `source` and `official_link`. The link guard is unchanged: the AI cannot use any address it was not given.
+- `backend/app/main.py`: public `GET /api/config` (`require_verification`, `demo_enabled`) so the pages can word themselves truthfully.
+- Frontend: `Opportunities.tsx` (a **Verified** badge only on really checked items; "Source: …" and the official link on every card; honest notice "not manually verified"; wording follows the setting), `Landing.tsx`, `Guide.tsx`, `Dashboard.tsx` (no "verified" claims when off), `Admin.tsx` ("Public", "Not verified", "Mark as verified…" instead of Publish when off), `lib/config.ts`.
+- `AGENTS.md`: the data-honesty rule now records your decision as an explicit exception that follows the setting. `README.md` (new section and the Known limitations line you asked for), `AGENT_BRIEF.md` (12.3e, demo script).
+- Tests: the old tests keep checking the verification flow (test setup now turns it on); new `tests/test_mvp_mode.py` (23 tests).
+
+**Decisions:** a new admin item keeps `is_verified = false` even though it is public: "verified" must always mean a person checked it. The existing "Publish" step becomes "Mark as verified…" when the setting is off, so you can still earn the badge for items you checked. Event end dates are handled by the existing "mark as past" sweep (at most 30 s late); deadlines are also filtered directly. Communities were already always public (they are a fixed list); they now show "Source: the community's own page".
+
+### Step 17.3 (Part 3: flyer images)
+**Faridat asked:** fetch each item's official preview image (`og:image` / `twitter:image`) once with the safe fetcher; jpg/png/webp up to 5 MB; thumbnail (about 400 px) and detail (about 1200 px) as webp in Supabase Storage; URLs on the item; never AI-generated; lazy cards with a fixed shape; detail page with click to enlarge; "Image: <organiser or source>" and the official link; a branded placeholder with a Lucide icon when none; low-data mode hides images; admin upload/replace/remove (images only, 5 MB, safe names); `python -m app.fetch_images` skipping items that already have one; alt text "<title> flyer".
+
+**Files created:** `backend/app/images.py` (find the preview picture, fetch safely, check, resize, store, remove), `backend/app/fetch_images.py` (the command), `backend/tests/test_images.py` (68 tests), `frontend/src/components/Flyer.tsx` (card picture, detail picture and enlarge, placeholder), `frontend/src/components/FlyerAdmin.tsx`, `frontend/src/lib/flyers.ts`, `frontend/src/lib/config.ts`, `frontend/src/Flyers.test.tsx`.
+**Files changed:** `models.py` (+`image_thumb_url`, `image_url`, `image_origin`, `image_checked_at`) and `init_db.py` (adds them to an existing database); `extract.py` (`check_url` can skip the trusted-website list for pictures, but keeps every other rule, and now also judges an address typed as numbers directly); `routes_admin.py` (upload, delete, re-fetch routes; a flyer is fetched in the background after an admin adds an item); `config.py` (`image_bucket`); `requirements.txt` (`pillow`); `lib/textOnly.ts` (low-data mode is now shared by every part of a page and also hides images), `lib/api.ts`, `Opportunities.tsx`, `OpportunityEditor.tsx`, `Admin.tsx`; `README.md`, `AGENT_BRIEF.md`.
+
+**Decisions and safety:** pictures usually live on a different website (a CDN) than the page, so the picture fetch does not need the trusted-website list of the AI tool, but every other rule stays: https only, no passwords, normal port, only public internet addresses (private, internal, cloud-metadata addresses refused, every redirect re-checked), 1.5 MB for the page, 5 MB for the picture, 10 s per request. The bytes must really decode as jpg/png/webp (the type header alone is not trusted), tiny pictures (icons) and pictures over 40 million pixels are refused, and the stored files are re-encoded so hidden metadata is dropped. File names are always ours (`<item id>/thumb-xxxx.webp`), never the uploader's. A failed fetch only records that it was tried; the card shows the placeholder. The bucket is created by the backend on first use (public, webp only) so there is no extra set-up step. **Known gap:** the address is checked and then connected to as two steps (the same limitation already listed for "Add from a link"); a later fix is to connect to the checked address directly.
+
+**Commands Faridat must run:**
+1. Add to `backend/.env` yourself: `REQUIRE_VERIFICATION=false` (this is also the default if the line is missing). Make sure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are there (the pictures are stored with the service key; it never reaches the website).
+2. From `backend/`, environment active: `pip install -r requirements.txt` (adds `pillow`), then `python -m app.init_db` (adds the four image columns; safe to repeat).
+3. Restart the backend, then fetch flyers for the existing items: `python -m app.fetch_images` (try `python -m app.fetch_images --limit 3` first). It prints, for each item, whether a picture was saved or why not. Not every page has a preview picture, so some items will keep the placeholder.
+
+**Errors and fixes:**
+- A test showed that an address typed as numbers (like `169.254.169.254`) was only judged through a DNS lookup; it is now checked directly too (stronger than before).
+- The old "close a past deadline" test expected an expired item to stay visible for up to 30 seconds; it is now hidden immediately, so the test was changed to say so.
+- Two older tests expected the card to say `verified: true` for every row and the old tool field list; updated.
+- The speed budget tests still pass (the admin overview is still 3 statements).
+
+**My own runs (not Faridat's checks):** backend `pytest` 814 passed; frontend `npm test` 250 passed; `tsc`, lint and the production build are clean. Against a throwaway PostgreSQL 17 (started and stopped by me): `init_db` added the four new columns to a database that lacked them; after `seed`, with `REQUIRE_VERIFICATION=false` all 39 seeded items were public (18 opportunities, 1 dated event, 20 recurring "watch" events), every one with a source name and an official link, none hidden as closed or past on this date, none in "Closing soon" today; with `true` all 39 were hidden again. **I could not test real picture fetching:** this computer has no access to the web pages, and I did not touch your Supabase. The picture code is tested with pretend websites and a pretend storage only, so please run `python -m app.fetch_images --limit 3` yourself and tell me what it prints.
+
+**How Faridat checked it:** _(left empty for Faridat)_
+
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

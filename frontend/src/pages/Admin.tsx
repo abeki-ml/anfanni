@@ -31,6 +31,12 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'whatsapp', label: 'WhatsApp' },
 ]
 
+// What to call an item that is not public: a draft (verification on), or closed / past (always hidden).
+function closedLabel(item: AdminOpportunity): string {
+  if (item.status === 'closed' || item.status === 'past') return 'Hidden: closed or past'
+  return 'Draft, not public'
+}
+
 function errorText(problem: unknown): string {
   return problem instanceof Error ? problem.message : 'Something went wrong.'
 }
@@ -72,7 +78,9 @@ function ItemRow({ item, onEdit, onChanged }: { item: AdminOpportunity; onEdit: 
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
-        {item.is_verified ? <Badge variant="verified">Public</Badge> : <Badge variant="warning">Draft, not public</Badge>}
+        {item.published ? <Badge variant={item.is_verified ? 'verified' : 'success'}>{item.is_verified ? 'Public · verified' : 'Public'}</Badge> : <Badge variant="warning">{closedLabel(item)}</Badge>}
+        {item.published && !item.is_verified && !item.require_verification && <Badge variant="watch">Not verified</Badge>}
+        {item.image_url && <Badge>Flyer</Badge>}
         {item.needs_recheck && <Badge variant="closing">Re-check due</Badge>}
         {closed && <Badge variant="watch">{item.status === 'past' ? 'Past' : 'Closed'}</Badge>}
       </div>
@@ -84,9 +92,9 @@ function ItemRow({ item, onEdit, onChanged }: { item: AdminOpportunity; onEdit: 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={onEdit}>Edit</Button>
-        {!item.is_verified && !closed && <Button size="sm" onClick={() => setPanel(panel === 'publish' ? null : 'publish')}>Publish…</Button>}
+        {!item.is_verified && !closed && <Button size="sm" variant={item.require_verification ? 'primary' : 'secondary'} onClick={() => setPanel(panel === 'publish' ? null : 'publish')}>{item.require_verification ? 'Publish…' : 'Mark as verified…'}</Button>}
         {item.is_verified && <Button size="sm" variant="secondary" onClick={() => setPanel(panel === 'recheck' ? null : 'recheck')}>Mark re-checked…</Button>}
-        {item.is_verified && <Button size="sm" variant="secondary" loading={busy === 'unpublish'} onClick={() => run('unpublish', 'unpublish')}>Unpublish</Button>}
+        {item.is_verified && <Button size="sm" variant="secondary" loading={busy === 'unpublish'} onClick={() => run('unpublish', 'unpublish')}>{item.require_verification ? 'Unpublish' : 'Remove “verified”'}</Button>}
         {!closed && <Button size="sm" variant="secondary" loading={busy === 'close'} onClick={() => run('close', 'close')}>{item.type === 'event' ? 'Mark past' : 'Close'}</Button>}
         <Button size="sm" variant="ghost" loading={busy === 'duplicate'} onClick={() => run('duplicate', 'duplicate')}>Copy as next edition</Button>
       </div>
@@ -134,9 +142,13 @@ function ItemsTab({ startWith }: { startWith: Editing | null }) {
       <OpportunityEditor
         initial={initial}
         existingRules={editing.kind === 'edit' ? editing.item.eligibility_rules : null}
+        existing={editing.kind === 'edit' ? editing.item : undefined}
         draft={editing.kind === 'draft' ? editing.draft : undefined}
         heading={editing.kind === 'edit' ? 'Edit opportunity' : editing.kind === 'draft' ? 'Check the AI draft' : 'New opportunity'}
-        onCancel={() => setEditing(null)}
+        onCancel={() => {
+          setEditing(null)
+          page.reload() // a flyer may have been changed
+        }}
         onSave={async (payload) => {
           if (editing.kind === 'edit') await adminSaveOpportunity(editing.item.id, payload)
           else await adminCreateOpportunity(payload)
@@ -148,8 +160,9 @@ function ItemsTab({ startWith }: { startWith: Editing | null }) {
   }
 
   const all = page.data
-  const shown = all.filter((i) => (filter === 'draft' ? !i.is_verified : filter === 'public' ? i.is_verified : filter === 'recheck' ? i.needs_recheck : true))
-  const drafts = all.filter((i) => !i.is_verified).length
+  const shown = all.filter((i) => (filter === 'draft' ? !i.published : filter === 'public' ? i.published : filter === 'recheck' ? i.needs_recheck : true))
+  const drafts = all.filter((i) => !i.published).length
+  const strict = all.length === 0 || all[0].require_verification
   const stale = all.filter((i) => i.needs_recheck).length
 
   return (
@@ -168,7 +181,8 @@ function ItemsTab({ startWith }: { startWith: Editing | null }) {
         />
         <Button onClick={() => setEditing({ kind: 'new' })}>New opportunity</Button>
       </div>
-      {drafts > 0 && <Notice tone="info">{drafts} item{drafts === 1 ? ' is' : 's are'} not public yet. Open each official source, compare the details, then publish.</Notice>}
+      {!strict && <Notice tone="info">Verification is switched off (REQUIRE_VERIFICATION=false in backend/.env): every open item is public at once, and a new item is public as soon as you save it. “Mark as verified” still works for items you checked yourself, and adds a Verified badge.</Notice>}
+      {strict && drafts > 0 && <Notice tone="info">{drafts} item{drafts === 1 ? ' is' : 's are'} not public yet. Open each official source, compare the details, then publish.</Notice>}
       {shown.length === 0 ? (
         <EmptyState title="Nothing here" message={all.length === 0 ? 'The list is empty. Run “python -m app.seed” in the backend folder to load the researched list as drafts, or add one yourself.' : 'No items match this filter.'} />
       ) : (

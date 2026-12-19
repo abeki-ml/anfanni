@@ -10,7 +10,7 @@ export default function Guide() {
     <>
       <PageHeader
         title="AI Guide"
-        subtitle="Ask any question about tech, learning or careers. For opportunities and events it checks only listings a person has verified, and tells you when it finds nothing."
+        subtitle="Ask any question about tech, learning or careers. For opportunities and events it uses only the listings in our database, and tells you when it finds nothing."
       />
       <div className="flex max-w-3xl flex-col gap-6">
         <ChatBox

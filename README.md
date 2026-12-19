@@ -17,7 +17,7 @@ tech events too late. Àǹfààní closes those three gaps in one place.
 |---|---|
 | **Choose a track** | A short onboarding form recommends AI Engineering, Machine Learning Engineering or Data Analysis. The score for every track is shown, so it is never a black box. |
 | **Learn** | 33 lessons in five tracks, listed from beginner to advanced: Digital Marketing with AI, Data Analysis, AI Automation & Agents, AI Engineering (the full course) and Machine Learning Engineering. Every track except AI Engineering has Module 1 built and its other modules outlined. Each track has a level (Beginner, Intermediate or Advanced) and a `position` that sets the order (`backend/seed/tracks.json`); the two newest tracks have no videos or outside links yet. Each has notes, a practice task and a 3-question quiz that is graded on the server. Only 3 verified video links are used; free courses are linked and credited. |
-| **Ask** | One AI mentor, in two places: the Career Guide and the tutor box on every lesson. It answers tech and career questions from general knowledge. For opportunities and events it **calls tools** that return only *verified* listings (you see "Searching verified opportunities…"); if nothing matches it says so and offers a WhatsApp alert, and it never invents a listing, deadline, salary or link. The tutor also gets the lesson's notes. |
+| **Ask** | One AI mentor, in two places: the Career Guide and the tutor box on every lesson. It answers tech and career questions from general knowledge. For opportunities and events it **calls tools** that return only listings from our database (you see "Searching opportunities…"; with verification switched on, only verified ones); if nothing matches it says so and offers a WhatsApp alert, and it never invents a listing, deadline, salary or link. The tutor also gets the lesson's notes. |
 | **Plan** | "My roadmap": from your goal, skills, hours a week and device the AI writes a week-by-week plan (stages, topics, our lessons, practice tasks, a project). You tick steps off on the dashboard, and can ask the AI to adjust it. |
 | **Talk to a human** | "Talk to a mentor" opens WhatsApp with a short AI summary already typed in. |
 | **Prove it** | A capstone project per track. The AI scores the write-up against a visible rubric, a mentor can override the score, and passing makes the skills **verified** on a public portfolio page. |
@@ -31,9 +31,12 @@ from the database; a WhatsApp log.
 
 ## Honest by design
 
-- **Nothing is invented.** The 39 researched opportunities and events are loaded as drafts
-  (`is_verified = false`). None is public until the admin checks its official source. Dates appear only
-  where the source states them.
+- **Nothing is invented.** The 39 researched opportunities and events are loaded with
+  `is_verified = false`. Dates appear only where the source states them. For the MVP they are public
+  straight away (`REQUIRE_VERIFICATION=false`, see "Opportunities without a verification step" below); every
+  item then shows its source name and official link and is plainly labelled "not manually verified". A
+  **Verified** badge only ever appears on an item an admin really checked. With
+  `REQUIRE_VERIFICATION=true` the old rule returns: nothing is public until the admin checks its official source.
 - **The AI is boxed in.** Prompts say "use only the context"; page text is treated as data, never
   instructions; phone numbers and emails are removed before text reaches the AI; each learner has an
   hourly limit; AI JSON is validated, retried once, then falls back safely.
@@ -68,11 +71,37 @@ The app is built to feel quick on a phone and a slow connection. What was done, 
 - **On the website:** pages are downloaded only when needed (the first visit to the landing page is about half the size), the login library is downloaded only if someone is logged in or presses Log in, answers already loaded are shown again at once while a fresh copy is fetched in the background (`frontend/src/lib/useLoad.ts`), the next page is prepared while a finger or the mouse is over its link (`frontend/src/lib/prefetch.ts`), grey outlines show while data loads, and roadmap ticks appear before the server has saved them.
 - Measure the production build with `npm run build` and then `npm run preview` (the development server, `npm run dev`, is always slower).
 
+## Opportunities without a verification step (MVP, Phase 17)
+
+The verification feature (a person checks the official page, then publishes) is still in the code, but it is **switched off** for the MVP.
+
+Add this line to `backend/.env` yourself (I never touch that file), then restart the backend:
+
+```
+REQUIRE_VERIFICATION=false
+```
+(`false` is also the default when the line is missing. Set `true` later to bring the old admin flow back, unchanged.)
+
+What changes when it is `false`:
+- All seeded opportunities, internships, scholarships, events and communities, including the drafts, are public at once, and a new item added in Admin is public as soon as you save it (it must have its official source link; matching and WhatsApp alerts run for it).
+- Items that are closed, or whose deadline or event end date has passed, are hidden automatically. A deadline within 7 days shows **Closing soon**. An item with no deadline stays visible.
+- Every item shows its **source name** and its official link (**Apply on official site** or **Register**). The pages say plainly that the listings are not manually verified. A **Verified** badge appears only on an item an admin has marked as checked ("Mark as verified…" in Admin still works).
+- The AI tools, matching and WhatsApp alerts use the same public, open items. The AI still never invents an opportunity, event, deadline or link: it only repeats what a database row says, and the app removes any web address it was not given.
+
+## Flyers (pictures) for opportunities and events (Phase 17)
+
+Each item can show its official flyer: the preview picture of its official page (`og:image` or `twitter:image`), fetched once, resized to a thumbnail (about 400 px) and a detail size (about 1200 px), converted to webp and kept in Supabase Storage (the public bucket `opportunity-images`, created by the backend the first time). Pictures are never made with AI. If there is no picture, or it fails or low-data mode is on, a clean placeholder with an icon for the kind of item is shown.
+
+- Needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env` (already used for other things).
+- **Fetch pictures for the existing items** (from `backend/`, environment active): `python -m app.fetch_images`. It skips items that already have a picture; `--limit 5` tries a few first; `--skip-tried` leaves out items that were tried and had no usable picture.
+- Items you add in Admin get their picture fetched automatically in the background. In Admin, Edit, you can also upload, replace, remove, or re-fetch a flyer (jpg, png or webp, up to 5 MB).
+- Safety: only https, never a private or internal address (every redirect is checked), at most 1.5 MB for the page and 5 MB for the picture, 10 seconds per request, only real jpg/png/webp files, and our own file names.
+
 ## Demo mode: judges try the app without signing up (Phase 16)
 
 Share **`<your Vercel link>/demo`**. It logs the visitor straight into a private copy of a demo learner, **Aisha (Demo)**, and shows a banner on every page: "You're viewing a demo account. Create your own free account." with a **Restart demo** button. Normal sign up and log in are unchanged. The landing page also has a **Try the demo — no sign-up** button.
 
-What each copy contains (sample content, made when the visitor arrives): the Data Analysis track about half done, the Digital Marketing track finished with a sample certificate (clearly marked "sample certificate, demo account"), one of three portfolio projects done with an approved case study, a saved roadmap, a short example chat with the AI Guide, and matched opportunities and events. The matches are **not** invented: they are worked out from the real, **verified** listings in your database, exactly like for a real learner.
+What each copy contains (sample content, made when the visitor arrives): the Data Analysis track about half done, the Digital Marketing track finished with a sample certificate (clearly marked "sample certificate, demo account"), one of three portfolio projects done with an approved case study, a saved roadmap, a short example chat with the AI Guide, and matched opportunities and events. The matches are **not** invented: they are worked out from the real, public listings in your database, exactly like for a real learner.
 
 How the copies behave:
 - Every "Try the demo" (a different browser or a different person) gets its **own** copy, so judges never see each other's changes.
@@ -86,7 +115,7 @@ Four small safety limits you should know about (a public demo can be abused othe
 3. Demo visitors use the real AI. They share your Groq free-plan allowance (about 100 requests a day), so set `GROQ_FALLBACK_MODEL` and avoid running the AI evaluation right before a judging session.
 4. To switch the demo off, set `DEMO_ENABLED=false` in `backend/.env`.
 
-To make the demo look its best, do these once: run `python -m app.init_db` and `python -m app.seed`; **verify the three Data Analyst project briefs** (Admin, Project briefs: without a verified brief the demo's finished project is simply left out); add the real chapter lists in Admin, Course videos (with only the one placeholder chapter, "about half done" has nothing to tick); and verify some real opportunities and events so the demo has matches to show. `frontend/vercel.json` makes direct links such as `/demo` work on Vercel.
+To make the demo look its best, do these once: run `python -m app.init_db` and `python -m app.seed`; **verify the three Data Analyst project briefs** (Admin, Project briefs: without a verified brief the demo's finished project is simply left out); and add the real chapter lists in Admin, Course videos (with only the one placeholder chapter, "about half done" has nothing to tick). The demo's matches come from the opportunities and events that are public (all open ones while `REQUIRE_VERIFICATION=false`). `frontend/vercel.json` makes direct links such as `/demo` work on Vercel.
 
 ## Learn, Build Portfolio and certificates (Phase 15)
 
@@ -192,6 +221,8 @@ real WhatsApp message works. Check those by hand with your own keys.
 ## Known limitations
 
 - **Admin "Add from a link" can be tricked by a very determined attacker.** When an admin pastes a web address, the app first checks that it is safe (https only, a known website, not a private address), and then connects to it as a separate step. Someone who controls that website's address records could, in theory, make the two steps see different places. This is accepted for now because only admins can use the tool, and nothing is saved until a person reviews and publishes it. A later fix is to connect directly to the address that was checked.
+- **Opportunities come from public sources and are not manually verified in this MVP.** With `REQUIRE_VERIFICATION=false` every open item is public and may be out of date or wrong; each one shows its source and official link, and learners are told to confirm details there. Switch verification on when a person can check each item.
+- **Flyer pictures belong to their organisers.** We show the official preview picture with "Image: <organiser or source>" and a link to the official page, and an admin can remove any picture. A page without a preview picture (or one that blocks our fetch) simply shows the placeholder.
 - **An unused table.** The database may still have a table called `lesson_chunks`. The old lesson search used it; the AI tutor now receives the lesson notes directly, so nothing reads or writes it. It is kept on purpose for now and should be removed after the hackathon.
 
 ## Project folders

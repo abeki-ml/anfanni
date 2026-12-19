@@ -15,6 +15,8 @@ const base = {
   organisation: 'Outreachy', event_type: null, location_scope: 'remote_global', deadline: null, deadline_note: null, closing_soon: false,
   event_start: null, event_end: null, time_known: false, venue: null, city: null, mode: null, cost: null, price_note: null, recurrence_note: null,
   topics: [], source_url: 'https://www.outreachy.org', source_type: 'official', last_checked_at: '2026-12-10T10:00:00Z', verified: true, description: null,
+  source_name: 'Outreachy', official_url: 'https://www.outreachy.org/apply', official_label: 'Apply on official site',
+  image_thumb_url: null, image_url: null, image_credit: null,
 }
 const grant = { ...base, id: 'g1', title: 'Tony Elumelu Entrepreneurship Programme', type: 'grant', status: 'open', deadline: '2027-03-30', closing_soon: true }
 const watchOne = { ...base, id: 'w1', title: 'Deep Learning Indaba', type: 'event', status: 'watch', recurrence_note: 'Held every year. Date not yet announced.' }
@@ -28,7 +30,7 @@ let calls: { path: string; method: string; body: unknown }[]
 
 beforeEach(() => {
   calls = []
-  answers = { '/api/opportunities': [grant], '/api/events': { dated: [summit], watch: [watchOne] }, '/api/communities': [{ name: 'GDG Ilorin', focus: 'DevFest', url: 'https://gdg.community.dev/gdg-ilorin' }] }
+  answers = { '/api/config': { require_verification: true, demo_enabled: true }, '/api/opportunities': [grant], '/api/events': { dated: [summit], watch: [watchOne] }, '/api/communities': [{ name: 'GDG Ilorin', focus: 'DevFest', url: 'https://gdg.community.dev/gdg-ilorin' }] }
   window.scrollTo = vi.fn()
   vi.stubGlobal(
     'fetch',
@@ -107,7 +109,7 @@ describe('opportunity page', () => {
 
 describe('admin publishing', () => {
   const draft = {
-    ...grant, id: 'd1', is_verified: false, verified_by: null, eligibility_rules: null, needs_recheck: false, verified: false, eligibility_text: null, benefits: null,
+    ...grant, id: 'd1', published: false, require_verification: true, is_verified: false, verified_by: null, eligibility_rules: null, needs_recheck: false, verified: false, eligibility_text: null, benefits: null,
     application_url: null, registration_url: null, organiser_community: null,
   }
 

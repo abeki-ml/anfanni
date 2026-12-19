@@ -15,7 +15,7 @@ ZERO = "00000000-0000-0000-0000-000000000000"
 
 # Routes that visitors may call. A new route must either need a login or be added here ON PURPOSE.
 PUBLIC = {
-    ("GET", "/api/health"), ("GET", "/api/tracks"), ("GET", "/api/tracks/{slug}"), ("GET", "/api/opportunities"),
+    ("GET", "/api/health"), ("GET", "/api/config"), ("GET", "/api/tracks"), ("GET", "/api/tracks/{slug}"), ("GET", "/api/opportunities"),
     ("GET", "/api/opportunities/{opportunity_id}"), ("GET", "/api/events"), ("GET", "/api/events/{event_id}/calendar.ics"),
     ("GET", "/api/communities"), ("GET", "/api/portfolio/{username}"),
     ("POST", "/api/demo/start"),  # Phase 16: the demo needs no account

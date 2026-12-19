@@ -18,5 +18,8 @@ httpx2~=2.18.1                # imported as "httpx2" (replaces the older "httpx"
 # Phase 15: the QR code on certificates (small, pure Python, no other packages needed)
 segno~=1.6.6                  # draws the QR code that links to the certificate's verify page
 
+# Phase 17: resizing flyer pictures and saving them as webp
+pillow~=13.0                  # opens, checks, resizes and re-saves pictures
+
 # Only for running tests (safe to leave installed everywhere):
 pytest~=9.2.0

@@ -89,7 +89,7 @@ describe('dashboard matches', () => {
   it('says so honestly when nothing matches yet', async () => {
     answers['/api/matches'] = []
     renderApp('/dashboard', loggedInAs(learner))
-    expect(await screen.findByText(/no verified opportunities match you yet/i)).toBeTruthy()
+    expect(await screen.findByText(/no open opportunities match you yet/i)).toBeTruthy()
   })
 })
 

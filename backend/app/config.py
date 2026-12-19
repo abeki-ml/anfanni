@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     demo_max_active: int = 300  # at most this many demo copies at once (protects the database)
     demo_starts_per_ip_per_hour: int = 20  # at most this many new copies per visitor address per hour
 
+    # Verification of opportunities and events (Phase 17). The verification FEATURE stays in the code, but for the MVP it is off:
+    # false = every item is public at once (seeded drafts and new admin items). true = only items an admin has verified are public.
+    require_verification: bool = False
+
+    # Flyer images (Phase 17) are stored in this public Supabase Storage bucket. The backend creates it if it does not exist.
+    image_bucket: str = "opportunity-images"
+
     # Learning rules (brief defaults for FARIDAT TO DECIDE items 3).
     quiz_pass_mark: int = 60  # percent
     project_pass_mark: int = 70  # percent

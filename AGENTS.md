@@ -41,6 +41,7 @@ If you can edit files, write the entries yourself. If you can't (chat only), out
 ## Data honesty (never break these)
 - Never invent opportunities, events, deadlines, dates, eligibility rules, statistics, prices or video links.
 - Only opportunities and events with `is_verified = true` are shown publicly. Seed data starts as `is_verified = false`.
+- **MVP exception (decided by Faridat, 19 Dec 2026):** the setting `REQUIRE_VERIFICATION` (default `false`) switches that rule off so every open item is public. While it is off: never show a "Verified" badge or say a person checked an item unless `is_verified` is really true, always show the source name and official link, say the listings are not manually verified, and still never invent anything. With `true` the rule above applies again.
 - If information is missing, leave the field empty and flag it.
 
 ## Tech stack

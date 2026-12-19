@@ -10,17 +10,19 @@ import re
 import uuid
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import ai, alerts, cache, extract
+from app import ai, alerts, cache, extract, images
 from app.auth import AuthUser, require_admin
 from app.database import get_db
 from app.embeddings import embed
+from app.config import settings
 from app.models import Lesson, Mentor, MentorRequest, Module, Opportunity, Profile, Project, Submission, Track, utcnow
-from app.routes_opps import as_utc, card, expire_stale, iso
+from app.routes_opps import as_utc, card, expire_stale, iso, is_published
 from app.routes_projects import apply_outcome, effective_score
 
 def sweep_again_after_changes(request: Request):
@@ -175,6 +177,8 @@ def admin_payload(opp: Opportunity) -> dict:
         {
             "is_verified": opp.is_verified,
             "verified": opp.is_verified,
+            "published": is_published(opp),  # visible to the public right now (with verification off, every open item is)
+            "require_verification": settings.require_verification,
             "verified_by": str(opp.verified_by) if opp.verified_by else None,
             "eligibility_rules": opp.eligibility_rules,
             "needs_recheck": bool(stale),
@@ -232,12 +236,61 @@ def extract_draft(body: dict, admin: AuthUser = Depends(require_admin)) -> dict:
 
 
 @router.post("/opportunities", status_code=201)
-def create(body: OpportunityIn, db: Session = Depends(get_db)) -> dict:
-    """Saves a NEW row as a draft: never public until it is published."""
-    opp = Opportunity(**body.model_dump(), is_verified=False)
+def create(body: OpportunityIn, background: BackgroundTasks, db: Session = Depends(get_db)) -> dict:
+    """Saves a NEW row. With REQUIRE_VERIFICATION=true it is a draft, never public until it is published.
+    With it off (the MVP default) it is public at once, so it must carry its official link, and matching and alerts run for it."""
+    if not settings.require_verification and not body.source_url:
+        raise HTTPException(status_code=422, detail="Add the official source link: every public item shows it.")
+    opp = Opportunity(**body.model_dump(), is_verified=False)  # "verified" always means a person checked it: new items never claim that
     opp.embedding = embedding_for(opp)
     db.add(opp)
     db.commit()
+    payload = admin_payload(opp)
+    if not settings.require_verification:
+        payload["alerts"] = after_publish(db, opp)
+    if opp.source_url:
+        background.add_task(images.fetch_for_item_id, opp.id)  # fetch the official flyer once, after the answer is sent
+    return payload
+
+
+# ---------------------------------------------------------------- flyers (Phase 17)
+
+
+@router.post("/opportunities/{opportunity_id}/image")
+async def upload_flyer(opportunity_id: uuid.UUID, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Upload or replace a flyer. The picture is the request body itself (Content-Type image/jpeg, image/png or image/webp, at most 5 MB).
+    The file name is never used: we make our own, so a name cannot be unsafe."""
+    opp = get_or_404(db, opportunity_id)
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > images.MAX_IMAGE_BYTES + 1024:
+        raise HTTPException(status_code=413, detail="The image is bigger than 5 MB.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > images.MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=413, detail="The image is bigger than 5 MB.")
+    try:
+        await run_in_threadpool(images.save_upload, db, opp, request.headers.get("content-type", ""), bytes(data))
+    except images.ImageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return admin_payload(opp)
+
+
+@router.delete("/opportunities/{opportunity_id}/image")
+def remove_flyer(opportunity_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    opp = get_or_404(db, opportunity_id)
+    images.remove_flyer(db, opp)
+    return admin_payload(opp)
+
+
+@router.post("/opportunities/{opportunity_id}/image/fetch")
+def fetch_flyer(opportunity_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    """"Fetch it again from the official page" (replaces the current flyer if one is found)."""
+    opp = get_or_404(db, opportunity_id)
+    try:
+        images.fetch_for_opportunity(db, opp)
+    except images.ImageError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     return admin_payload(opp)
 
 

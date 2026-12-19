@@ -6,7 +6,7 @@ How it works, in plain words:
     log in as a demo learner from a copy of our database, and real Supabase accounts are never involved.
   * A copy lives for `demo_hours` (24). Older copies, with everything they own, are deleted automatically.
 All the demo content below is clearly sample content. Matched opportunities and events are NOT seeded: they are computed from the
-real, verified listings in the database, exactly as for a real learner.
+real, public listings in the database, exactly as for a real learner.
 """
 
 import hashlib

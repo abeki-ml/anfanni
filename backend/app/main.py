@@ -184,6 +184,12 @@ def put_me(data: ProfileIn, user: AuthUser = Depends(get_current_user), db: Sess
 # ---------------------------------------------------------------- admin
 
 
+@api.get("/config")
+def public_config() -> dict[str, bool]:
+    """What the website needs to know to word itself truthfully. Nothing secret."""
+    return {"require_verification": settings.require_verification, "demo_enabled": settings.demo_enabled}
+
+
 @api.get("/admin/check")
 def admin_check(_: AuthUser = Depends(require_admin)) -> dict[str, bool]:
     """Admins get {"ok": true}; everyone else gets 403. The website uses this to decide what to show."""

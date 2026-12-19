@@ -69,13 +69,13 @@ def module_index(db: Session) -> list[dict]:
 
 
 def public_opportunities(db: Session) -> list[Opportunity]:
-    """Everything a learner may see right now (verified, not closed, not past)."""
+    """Everything a learner may see right now: published (verified if REQUIRE_VERIFICATION is on), not closed, not past."""
     sweep_if_due(db)
     return list(db.scalars(select(Opportunity).where(*visible())))
 
 
 def learners(db: Session) -> list[Profile]:
-    return list(db.scalars(select(Profile).where(Profile.role == "learner")))
+    return list(db.scalars(select(Profile).where(Profile.role == "learner", Profile.is_demo.is_(False))))  # demo copies get no alerts
 
 
 # ---------------------------------------------------------------- one match, explained

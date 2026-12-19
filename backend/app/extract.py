@@ -69,8 +69,12 @@ def resolve_ips(host: str) -> list[str]:
         raise FetchError("That website address could not be found.") from error
 
 
-def check_url(url: str) -> str:
-    """Raises FetchError unless this URL is safe to fetch. Returns the cleaned URL."""
+def check_url(url: str, *, trusted_only: bool = True) -> str:
+    """Raises FetchError unless this URL is safe to fetch. Returns the cleaned URL.
+
+    `trusted_only=True` (the AI "add from a link" tool) also requires the website to be on our list. `False` (flyers: the preview
+    image of a page usually lives on another website, a CDN) keeps every other rule: https only, no passwords, normal port,
+    and the address must be a PUBLIC internet address, never a private or internal one."""
     parsed = urlparse(url.strip())
     if parsed.scheme != "https":
         raise FetchError("Only https:// links are allowed.")
@@ -81,11 +85,16 @@ def check_url(url: str) -> str:
     host = (parsed.hostname or "").lower()
     if not host:
         raise FetchError("That link has no website address.")
-    if not host_is_allowed(host):
+    if trusted_only and not host_is_allowed(host):
         raise FetchError(
             f"{host} is not on the list of trusted websites. Paste the page text instead, "
             "or ask the developer to add the site to EXTRA_SOURCE_HOSTS."
         )
+    try:  # an address typed as numbers (http://10.0.0.1, [::1]) is judged directly, without trusting a DNS answer
+        if not ipaddress.ip_address(host.strip("[]")).is_global:
+            raise FetchError("That website points to a private address, so it was blocked.")
+    except ValueError:
+        pass  # a normal website name: it is looked up below
     for raw_ip in resolve_ips(host):
         ip = ipaddress.ip_address(raw_ip)
         if not ip.is_global:  # private, loopback, link-local, reserved, ...

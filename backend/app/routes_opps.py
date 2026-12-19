@@ -2,8 +2,10 @@
 
 AGENT_BRIEF.md Sections 7.7 and 7.7a.
 
-THE RULE THAT MATTERS MOST: only rows with is_verified = true are ever returned here. Every query in this
-file goes through `visible()`, and a test checks that an unverified row can never leak out of any route.
+THE RULE THAT MATTERS MOST: every public query goes through `visible()`. With REQUIRE_VERIFICATION=true only rows with
+is_verified = true are returned (a test checks that an unverified row can never leak). With REQUIRE_VERIFICATION=false (the MVP
+default) every item that is still open is public, and each one shows its official link and source name instead of a "Verified" badge.
+Either way a closed or past item is never shown.
 """
 
 import json
@@ -17,6 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import cache
+from urllib.parse import urlparse
+
+from sqlalchemy import or_
+
+from app.config import settings
 from app.database import get_db
 from app.models import Opportunity, utcnow
 
@@ -85,8 +92,34 @@ def sweep_if_due(db: Session) -> None:
 
 
 def visible():
-    """The ONE filter every public query uses."""
-    return (Opportunity.is_verified.is_(True), Opportunity.status.not_in(HIDDEN_STATUSES))
+    """The ONE filter every public query uses (the pages, the AI tools, matching and WhatsApp alerts).
+
+    Always: not closed, not past, and the deadline (if there is one) has not gone by. (Events that have ended are marked
+    "past" by `expire_stale`, which runs whenever a public list is read.) Items with no deadline stay visible.
+    Only when REQUIRE_VERIFICATION is true: also verified by an admin."""
+    conditions = [Opportunity.status.not_in(HIDDEN_STATUSES), or_(Opportunity.deadline.is_(None), Opportunity.deadline >= utcnow().date())]
+    if settings.require_verification:
+        conditions.insert(0, Opportunity.is_verified.is_(True))
+    return tuple(conditions)
+
+
+def is_published(opp: Opportunity) -> bool:
+    """The same rule as `visible()`, for one row already in memory (the admin list uses it)."""
+    return opp.status not in HIDDEN_STATUSES and (opp.is_verified or not settings.require_verification)
+
+
+def host_of(url: str | None) -> str | None:
+    host = (urlparse(url or "").hostname or "").lower()
+    return host.removeprefix("www.") or None
+
+
+def source_name(opp: Opportunity) -> str | None:
+    """Who the information comes from: the organiser or community if we know it, otherwise the organisation, otherwise the website."""
+    return opp.organiser_community or opp.organisation or host_of(opp.source_url)
+
+
+def official_link(opp: Opportunity) -> str | None:
+    return (opp.registration_url or opp.application_url or opp.source_url) if opp.type == "event" else (opp.application_url or opp.registration_url or opp.source_url)
 
 
 def iso(value: datetime | None) -> str | None:
@@ -121,8 +154,14 @@ def card(opp: Opportunity, detail: bool = False) -> dict:
         "source_url": opp.source_url,
         "source_type": opp.source_type,
         "last_checked_at": iso(opp.last_checked_at),
-        "verified": True,
+        "verified": bool(opp.is_verified),  # true only if an admin really checked it (never claimed otherwise)
         "description": opp.description,
+        "source_name": source_name(opp),  # "Source: ..." on every card
+        "official_url": official_link(opp),  # "Apply on official site" / "Register"
+        "official_label": "Register" if opp.type == "event" else "Apply on official site",
+        "image_thumb_url": opp.image_thumb_url,
+        "image_url": opp.image_url,
+        "image_credit": source_name(opp) if opp.image_url else None,  # shown as "Image: <organiser or source>"
     }
     if detail:
         data.update(

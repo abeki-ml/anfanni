@@ -1,18 +1,23 @@
-// The Opportunities Hub: verified opportunities and tech events (AGENT_BRIEF.md Sections 7.7 and 7.7a).
-// Every item shown here was checked by a person against its official source. Unverified items never reach this page.
+// The Opportunities Hub: opportunities and tech events (AGENT_BRIEF.md Sections 7.7 and 7.7a).
+// Every item shows where it comes from and its official link, plus the official flyer when we have one. With verification
+// switched on (REQUIRE_VERIFICATION) only items a person checked appear; with it off (the MVP) every open item appears and the
+// page says plainly that the details are not manually verified. A "Verified" badge appears only on items a person really checked.
 
 import { useState } from 'react'
 import { MatchCard } from '../components/MatchCard'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, CalendarPlus, ExternalLink as ExternalIcon, MapPin, SearchX } from 'lucide-react'
+import { FlyerDetail, FlyerPlaceholder, FlyerThumb } from '../components/Flyer'
 import {
-  Badge, ButtonLink, Card, EmptyState, ErrorState, ExternalLink, LoadingState, Notice, PageHeader, SelectField, Section, Segmented, TextField,
+  Badge, ButtonLink, Card, CheckboxField, EmptyState, ErrorState, ExternalLink, LoadingState, Notice, PageHeader, SelectField, Section, Segmented, TextField,
 } from '../components/ui'
 import { calendarUrl, getCommunities, getEvents, getOpportunities, getOpportunity, type OpportunityCard } from '../lib/api'
 import {
   COST_LABELS, EVENT_TOPICS, MODE_LABELS, SCOPE_LABELS, SOURCE_LABELS, TYPE_LABELS, formatChecked, formatDay, formatEventWhen, titleCase,
 } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+import { useRequireVerification } from '../lib/config'
+import { useTextOnly } from '../lib/textOnly'
 import { CACHE } from '../lib/prefetch'
 
 /* ---------- small pieces used by both lists ---------- */
@@ -20,7 +25,7 @@ import { CACHE } from '../lib/prefetch'
 function StatusBadges({ item }: { item: OpportunityCard }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="verified">Verified</Badge>
+      {item.verified && <Badge variant="verified">Verified</Badge>}
       {item.closing_soon && <Badge variant="closing">Closing soon</Badge>}
       {item.status === 'watch' && <Badge variant="watch">Watch for next round</Badge>}
       {item.status === 'happening_now' && <Badge variant="success">Happening now</Badge>}
@@ -34,15 +39,31 @@ function deadlineLine(item: OpportunityCard): string {
   return item.deadline_note ?? 'No deadline announced.'
 }
 
-function CheckedLine({ item }: { item: OpportunityCard }) {
-  const checked = formatChecked(item.last_checked_at)
-  return <p className="text-xs text-muted">{checked ? `Checked against the source on ${checked}` : 'Checked against the source'}</p>
+// "Source: <name>" and the official link on every card. A checked date is shown only for items a person really checked.
+function SourceLine({ item }: { item: OpportunityCard }) {
+  const checked = item.verified ? formatChecked(item.last_checked_at) : null
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-muted">
+        {item.source_name ? `Source: ${item.source_name}` : 'Source: official page'}
+        {checked ? ` · checked against the source on ${checked}` : ''}
+      </p>
+      {item.official_url && (
+        <div>
+          <ExternalLink href={item.official_url} size="sm">
+            {item.official_label} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
+          </ExternalLink>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function OpportunityRow({ item }: { item: OpportunityCard }) {
   const meta = [item.organisation, TYPE_LABELS[item.type], item.location_scope ? SCOPE_LABELS[item.location_scope] : null].filter(Boolean).join(' · ')
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+      <FlyerThumb item={item} />
       <StatusBadges item={item} />
       <h3 className="text-base font-semibold">
         <Link to={`/opportunities/${item.id}`} className="underline-offset-2 hover:underline">
@@ -51,7 +72,7 @@ function OpportunityRow({ item }: { item: OpportunityCard }) {
       </h3>
       <p className="text-sm text-muted">{meta}</p>
       <p className="text-sm">{deadlineLine(item)}</p>
-      <CheckedLine item={item} />
+      <SourceLine item={item} />
     </li>
   )
 }
@@ -61,6 +82,7 @@ function EventRow({ item }: { item: OpportunityCard }) {
   const facts = [item.mode ? MODE_LABELS[item.mode] : null, item.cost ? COST_LABELS[item.cost] : null].filter(Boolean).join(' · ')
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+      <FlyerThumb item={item} />
       <StatusBadges item={item} />
       <h3 className="text-base font-semibold">
         <Link to={`/opportunities/${item.id}`} className="underline-offset-2 hover:underline">
@@ -78,7 +100,7 @@ function EventRow({ item }: { item: OpportunityCard }) {
         </p>
       )}
       {facts && <p className="text-sm text-muted">{facts}</p>}
-      <CheckedLine item={item} />
+      <SourceLine item={item} />
       {item.event_start && (
         <div className="mt-1">
           <ExternalLink href={calendarUrl(item.id)} size="sm" download>
@@ -93,6 +115,7 @@ function EventRow({ item }: { item: OpportunityCard }) {
 /* ---------- the two tabs ---------- */
 
 function OpportunitiesTab() {
+  const strict = useRequireVerification()
   const [type, setType] = useState('')
   const [scope, setScope] = useState('')
   const [search, setSearch] = useState('')
@@ -132,11 +155,13 @@ function OpportunitiesTab() {
         (items.length === 0 ? (
           <EmptyState
             icon={SearchX}
-            title={filtered ? 'Nothing matches those filters' : 'No verified opportunities yet'}
+            title={filtered ? 'Nothing matches those filters' : strict ? 'No verified opportunities yet' : 'No open opportunities right now'}
             message={
               filtered
                 ? 'Try a different type or place, or clear the search.'
-                : 'We only list an opportunity after a person has checked its official source. Check back soon, or ask the Career Guide what to prepare in the meantime.'
+                : strict
+                  ? 'We only list an opportunity after a person has checked its official source. Check back soon, or ask the Career Guide what to prepare in the meantime.'
+                  : 'Closed opportunities are hidden automatically. Check back soon, or ask the AI Guide what to prepare in the meantime.'
             }
             action={filtered ? undefined : <ButtonLink to="/guide" variant="secondary">Ask the Career Guide</ButtonLink>}
           />
@@ -159,6 +184,7 @@ const WHEN_OPTIONS = [
 ]
 
 function EventsTab() {
+  const strict = useRequireVerification()
   const [when, setWhen] = useState('')
   const [topic, setTopic] = useState('')
   const [cost, setCost] = useState('')
@@ -206,8 +232,8 @@ function EventsTab() {
           {page.data.dated.length === 0 && page.data.watch.length === 0 ? (
             <EmptyState
               icon={SearchX}
-              title={when || topic || cost || mode ? 'No events match those filters' : 'No verified events yet'}
-              message="Events appear here after a person has checked the organiser's own page. Look at the communities below to follow them directly."
+              title={when || topic || cost || mode ? 'No events match those filters' : strict ? 'No verified events yet' : 'No upcoming events right now'}
+              message={strict ? "Events appear here after a person has checked the organiser's own page. Look at the communities below to follow them directly." : 'Events that have finished are hidden automatically. Look at the communities below to follow them directly.'}
             />
           ) : null}
           {page.data.dated.length > 0 && (
@@ -236,11 +262,15 @@ function EventsTab() {
         {communities.status === 'ready' && (
           <ul className="grid gap-3 md:grid-cols-2">
             {communities.data.map((c) => (
-              <li key={c.name} className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+              <li key={c.name} className="flex items-start gap-3 rounded-lg border border-line bg-surface p-4">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md"><FlyerPlaceholder kind="community" /></div>
+                <div className="flex min-w-0 flex-col gap-1">
                 <a href={c.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand underline-offset-2 hover:underline">
                   {c.name} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
                 </a>
                 <p className="text-sm text-muted">{c.focus}</p>
+                <p className="text-xs text-muted">Source: the community&rsquo;s own page</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -255,13 +285,27 @@ function EventsTab() {
 
 export function Opportunities() {
   const [params, setParams] = useSearchParams()
+  const strict = useRequireVerification()
+  const [lowData, setLowData] = useTextOnly()
   const tab = params.get('tab') === 'events' ? 'events' : 'opportunities'
   return (
     <>
       <PageHeader
         title="Opportunities"
-        subtitle="Grants, programmes, internships and tech events. Each one was checked against its official source by a person."
+        subtitle={
+          strict
+            ? 'Grants, programmes, internships and tech events. Each one was checked against its official source by a person.'
+            : 'Grants, programmes, internships and tech events from official public pages. Every item shows its source and official link.'
+        }
       />
+      {!strict && (
+        <Notice tone="info" className="mb-6">
+          These listings come from public sources and are not manually verified. Always confirm the deadline and rules on the official site before you apply.
+        </Notice>
+      )}
+      <div className="mb-6">
+        <CheckboxField label="Low-data mode: hide pictures" checked={lowData} onChange={(e) => setLowData(e.target.checked)} />
+      </div>
       <div className="mb-6">
         <Segmented
           label="Show"
@@ -299,7 +343,7 @@ export function OpportunityDetail() {
       <EmptyState
         icon={SearchX}
         title="This opportunity is not available"
-        message="It may have closed, or it has not been verified yet."
+        message="It may have closed, or it is not available."
         action={<ButtonLink to="/opportunities" variant="secondary">See all opportunities</ButtonLink>}
       />
     ) : (
@@ -309,8 +353,8 @@ export function OpportunityDetail() {
 
   const o = page.data
   const isEvent = o.type === 'event'
-  const applyUrl = o.application_url ?? o.registration_url
-  const checked = formatChecked(o.last_checked_at)
+  const applyUrl = o.official_url ?? o.application_url ?? o.registration_url
+  const checked = o.verified ? formatChecked(o.last_checked_at) : null
   const place = [o.venue, o.city].filter(Boolean).join(', ')
 
   return (
@@ -327,7 +371,7 @@ export function OpportunityDetail() {
           <>
             {applyUrl && (
               <ExternalLink href={applyUrl} variant="primary">
-                {isEvent ? 'Register' : 'Apply'} on the official site <ExternalIcon aria-hidden="true" className="h-4 w-4" />
+                {o.official_label ?? (isEvent ? 'Register' : 'Apply on official site')} <ExternalIcon aria-hidden="true" className="h-4 w-4" />
               </ExternalLink>
             )}
             {isEvent && o.event_start && (
@@ -340,6 +384,7 @@ export function OpportunityDetail() {
       />
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-8">
+          <FlyerDetail item={o} />
           <StatusBadges item={o} />
           {o.description && <p className="max-w-2xl text-base">{o.description}</p>}
           {o.eligibility_text && (
@@ -374,10 +419,11 @@ export function OpportunityDetail() {
             </dl>
             <hr className="border-line" />
             <div className="flex flex-col gap-1 text-sm">
-              <p className="font-medium">Verified{checked ? ` · checked ${checked}` : ''}</p>
+              <p className="font-medium">{o.verified ? `Verified${checked ? ` · checked ${checked}` : ''}` : 'Not manually verified'}</p>
+              {o.source_name && <p className="text-muted">Source: {o.source_name}</p>}
               {o.source_url && (
                 <a href={o.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand underline underline-offset-2">
-                  {o.source_type ? SOURCE_LABELS[o.source_type] : 'Source'} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                  {o.source_type ? SOURCE_LABELS[o.source_type] : 'Official page'} <ExternalIcon aria-hidden="true" className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>

@@ -586,6 +586,11 @@ Both search tools reuse the public page's own filters (`visible()`, `select_even
 - The copy is filled with sample progress (`app/demo.py`): Data Analysis about half done, Digital Marketing finished with a sample certificate (flagged `demo: true` everywhere), one finished portfolio project with an approved case study (only if the brief is verified), a saved roadmap, an example Guide chat. Matches are computed from the real verified listings.
 - The same browser continues its copy; "Restart demo" deletes the old copy and starts a new one; copies older than 24 hours are deleted (when a demo starts, and hourly in the background). Demo learners are left out of the admin numbers and lists. A demo account stores no phone number, sends no WhatsApp alert and cannot start a mentor chat. Limits: 20 starts per address per hour, 300 copies at once.
 
+### 12.3e Phase 17: no verification step for the MVP, and flyers (requested by Faridat, 19 Dec 2026)
+- `REQUIRE_VERIFICATION` (default false). `routes_opps.visible()` is still the one filter for the pages, the AI tools, matching and alerts: always "not closed or past, deadline not gone by"; plus "verified" only when the setting is true. `card()["verified"]` is the real `is_verified`, so a "Verified" badge is never shown for an unchecked item; every card carries `source_name`, `official_url` and `official_label` ("Apply on official site" / "Register").
+- Admin: with the setting off a new item is public at once (it needs a source link; matching and alerts run); "Publish" becomes "Mark as verified". With it on, the Phase 7 flow is unchanged.
+- Flyers: `app/images.py` finds `og:image`/`twitter:image` on the official page, fetches it with the safe fetcher (https only, public addresses only, redirects re-checked, 1.5 MB page, 5 MB picture, 10 s), accepts only real jpg/png/webp, resizes to 400 px and 1200 px webp, stores both in the Supabase bucket `opportunity-images`, saves the URLs on the item. `python -m app.fetch_images` does it for existing items. Admin can upload, replace, remove or re-fetch. Cards use a fixed 16:9 box with lazy loading; no picture, a failed picture or low-data mode shows a placeholder with a Lucide icon for the type.
+
 ### 12.4 Matching formula (implement as pure, tested functions in `matching.py`)
 ```
 if not passes_hard_filters(user, opp): no match
@@ -943,9 +948,9 @@ Skills verified on pass: `workflow thinking`, `no-code automation`, `ai in workf
 5. **Build Portfolio:** pick the target role → "Portfolio ready: 0 of 3" → open the beginner project → read the practice brief → tick a milestone → ask the **Project Coach** for a hint (it gives a hint, not the answer) → submit the GitHub link → AI review: strengths, fixes, ready.
 6. **Present it:** draft a case study (only from what the learner wrote), switch on the public portfolio page `/p/<username>`, open the CV and press Download PDF (print window, Save as PDF).
 7. **Certificate:** show the three requirements (chapters, quizzes, approved capstone) → in Admin approve the capstone → the learner confirms the name → certificate with QR code → open `/verify/<ID>` on a phone.
-8. **Opportunities:** a verified internship from the Opportunities Hub → "what should I build to get a job?" in the **AI Guide** points back to Build Portfolio. One journey: Learn → Build Portfolio → Opportunities.
+8. **Opportunities:** an internship or event from the Opportunities Hub (each card has its flyer or a placeholder, its source and its official link; with verification switched on, only verified items) → "what should I build to get a job?" in the **AI Guide** points back to Build Portfolio. One journey: Learn → Build Portfolio → Opportunities.
 9. Talk to a mentor → WhatsApp opens a chat with Faridat, with the AI summary already typed in.
-10. Admin: paste an official opportunity page → AI extracts fields with evidence → verify → publish.
+10. Admin: paste an official opportunity page → AI extracts fields with evidence → save (public at once in the MVP; with `REQUIRE_VERIFICATION=true`: verify → publish) → fetch or upload its flyer.
 11. **Phone on screen:** WhatsApp alert arrives with the match score and missing skill.
 12. Close with impact stats and "what's next" (partner companies, more tracks, more languages such as Pidgin and Yoruba, Kwara State partnership).
 

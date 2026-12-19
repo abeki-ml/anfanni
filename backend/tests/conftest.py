@@ -29,6 +29,8 @@ def no_real_secrets(monkeypatch):
         monkeypatch.setattr(settings, name, "")
     monkeypatch.setattr(settings, "supabase_url", PROJECT_URL)
     monkeypatch.setattr(settings, "ai_requests_per_hour", 30)
+    monkeypatch.setattr(settings, "require_verification", True)  # most tests check the verification flow; tests of the MVP mode switch it off themselves
+    monkeypatch.setattr(settings, "supabase_service_role_key", "")
     monkeypatch.setattr(settings, "groq_fallback_model", "")
     monkeypatch.setattr(settings, "quiz_pass_mark", 60)
     monkeypatch.setattr(settings, "project_pass_mark", 70)
@@ -53,6 +55,14 @@ def no_real_ai_calls(monkeypatch):
         raise ai.AIUnavailable("tests never call the real Groq")
 
     monkeypatch.setattr(ai, "_send", shut)
+    from app import images
+
+    def no_network(*_, **__):
+        raise images.ImageError("tests never fetch pictures from the internet")
+
+    monkeypatch.setattr(images, "http_get", no_network)  # flyers: a test that wants a picture replaces this itself
+    monkeypatch.setattr(images, "upload_object", no_network)
+    monkeypatch.setattr(images, "delete_objects", lambda *_: None)
     monkeypatch.setattr(ai, "record_usage", lambda *_, **__: None)  # no test writes to a real database
 
 

@@ -55,7 +55,11 @@ def stats(db: Session = Depends(get_db)) -> dict:
             select(AIUsage.limit_requests).order_by(AIUsage.created_at.desc()).limit(1).scalar_subquery().label("ai_limit"),
         )
     ).one()
-    drafts = list(db.scalars(select(Opportunity).where(Opportunity.is_verified.is_(False), Opportunity.status.not_in(["closed", "past"])).order_by(Opportunity.title)))
+    # With verification switched off there is no "waiting to be checked" queue: everything open is already public.
+    drafts = (
+        list(db.scalars(select(Opportunity).where(Opportunity.is_verified.is_(False), Opportunity.status.not_in(["closed", "past"])).order_by(Opportunity.title)))
+        if settings.require_verification else []
+    )
     live = list(db.scalars(select(Opportunity).where(*public)))  # the one list the next three numbers come from
     closing = sorted(
         (o for o in live if o.type != "event" and o.deadline is not None and today <= o.deadline <= today + timedelta(days=7)),
