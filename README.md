@@ -215,6 +215,10 @@ The automated tests never call a real service (no Groq, Supabase or WhatsApp): s
 every outside call is replaced by a stand-in. That also means they cannot prove a real Groq answer or a
 real WhatsApp message works. Check those by hand with your own keys.
 
+## Browser tests (Phase 21)
+
+`frontend/e2e/` holds Playwright tests that click through the real app in Chromium, on a laptop screen and on a 375 px phone screen: the demo, sign-up and login, saving and resuming learning, one track at a time, the portfolio checklist and "what's next", the course player, opportunities and events, certificates, CV and portfolio, the mentor link, and the admin overview. How to run them, and what they cannot test, is in `frontend/e2e/README.md`.
+
 ## What is not built yet
 
 - Uploading project files (learners paste a link and a write-up; the AI reviews the write-up only and says so).

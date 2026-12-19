@@ -212,3 +212,22 @@ def test_seed_loads_the_mentor_from_settings_and_skips_when_empty(db, monkeypatc
     assert seed_mentor(db) == "ready"  # safe to repeat
     mentor = db.scalars(select(Mentor)).one()
     assert mentor.whatsapp_number == MENTOR_NUMBER and mentor.is_active and mentor.areas[0] == "AI Engineering"
+
+
+def test_the_server_creates_the_mentor_card_from_the_render_variable_but_never_overwrites_admin_edits(db, monkeypatch):
+    from app.seed import ensure_mentor
+
+    assert ensure_mentor(db) == "skipped"  # no variable, nothing happens
+    assert db.scalars(select(Mentor)).all() == []
+    monkeypatch.setattr(settings, "mentor_whatsapp_number", MENTOR_NUMBER)
+    assert ensure_mentor(db) == "ready"  # the live site starts with an empty database: the card is created
+    assert ensure_mentor(db) == "already there"
+    mentor = db.scalars(select(Mentor)).one()
+    mentor.whatsapp_number, mentor.available_hours = "+2349111111111", "Evenings"  # edited by the admin
+    db.commit()
+    assert ensure_mentor(db) == "already there"
+    db.refresh(mentor)
+    assert mentor.whatsapp_number == "+2349111111111" and mentor.available_hours == "Evenings"
+    mentor.whatsapp_number = ""
+    db.commit()
+    assert ensure_mentor(db) == "number filled" and db.scalars(select(Mentor)).one().whatsapp_number == MENTOR_NUMBER

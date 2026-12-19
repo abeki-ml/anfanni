@@ -21,7 +21,7 @@ The tables are created by a command, not by Render. In `backend/`, with the envi
 ```bash
 export DATABASE_URL="<the Session pooler address of your Supabase project>"
 export SUPABASE_URL="https://<your-project>.supabase.co"
-export MENTOR_WHATSAPP_NUMBER="<your number, only for this one seed run>"
+export MENTOR_WHATSAPP_NUMBER="<your number, only for this seed run; Render gets its own copy in step 2>"
 python -m app.init_db      # creates or upgrades the tables (safe to repeat)
 python -m app.seed         # lessons, course videos with chapters, project briefs, mentor card, opportunities (safe to repeat)
 python -m app.make_admin you@example.com   # after you have signed up on the live site once
@@ -67,7 +67,7 @@ The free Render plan sleeps after 15 minutes without visitors, and the first req
 | `WHATSAPP_APP_SECRET` | for alerts | **yes** | Meta app secret; the backend uses it to check that webhook calls really come from Meta. |
 | `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_EVENT_TEMPLATE_NAME` | for alerts | no | The template names Meta approved. |
 | `WHATSAPP_TEMPLATE_LANG`, `WHATSAPP_API_VERSION`, `ALERT_MIN_SCORE`, `EVENT_ALERT_MIN_SCORE`, `ALERT_COOLDOWN_HOURS` | optional | no | Defaults are fine. |
-| `MENTOR_WHATSAPP_NUMBER` | **do not set on Render** | private | Only the seed command reads it (step 1, from your laptop). The server reads the number from the database. This keeps your phone number out of Render. |
+| `MENTOR_WHATSAPP_NUMBER` | **yes, required** | **yes** | Your WhatsApp number, for example `+234...`. When the server starts it creates the mentor card from it if the card is missing (or fills an empty number), so "Talk to a mentor" works on the live site. Numbers, titles and hours you edit later in Admin > Mentors are never overwritten. The number reaches only logged-in learners, inside a WhatsApp link. |
 
 Leave the WhatsApp variables out until Meta is set up: alerts then wait in the admin WhatsApp log instead of being sent.
 
@@ -107,7 +107,9 @@ In the Meta developer dashboard set the webhook address to `https://<your-render
 3. Open `https://<vercel>/verify/ANF-TEST-TEST`: the page loads (and says no certificate with that ID).
 4. Sign up with a real email, log in, open Profile.
 5. Browser console (F12): there must be no red "CORS" errors. If there are, `FRONTEND_ORIGIN` does not match the address in the address bar exactly (`https`, no `www.` difference, no path).
-6. Open Admin (after `make_admin`): the Overview shows "AI requests today".
+6. Open Admin (after `make_admin`): the Overview shows "AI requests today". The server remembers a person's role for up to 30 seconds, so a new admin sees the Admin area within half a minute (reload).
+7. Log in, open **AI Guide**, press **Talk to a mentor** then **Chat on WhatsApp**: WhatsApp (or wa.me) must open with your number and a short note. If it says no mentors are available, `MENTOR_WHATSAPP_NUMBER` is missing on Render (or the database is not seeded); add it and redeploy.
+8. After any update that adds database columns (Phase 21 added `profiles.active_track_id` and the `video_positions` table), run `python -m app.init_db` once against the production database BEFORE the new backend goes live. It is safe to repeat.
 
 ## If something goes wrong
 

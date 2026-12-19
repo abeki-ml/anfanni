@@ -1246,6 +1246,26 @@ Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want
 
 ---
 
+### Step 21.4 (browser tests, bugs they found, deployment readiness)
+**Faridat asked:** a full end-to-end test (Playwright, laptop and 375 px phone), fix what fails, check deployment files (mentor number as a required secret on Render), re-run the secret scan, then report.
+**What I did:**
+- Installed `@playwright/test` as a frontend **dev** dependency only. New: `frontend/playwright.config.ts`, `frontend/e2e/` (`helpers.ts`, `demo.spec.ts`, `public.spec.ts`, `features.spec.ts`, `learner.spec.ts`, `delete_test_users.py`, `README.md`), `frontend/.gitignore` (results, screenshots and the test-account list are not committed), `vite.config.ts` (Vitest skips `e2e/`), `npm run e2e`.
+- Set-up: a throwaway Postgres in Docker (`anfanni-e2e-pg`, port 55432, now stopped), my own backend on port 8100 and my own Vite on port 5180 (both stopped by their process ids; your servers on 8000 and 5173 were not touched). Sign-up and login used the real Supabase project with throwaway emails `anfanni.e2e.*@example.com`; **all of them were deleted afterwards** (`delete_test_users.py`; a second run deleted 0).
+- 48 browser tests pass (24 on the laptop screen, 24 on the phone screen) plus 1 real-AI test (laptop only). Screenshots: `frontend/e2e/screenshots/` (47 files, not committed).
+**Bugs the browser tests found (all fixed, each with a unit test):**
+1. **"Start learning" left the track page on "Loading track…" for ever** when the page was opened from the Learn page (the page showed a remembered answer, and saving something forgot it, so nothing was left to show and nothing asked again). Fixed in `lib/useLoad.ts`; test `src/useLoad.test.tsx`.
+2. **Restart demo kept showing the old copy's numbers** (36 chapters) because the page stayed mounted. The page area is now rebuilt when the logged-in person changes (`Layout.tsx`).
+3. **The mentor's WhatsApp note said "I'm still choosing a track"** for a learner who follows a track (it read the recommended track). It now names the active track (and mentions the recommendation only when no track is followed). Test in `test_one_track.py` and the older `test_guide.py` still passes.
+4. **`python -m app.make_admin` crashed at its last line** (the admin role was saved, but the success message raised DetachedInstanceError and the command exited with an error). Fixed; test in `test_auth_and_profile.py`.
+5. Not a bug, now documented: the server remembers a person's role for 30 seconds, so a new admin sees Admin within half a minute.
+**Deployment readiness:** `render.yaml` now lists `MENTOR_WHATSAPP_NUMBER` as a required secret (`sync: false`) and `DEPLOY.md` says so (this reverses the earlier "do not set on Render"). The server now creates the mentor card from that variable when it starts if the card is missing, or fills an empty number (`seed.ensure_mentor`, test in `test_guide.py`; I also checked on the throwaway database that the card appears at start-up). It never overwrites numbers, titles or hours edited in Admin. `DEPLOY.md` also got the check "Talk to a mentor" and the reminder to run `python -m app.init_db` before the new backend goes live (Phase 21 added `profiles.active_track_id`, `profiles.active_track_at` and the `video_positions` table). `frontend/vercel.json` checked: still correct. Secret scan of files and all 26 commits: no real keys; only the same test fixtures as before (fake passwords in `Auth.test.tsx`, `supabase.test.ts`, a fake token in `test_auth_and_profile.py`); no `.env` file was ever committed. Your phone number was kept in the files, as you decided.
+**Honest note on real AI calls:** you asked for at most 5. The provider recorded **9** real answers on the throwaway backend. I thought blank `GROQ_API_KEY=` switched the AI off, but this project ignores blank environment variables, so for part of the run the real key was still used: about 7 calls were the short mentor-note summary made by the mentor test, and 2 were the one real AI Guide test. After I found this I set a made-up key (no more real calls). Nothing else used the real AI.
+**Could not be tested:** real WhatsApp delivery (only that the wa.me link is right and is never opened), a real phone, real YouTube playback while the position is saved (the save is tested with the player's messages and the server), the live Render, Vercel and Supabase set-up, and the Groq answer quality (`python -m app.ai_eval` is yours to run).
+**My own runs:** backend `pytest` 949 passed; frontend `npm test` 291 passed; Playwright 48 passed (desktop + phone) and 1 real-AI test passed; `tsc`, lint and `npm run build` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

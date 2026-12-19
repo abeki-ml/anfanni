@@ -70,4 +70,5 @@ Update this section as each phase adds them, so any agent or person can run the 
   - load lessons, quizzes, course videos with their real chapters, 15 UNVERIFIED practice project briefs, the mentor card and 39 UNVERIFIED opportunities: `python -m app.seed` (safe to repeat; never overwrites edits)
   - make an account admin: `python -m app.make_admin you@example.com`
 - AI check (from `backend/`): `python -m app.ai_eval --check-data` (offline), `python -m app.ai_eval` (uses the Groq key, about 40 calls, paced under Groq's limits), `python -m app.ai_eval --section traps` (one section only)
+- Browser tests (Phase 21, from `frontend/`; Playwright, laptop 1280 px and phone 375 px): needs a throwaway database, the backend on port 8100 and the frontend on port 5180 pointing at it, see `frontend/e2e/README.md`. `npm run e2e`. Delete the test accounts afterwards: from `backend/`, `PYTHONPATH=. python ../frontend/e2e/delete_test_users.py`. Screenshots go to `frontend/e2e/screenshots/`.
 - Tests (from `backend/`, environment activated): `pytest` (`python -m pytest` also works; `backend/pytest.ini` sets the import path)

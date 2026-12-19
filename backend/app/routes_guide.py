@@ -292,11 +292,14 @@ def create_mentor_request(data: MentorRequestIn, user: AuthUser = Depends(get_cu
         raise HTTPException(status_code=429, detail="You have opened several chats in the last hour. Please wait a little before another.")
 
     first_name = profile.full_name.split()[0]
-    track = db.get(Track, profile.recommended_track_id) if profile.recommended_track_id else None
+    from app import learning_state  # imported here: learning_state imports routes_learning, as this module does
+
+    track = learning_state.active_track(db, profile)  # the track she FOLLOWS (not the one that was only recommended)
+    suggested = db.get(Track, profile.recommended_track_id) if profile.recommended_track_id else None
     skills = ", ".join(f"{s.skill_name} ({s.level})" for s in db.scalars(select(UserSkill).where(UserSkill.user_id == user.id)))
     questions = recent_questions(db, user.id)
     facts = (
-        f"First name: {first_name}. Track: {track.title if track else 'not chosen yet'}. Skills: {skills or 'not stated'}. "
+        f"First name: {first_name}. Track: {track.title if track else 'not chosen yet' + (f' (recommended: {suggested.title})' if suggested else '')}. Skills: {skills or 'not stated'}. "
         f"Goals: {', '.join(profile.goals or []) or 'not stated'}. "
         f"Recent questions: {' | '.join(questions) or 'none'}. Wants to talk about: {data.topic or 'not stated'}."
     )
@@ -311,7 +314,8 @@ def create_mentor_request(data: MentorRequestIn, user: AuthUser = Depends(get_cu
         except (HTTPException, ai.AIUnavailable, ai.AIBusy, ai.AIFailed):
             summary = None
     if not summary:  # no AI: build the note from the facts so the learner still starts with something useful
-        bits = [f"I'm learning {track.title}." if track else "I'm still choosing a track."]
+        choosing = f"I'm still choosing a track (recommended for me: {suggested.title})." if suggested else "I'm still choosing a track."
+        bits = [f"I'm learning {track.title}." if track else choosing]
         if skills:
             bits.append(f"I know: {skills}.")
         if questions:

@@ -41,6 +41,11 @@ services:
       - key: GROQ_FALLBACK_MODEL
         sync: false
 
+      # --- "Talk to a mentor": REQUIRED and SECRET. Your WhatsApp number (for example +234...). On start-up the server creates the mentor card
+      # from it if it is missing, so the button works on the live site. It is only given to logged-in learners, inside a WhatsApp link.
+      - key: MENTOR_WHATSAPP_NUMBER      # SECRET (required)
+        sync: false
+
       # --- behaviour of the MVP
       - key: REQUIRE_VERIFICATION
         value: "false"

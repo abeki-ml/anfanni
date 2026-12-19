@@ -33,13 +33,14 @@ def main(argv: list[str]) -> int:
     try:
         with Session(get_engine()) as db:
             profile = promote(db, argv[1])
+            name = profile.full_name if profile else None  # read it now: after the session closes the row can no longer be read
     except (RuntimeError, SQLAlchemyError) as error:
         print(f"Problem: {str(error).strip().splitlines()[0]}")
         return 1
-    if profile is None:
+    if name is None:
         print("No profile found with that email. Sign up on the website first, then run this again.")
         return 1
-    print(f"Done. {profile.full_name} is now an admin. Reload the website to see the Admin link.")
+    print(f"Done. {name} is now an admin. Reload the website to see the Admin link.")
     return 0
 
 

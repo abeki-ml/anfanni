@@ -188,3 +188,21 @@ def test_the_demo_learner_has_one_track_and_one_of_three_projects_done_with_veri
     assert now["active_track"]["slug"] == "data-analysis"
     assert now["checklist"]["ready"] == 1 and now["checklist"]["total"] == 3
     assert [t["slug"] for t in api.get("/api/dashboard", headers=h).json()["tracks"]] == ["data-analysis"]
+
+
+# ------------------------------------------------------------------ the mentor's note names the track she FOLLOWS (found by the browser tests)
+
+
+def test_the_mentor_note_names_the_active_track_not_only_the_recommended_one(api, world):
+    from app.models import Mentor
+
+    mentor = Mentor(name="Faridat Akindele", title="AI Engineer", areas=["Data Analysis"], whatsapp_number="+2349000000001", is_active=True)
+    world.add(mentor)
+    world.commit()
+    world.get(Profile, AISHA).recommended_track_id = track(world, "ai-engineering").id  # recommended is NOT the one she follows
+    world.commit()
+    go(api, "data-analysis")
+    note = api.post("/api/mentor-requests", json={"mentor_id": str(mentor.id)}, headers=login()).json()["message"]
+    assert "I'm learning Data Analysis." in note and "AI Engineering" not in note
+    other = api.post("/api/mentor-requests", json={"mentor_id": str(mentor.id)}, headers=login(BOLA)).json()["message"]
+    assert "still choosing a track" in other and "AI Engineering" not in other  # a learner with no track, and no recommendation

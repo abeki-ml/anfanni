@@ -142,7 +142,8 @@ export function AppLayout() {
 
       <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8 pb-28 lg:px-8 lg:pb-12">
         {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
-        <Suspense fallback={<LoadingState label="Loading the page…" variant="list" />}>
+        {/* key = who is logged in: when the person changes (Restart demo gives a new copy), the page is rebuilt, never left showing the last person's numbers. */}
+        <Suspense key={session?.user.id ?? 'visitor'} fallback={<LoadingState label="Loading the page…" variant="list" />}>
           <Outlet />
         </Suspense>
       </main>
@@ -200,7 +201,7 @@ export function PublicLayout() {
 
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
         {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
-        <Suspense fallback={<LoadingState label="Loading the page…" />}>
+        <Suspense key={session?.user.id ?? 'visitor'} fallback={<LoadingState label="Loading the page…" />}>
           <Outlet />
         </Suspense>
       </main>

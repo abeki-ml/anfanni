@@ -288,6 +288,18 @@ def test_make_admin_command_promotes_and_the_gate_opens(client, db_engine):
     assert client.get("/api/me", headers=bearer(token)).json()["role"] == "admin"
 
 
+def test_make_admin_command_prints_the_success_line_and_exits_cleanly(client, db_engine, monkeypatch, capsys):
+    # Found by the browser tests: the role was saved, but the final "Done. <name> is now an admin" line crashed with DetachedInstanceError.
+    from app import make_admin
+
+    client.put("/api/me", json=VALID_PROFILE, headers=bearer(make_token()))
+    monkeypatch.setattr(make_admin, "get_engine", lambda: db_engine)
+    assert make_admin.main(["make_admin", "aisha@example.com"]) == 0
+    assert "is now an admin" in capsys.readouterr().out
+    assert make_admin.main(["make_admin", "nobody@example.com"]) == 1
+    assert "No profile found" in capsys.readouterr().out
+
+
 def test_make_admin_reports_unknown_email(db_engine):
     with Session(db_engine) as db:
         assert promote(db, "nobody@example.com") is None

@@ -43,6 +43,16 @@ def warm_up() -> None:
             connection.exec_driver_sql("SELECT 1")
     except Exception as error:  # noqa: BLE001 - a warm-up must never stop the server from starting
         logger.info("Database warm-up skipped (%s).", type(error).__name__)
+        return
+    try:  # "Talk to a mentor" needs the mentor card; MENTOR_WHATSAPP_NUMBER (a secret variable) creates it if it is missing
+        from sqlalchemy.orm import Session
+
+        from app.seed import ensure_mentor
+
+        with Session(get_engine()) as db:
+            ensure_mentor(db)
+    except Exception as error:  # noqa: BLE001 - never stop the server for this
+        logger.info("Mentor card check skipped (%s).", type(error).__name__)
 
 
 @asynccontextmanager

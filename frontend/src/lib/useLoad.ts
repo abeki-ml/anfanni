@@ -77,9 +77,15 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options?: { 
     let cancelled = false
     if (options?.skip) return // nothing to ask (for example, a visitor who is not logged in)
     // A remembered answer that is still fresh needs no trip to the server (unless the person pressed "try again").
+    // The page takes the remembered answer as its OWN (setSettled): if everything is forgotten a moment later (the learner pressed
+    // "Start learning", which saves something), the page keeps showing it instead of going back to "Loading…" for ever.
     if (cacheKey && attempt === 0) {
       const fresh = remembered.get(cacheKey)
-      if (fresh && Date.now() - fresh.at < FRESH_MS) return
+      if (fresh && Date.now() - fresh.at < FRESH_MS) {
+        // oxlint-disable-next-line react-hooks/set-state-in-effect -- deliberate: the page keeps its own copy of what it shows
+        setSettled({ key, data: fresh.data as T })
+        return
+      }
     }
     const request = cacheKey ? fetchAndRemember(cacheKey, load) : load()
     request

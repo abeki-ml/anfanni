@@ -30,5 +30,6 @@ export default defineConfig({
     // jsdom = a pretend browser inside Node, so tests can "open" our pages.
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**'], // the browser tests in e2e/ are run by Playwright, not Vitest
   },
 })

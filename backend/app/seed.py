@@ -233,6 +233,23 @@ def seed_mentor(db: Session) -> str:
     return "ready"
 
 
+def ensure_mentor(db: Session) -> str:
+    """Run every time the server starts. If MENTOR_WHATSAPP_NUMBER is set (on Render it is a secret variable), the mentor card exists and has
+    a number, so "Talk to a mentor" works on the live site without running the seed from a laptop. It only CREATES the card or FILLS an empty
+    number: a number, title or hours that Faridat changed in Admin > Mentors are never overwritten."""
+    number = settings.mentor_whatsapp_number.strip()
+    if not number:
+        return "skipped"
+    mentor = db.scalar(select(Mentor).where(Mentor.name == "Faridat Akindele"))
+    if mentor is None:
+        return seed_mentor(db)
+    if not (mentor.whatsapp_number or "").strip():
+        mentor.whatsapp_number = number
+        db.commit()
+        return "number filled"
+    return "already there"
+
+
 # ---------------------------------------------------------------- opportunities and events
 
 
