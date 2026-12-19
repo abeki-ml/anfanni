@@ -19,9 +19,12 @@ export function ContinueCard({ learning, compact = false }: { learning: Learning
           {chapters.done} of {chapters.total} chapters done{resume ? ` · your video resumes at ${clock(resume)}` : ''}
         </p>
       )}
-      <ButtonLink to={`/tracks/${learning.active_track.slug}#watch`}>
-        Continue <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </ButtonLink>
+      <div className="flex flex-wrap items-center gap-3">
+        <ButtonLink to={`/tracks/${learning.active_track.slug}#watch`}>
+          Continue <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </ButtonLink>
+        <ButtonLink to="/tracks" variant="secondary">Change track</ButtonLink>
+      </div>
     </Card>
   )
 }

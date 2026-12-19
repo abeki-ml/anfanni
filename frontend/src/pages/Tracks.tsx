@@ -26,7 +26,7 @@ export function TrackList() {
       {learning.status === 'ready' && active && (
         <div className="mb-10 flex flex-col gap-3">
           <ContinueCard learning={learning.data} />
-          <p className="text-sm text-muted">You follow one track at a time. The other tracks below are for browsing: you can switch, and your progress here is kept.</p>
+          <p className="text-sm text-muted">You follow one track at a time. The other tracks below are for browsing. Open one and press "Switch to this track" to change; your progress here is saved and comes back if you switch back.</p>
         </div>
       )}
       {page.status === 'loading' && <LoadingState label="Loading tracks…" variant="grid" />}
@@ -46,10 +46,11 @@ export function TrackList() {
                   to={`/tracks/${track.slug}`}
                   className="group flex h-full flex-col gap-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ink/40"
                 >
-                  {track.level && (
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted">{track.level}</span>
-                  )}
-                  <h2 className="-mt-2 text-xl font-semibold">{track.title}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {track.level && <span className="text-xs font-medium uppercase tracking-wide text-muted">{track.level}</span>}
+                    {track.slug === active?.slug && <Badge variant="success">Your track</Badge>}
+                  </div>
+                  <h2 className="text-xl font-semibold">{track.title}</h2>
                   <p className="text-sm text-muted">{track.summary}</p>
                   <dl className="mt-auto flex flex-col gap-1 pt-2 text-sm text-muted">
                     <div className="flex items-center gap-2">
@@ -118,6 +119,8 @@ export function TrackPage() {
   }
 
   const track = page.data
+  // A learner follows ONE track. Any other track is a preview: no player, chapters, progress, checklist or certificate.
+  const preview = Boolean(session && current && current.slug !== slug)
   const percent = track.lesson_count ? (100 * track.completed_count) / track.lesson_count : 0
 
   return (
@@ -144,6 +147,11 @@ export function TrackPage() {
         }
       />
       {startError && <Notice tone="error" className="mb-6">{startError}</Notice>}
+      {preview && current && (
+        <Notice tone="info" className="mb-6" data-testid="preview-notice">
+          You follow <strong>{current.title}</strong>. This is a preview of {track.title}: your chapters, progress, portfolio checklist and certificate show only for the track you follow. Press "Switch to this track" to change.
+        </Notice>
+      )}
       {confirming && current && (
         <ConfirmDialog
           title={`Change your track to ${track.title}?`}
@@ -170,7 +178,7 @@ export function TrackPage() {
           </Card>
         </div>
 
-        {session && track.lesson_count > 0 && (
+        {session && !preview && track.lesson_count > 0 && (
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-sm text-muted">
               <span>Your progress</span>
@@ -185,7 +193,7 @@ export function TrackPage() {
         {session && learning.status === 'ready' && current?.slug === slug && learning.data.whats_next && <WhatsNext guide={learning.data.whats_next} />}
         {session && learning.status === 'ready' && current?.slug === slug && learning.data.checklist && <PortfolioChecklist plan={learning.data.checklist} />}
 
-        <CourseSection slug={track.slug} trackTitle={track.title} />
+        {!preview && <CourseSection slug={track.slug} trackTitle={track.title} />}
 
         <Section title="Modules">
           <ol className="flex flex-col gap-4">
@@ -210,7 +218,7 @@ export function TrackPage() {
                             to={`/lessons/${lesson.id}`}
                             className="flex min-h-11 items-center gap-3 py-2.5 text-base hover:text-brand"
                           >
-                            {lesson.completed ? (
+                            {lesson.completed && !preview ? (
                               <CircleCheck aria-label="Completed" className="h-5 w-5 shrink-0 text-brand" />
                             ) : (
                               <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-line" />

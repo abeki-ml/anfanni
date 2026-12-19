@@ -1230,6 +1230,22 @@ Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want
 
 ---
 
+### Step 21.3 (PART 1: one track at a time)
+**Faridat asked:** a learner follows exactly one track; everything else (dashboard, track page, checklist, AI Guide, certificate progress) shows only that track; other tracks are for browsing; "Change track" asks first, keeps the old progress hidden and restores it exactly; the target role follows the track.
+**What I did:**
+- Already in place from Parts 3 and 2: one `active_track_id`; switching without `confirm_switch` is refused with 409 and a confirmation dialog; the dashboard lists only the active track; the target role and checklist follow the track; the AI Guide's learner summary names only the active track.
+- New in this step: a track that is not the learner's own is a **preview**. For a logged-in learner who follows another track, its page shows a notice ("You follow X. This is a preview of Y…") and **no** video player, chapters, progress bar, lesson ticks, portfolio checklist, what's-next or certificate panel (the course and certificate answers are not even requested). A learner with no track yet still sees any track in full, so they can try it and press "Start learning".
+- "Change track" button on the Continue card (dashboard and Learn page); the Learn page marks "Your track" and explains that the other tracks are for browsing.
+- Progress in the old track is never deleted: switching only changes `active_track_id`; chapter ticks, quizzes, projects and the saved video position stay in the database and come back exactly when the learner switches back.
+- `Notice` now passes a `data-testid` through (like `Card`).
+**Files changed:** `frontend/src/pages/Tracks.tsx`, `components/Continue.tsx`, `components/ui.tsx`; tests: `backend/tests/test_one_track.py` (new, 16), `frontend/src/Resume.test.tsx` (+5).
+**Decisions:** the preview is enforced in the page, not by refusing progress calls on the server — "keep chapter completion as is" — and nothing is ever lost either way.
+**Errors and fixes:** two test expectations were wrong (marketing role slug is `digital-marketer-ai`; `/api/build` returns the role as a plain string) → tests corrected.
+**My own runs:** backend `pytest` 946 passed; frontend `npm test` 289 passed; `tsc` and lint clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

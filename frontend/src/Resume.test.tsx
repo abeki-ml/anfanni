@@ -228,3 +228,53 @@ describe('changing track', () => {
     expect(puts('/api/me/active-track').map((c) => c.body?.confirm_switch)).toEqual([false, false, true])
   })
 })
+
+describe('one track at a time (Phase 21, Part 1)', () => {
+  it('another track is a preview: no player, chapters, certificate, progress or checklist', async () => {
+    active = DA
+    open('/tracks/ai-engineering')
+    expect((await screen.findByTestId('preview-notice')).textContent).toMatch(/you follow data analysis\. this is a preview of ai engineering/i)
+    expect(screen.getByRole('button', { name: 'Switch to this track' })).toBeTruthy()
+    expect(screen.queryByTestId('course-continue')).toBeNull()
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Your certificate' })).toBeNull()
+    expect(screen.queryByText(/your progress/i)).toBeNull()
+    expect(screen.queryByRole('heading', { name: /portfolio checklist/i })).toBeNull()
+    expect(calls.some((c) => c.path.includes('/course') || c.path.includes('/certificate'))).toBe(false) // not even asked for
+  })
+
+  it('the track you follow shows the full course, with no preview notice', async () => {
+    active = DA
+    open('/tracks/data-analysis')
+    expect(await screen.findByTestId('course-continue')).toBeTruthy()
+    expect(screen.queryByTestId('preview-notice')).toBeNull()
+  })
+
+  it('a learner with no track yet can look at any track in full and start it', async () => {
+    open('/tracks/ai-engineering')
+    expect(await screen.findByRole('button', { name: 'Start learning' })).toBeTruthy()
+    expect(screen.queryByTestId('preview-notice')).toBeNull()
+  })
+
+  it('after switching, the new track shows its own course and the old one becomes a preview', async () => {
+    active = DA
+    open('/tracks/ai-engineering')
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to this track' }))
+    fireEvent.click(await screen.findByRole('button', { name: /yes, switch to ai engineering/i }))
+    await waitFor(() => expect(screen.queryByTestId('preview-notice')).toBeNull())
+    expect(await screen.findByRole('link', { name: 'Continue learning' })).toBeTruthy()
+    cleanup()
+    open('/tracks/data-analysis')
+    expect((await screen.findByTestId('preview-notice')).textContent).toMatch(/you follow ai engineering/i)
+  })
+
+  it('"Change track" is one press away from the dashboard and the Learn page, and the Learn page marks your track', async () => {
+    active = DA
+    open('/dashboard')
+    expect((await screen.findByRole('link', { name: 'Change track' })).getAttribute('href')).toBe('/tracks')
+    cleanup()
+    open('/tracks')
+    expect(await screen.findByText('Your track')).toBeTruthy()
+    expect(screen.getAllByText('Your track')).toHaveLength(1)
+  })
+})

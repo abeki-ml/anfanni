@@ -200,10 +200,10 @@ const noticeStyles: Record<NoticeTone, { box: string; icon: LucideIcon }> = {
   error: { box: 'border-red-600/40 bg-red-600/5', icon: CircleAlert },
 }
 
-export function Notice({ tone = 'info', children, className = '' }: { tone?: NoticeTone; children: ReactNode; className?: string }) {
+export function Notice({ tone = 'info', children, className = '', 'data-testid': testId }: { tone?: NoticeTone; children: ReactNode; className?: string; 'data-testid'?: string }) {
   const { box, icon: Icon } = noticeStyles[tone]
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-lg border p-4 text-sm ${box} ${className}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-lg border p-4 text-sm ${box} ${className}`} data-testid={testId}>
       <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
