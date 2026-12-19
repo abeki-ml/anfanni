@@ -776,6 +776,7 @@ export type Brief = {
   deliverables?: string[]
   acceptance?: string[]
   practice_note?: string
+  links_checked?: boolean // false: nobody has opened this brief's links yet
 }
 export type Milestone = { key: string; title: string; done: boolean }
 export type PortfolioReview = {
@@ -827,8 +828,9 @@ export type BuildRole = {
 }
 export type BuildHub = {
   roles: { slug: string; title: string; track_slug: string; employers_look_for: string[] }[]
-  target_role: string | null
-  suggested_role: string | null
+  target_role: string | null // follows the active track
+  needs_track?: boolean // no active track yet: no role, no checklist
+  active_track?: { slug: string; title: string } | null
   role: BuildRole | null
   milestones: { key: string; title: string; help: string }[]
   setup_guide_md: string
@@ -853,8 +855,7 @@ export type CvDoc = {
   experience: CvEntry[]
   volunteering: CvEntry[]
 }
-export const getBuildHub = (role?: string) => request<BuildHub>(`/api/build${role ? `?role=${encodeURIComponent(role)}` : ''}`, { auth: true })
-export const setTargetRole = (role: string) => request<{ target_role: string }>('/api/build/target-role', { method: 'PUT', body: { role }, auth: true })
+export const getBuildHub = () => request<BuildHub>('/api/build', { auth: true })
 export const startProject = (briefId: string) => request<BuildProject>(`/api/build/briefs/${briefId}/start`, { method: 'POST', auth: true })
 export const getBuildProject = (id: string) => request<BuildProject>(`/api/build/projects/${id}`, { auth: true })
 export const tickMilestone = (id: string, key: string, done: boolean) =>
@@ -1005,11 +1006,28 @@ export const adminFetchFlyer = (id: string) => request<AdminOpportunity>(`/api/a
 /* ---------- Learning state: the one active track, where I stopped (Phase 21) ---------- */
 
 export type NextChapter = { id: string; position: number; title: string; start_seconds: number }
+export type PlanItem = {
+  level: 'beginner' | 'intermediate' | 'capstone'
+  level_label: string
+  start_after_chapter: number | null
+  when_to_start: string // "after chapter 18"
+  brief_id: string | null
+  title: string | null
+  description: string | null
+  client: string | null
+  project_id: string | null
+  status: 'not_started' | 'in_progress' | 'in_review' | 'done' | 'coming_soon'
+  status_label: string
+}
+export type PortfolioPlan = { role: { slug: string; title: string }; items: PlanItem[]; ready: number; total: number }
+export type WhatsNextGuide = { show: boolean; steps: { key: string; title: string; done: boolean; detail: string; to: string }[] }
 export type LearningState = {
   active_track: { slug: string; title: string; level: string | null } | null
   recommended?: { slug: string; title: string } | null
   chapters?: { done: number; total: number; percent: number; needed: number; enough: boolean; next: NextChapter | null; video_id: string | null; position_seconds: number }
   quizzes?: { passed: number; total: number }
+  checklist?: PortfolioPlan | null
+  whats_next?: WhatsNextGuide
   lessons?: { done: number; total: number; next: { id: string; title: string } | null }
 }
 export const getLearning = () => request<LearningState>('/api/me/learning', { auth: true })

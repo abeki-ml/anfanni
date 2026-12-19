@@ -28,6 +28,8 @@ from app.config import settings
 from app.database import get_db
 from app.models import Certificate, ChatMessage, PortfolioProfile, PortfolioProject, Profile, ProjectBrief, Track, UserSkill, utcnow
 from app.roles import LEVEL_LABEL, LEVELS, MILESTONE_KEYS, MILESTONES, PRESENT_GUIDES, ROLE_BY_SLUG, ROLE_BY_TRACK, ROLES, SETUP_GUIDE_MD
+from app import learning_state
+from app.learning_state import brief_conditions, brief_published, counts
 from app.routes_learning import completed_lesson_ids
 
 router = APIRouter(prefix="/api")
@@ -75,6 +77,7 @@ def brief_payload(brief: ProjectBrief, *, full: bool = True) -> dict:
         **base, "problem": brief.problem, "why_it_matters": brief.why_it_matters, "resources": brief.resources or [],
         "deliverables": brief.deliverables or [], "acceptance": brief.acceptance or [],
         "practice_note": "This is a practice scenario. The client is not a real company.",
+        "links_checked": bool(brief.is_verified),  # false: nobody has opened this brief's links yet, so the page says so
     }
 
 
@@ -92,13 +95,6 @@ def project_payload(project: PortfolioProject, brief: ProjectBrief) -> dict:
         "review": project.ai_review, "admin_note": project.admin_note, "counts_for_portfolio": counts(project, brief),
         "case_study": project.case_study, "case_study_draft": project.case_study_draft, "case_study_approved": project.case_study_approved,
     }
-
-
-def counts(project: PortfolioProject, brief: ProjectBrief) -> bool:
-    """Does this project count towards "Portfolio ready: X of 3"? A capstone needs an admin's approval; the others need a "ready" review."""
-    if brief.level == "capstone":
-        return project.status == "approved"
-    return project.status in ("ready", "approved")
 
 
 def get_profile_or_409(db: Session, user: AuthUser) -> Profile:
@@ -124,36 +120,30 @@ def portfolio_profile(db: Session, user_id: uuid.UUID, create: bool = False) -> 
     return row
 
 
-def role_for(profile: Profile, mine: PortfolioProfile | None, db: Session) -> str | None:
-    if mine and mine.target_role in ROLE_BY_SLUG:
-        return mine.target_role
-    return None
-
-
-def suggested_role(profile: Profile, db: Session) -> str | None:
-    track = db.get(Track, profile.recommended_track_id) if profile.recommended_track_id else None
-    role = ROLE_BY_TRACK.get(track.slug) if track else None
-    return role["slug"] if role else None
-
-
 # ---------------------------------------------------------------- the hub
 
 
 @router.get("/build")
-def build_hub(role: str | None = None, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    """Everything the Build Portfolio page needs: the roles, the chosen role's 3-project checklist and progress."""
+def build_hub(user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    """Everything the Build Portfolio page needs. The target role always FOLLOWS the learner's active track (Data Analysis gives Data Analyst,
+    and so on); without an active track there is no role yet and the page asks the learner to choose a track first."""
     profile = get_profile_or_409(db, user)
     mine = portfolio_profile(db, user.id)
-    chosen = role if role in ROLE_BY_SLUG else role_for(profile, mine, db)
+    track = learning_state.active_track(db, profile)
+    role_info = ROLE_BY_TRACK.get(track.slug) if track else None
+    chosen = role_info["slug"] if role_info else None
+    if track and mine is not None and mine.target_role != chosen:
+        mine.target_role = chosen  # keep the saved role in step with the track
+        db.commit()
     result: dict = {
         "roles": [{"slug": r["slug"], "title": r["title"], "track_slug": r["track_slug"], "employers_look_for": r["employers_look_for"]} for r in ROLES],
-        "target_role": mine.target_role if mine else None, "suggested_role": suggested_role(profile, db), "role": None,
+        "target_role": chosen, "needs_track": track is None, "active_track": {"slug": track.slug, "title": track.title} if track else None, "role": None,
         "milestones": MILESTONES, "setup_guide_md": SETUP_GUIDE_MD,
         "profile": {"headline": mine.headline if mine else "", "github_url": mine.github_url if mine else "", "linkedin_url": mine.linkedin_url if mine else "", "skills": (mine.skills if mine else []) or [], "show_contact": bool(mine and mine.show_contact), "bio": profile.bio or "", "portfolio_public": bool(profile.portfolio_public), "username": profile.username},
     }
     if chosen:
         info = ROLE_BY_SLUG[chosen]
-        briefs = {b.level: b for b in db.scalars(select(ProjectBrief).where(ProjectBrief.role == chosen, ProjectBrief.is_verified.is_(True)))}
+        briefs = {b.level: b for b in db.scalars(select(ProjectBrief).where(ProjectBrief.role == chosen, *brief_conditions()))}
         projects = {p.brief_id: p for p in db.scalars(select(PortfolioProject).where(PortfolioProject.user_id == user.id))}
         items, ready = [], 0
         for level in LEVELS:
@@ -179,31 +169,10 @@ def my_certificates(db: Session, user_id: uuid.UUID) -> list[dict]:
     return [{"code": c.code} for c in db.scalars(select(Certificate).where(Certificate.user_id == user_id, Certificate.status == "issued"))]
 
 
-class RoleIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    role: str
-
-    @field_validator("role")
-    @classmethod
-    def known(cls, value: str) -> str:
-        if value not in ROLE_BY_SLUG:
-            raise ValueError("Choose one of the five roles.")
-        return value
-
-
-@router.put("/build/target-role")
-def set_target_role(data: RoleIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    get_profile_or_409(db, user)
-    mine = portfolio_profile(db, user.id, create=True)
-    mine.target_role = data.role
-    db.commit()
-    return {"target_role": mine.target_role}
-
-
 @router.get("/build/briefs/{brief_id}")
 def get_brief(brief_id: uuid.UUID, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     brief = db.get(ProjectBrief, brief_id)
-    if brief is None or not brief.is_verified:  # an unverified brief does not exist as far as learners are concerned
+    if brief is None or not brief_published(brief):  # a brief that is not published does not exist as far as learners are concerned
         raise HTTPException(status_code=404, detail="Project brief not found.")
     return {"brief": brief_payload(brief), "setup_guide_md": SETUP_GUIDE_MD, "milestones": MILESTONES}
 
@@ -212,7 +181,7 @@ def get_brief(brief_id: uuid.UUID, user: AuthUser = Depends(get_current_user), d
 def start_project(brief_id: uuid.UUID, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     get_profile_or_409(db, user)
     brief = db.get(ProjectBrief, brief_id)
-    if brief is None or not brief.is_verified:
+    if brief is None or not brief_published(brief):
         raise HTTPException(status_code=404, detail="Project brief not found.")
     project = db.scalar(select(PortfolioProject).where(PortfolioProject.user_id == user.id, PortfolioProject.brief_id == brief.id))
     if project is None:

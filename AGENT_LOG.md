@@ -1207,6 +1207,29 @@ Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want
 
 ---
 
+### Step 21.2 (PART 2: portfolio checklist and the "what's next" guide)
+**Faridat reported:** the portfolio checklist does not show for learners.
+
+**Cause (found by reading the code):**
+1. The checklist existed only on the `/build` page, so a learner on the dashboard or the track page never saw it.
+2. It needed a hand-picked target role first. A learner who just started learning had no role, so the checklist stayed empty.
+3. Project briefs were listed only when an admin had verified them. The switch `REQUIRE_VERIFICATION=false` (Phase 17) was applied to opportunities and events but **not to project briefs**, so with the switch off the checklist still found no published briefs.
+
+**Fix:**
+- One rule for briefs, `brief_conditions()` in `learning_state.py`, in the same spirit as `visible()` for opportunities: with `REQUIRE_VERIFICATION=false` every brief is published; with `true` only verified ones. The Project Coach tool, the capstone check, the demo seed and the Build pages all use it.
+- The role now **follows the active track** (Data Analysis becomes Data Analyst, and so on). The role picker and `PUT /api/build/target-role` are gone; `/build` asks the learner to choose a track first.
+- **"Your portfolio checklist (<role>)"** is on the dashboard and on the active track page: 3 projects (beginner, intermediate, capstone), each with a short description, when to start (for example "Start after chapter 56"; 25%, 50% and 80% of the chapters), a status (Not started / In progress / In review / Done / Coming soon), a button that starts or opens the project with the Project Coach, and **"Portfolio ready: X of 3"**. A capstone counts only when an admin approved it.
+- At **80% of the chapters** a section "You've finished — here's what's next" appears with four steps and a button each: finish the 3 projects, present them (an approved case study plus a GitHub or LinkedIn link), build the CV (saved), apply to matched opportunities (never ticked automatically).
+- **AI Guide:** a new fourth tool, `get_my_next_steps`, reads the learner's real checklist and steps. Questions like "I finished, what next?" or "what should I build?" always call it, so the answer names the learner's real projects and never invents any.
+- `Card` now passes a `data-testid` through (the new tests found the checklist rows could not be targeted).
+**Files:** `backend/app/learning_state.py`, `routes_build.py`, `ai_tools.py`, `ai.py`, `ai_coach.py`, `course.py`, `demo.py`, `routes_ai.py`; `frontend/src/components/Checklist.tsx` (new), `components/ui.tsx`, `pages/Dashboard.tsx`, `pages/Tracks.tsx`, `pages/Build.tsx`, `pages/BuildProject.tsx`, `lib/api.ts`. Tests: `backend/tests/test_checklist.py` (29, new), `test_build.py` and `test_mentor.py` updated; `frontend/src/Checklist.test.tsx` (12, new), `Build.test.tsx` updated.
+**Decisions:** role follows track instead of a picker (one source of truth; alternative: keep the picker and default it) — so the checklist and the AI Guide can never disagree with the learner's track.
+**Errors and fixes:** `test_checklist` hit an IntegrityError because the portfolio row already existed → updated the existing row. A frontend test crashed the project page with an empty answer → the test now answers 404 for that page.
+**My own runs:** backend `pytest` 930 passed; frontend `npm test` 284 passed; `tsc` and lint clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

@@ -86,7 +86,7 @@ def tool_messages(model: FakeModel) -> list[dict]:
 # ------------------------------------------------------------------ one mentor, general knowledge, strict rules
 
 
-def test_the_guide_is_a_general_mentor_with_strict_rules_and_all_three_tools(api, world, model):
+def test_the_guide_is_a_general_mentor_with_strict_rules_and_all_four_tools(api, world, model):
     model.script = [say("Python is a programming language.")]
     response = ask(api, "What is Python?")
     assert response.status_code == 200 and response.json()["reply"] == "Python is a programming language."
@@ -99,7 +99,7 @@ def test_the_guide_is_a_general_mentor_with_strict_rules_and_all_three_tools(api
     assert "switch on WhatsApp alerts" in system
     assert "https://www.kaggle.com/learn" in system  # the verified resources list is in the prompt
     assert utcnow().strftime("%Y") in system  # today's date, for deadline and event questions
-    assert [t["function"]["name"] for t in first["tools"]] == ["search_opportunities", "search_events", "get_lessons"]
+    assert [t["function"]["name"] for t in first["tools"]] == ["search_opportunities", "search_events", "get_my_next_steps", "get_lessons"]
     assert first["tool_choice"] == "auto"  # a general question is free to answer without a tool
 
 
@@ -327,7 +327,7 @@ def test_the_tutor_gets_the_whole_lesson_notes_plus_general_knowledge_and_the_sa
     system = model.calls[0]["messages"][0]["content"]
     assert "LESSON NOTES" in system and lesson.notes_md.strip()[:200] in system  # passed directly, not searched
     assert "general knowledge for anything beyond the lesson" in system and "call get_lessons" in system
-    assert len(model.calls[0]["tools"]) == 3
+    assert len(model.calls[0]["tools"]) == 4
     assert body["sources"] == [{"lesson_id": str(lesson.id), "title": lesson.title}]
     history = api.get(f"/api/chat?context=tutor:{lesson.id}", headers=login()).json()
     assert [m["role"] for m in history] == ["user", "assistant"]

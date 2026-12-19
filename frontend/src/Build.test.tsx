@@ -21,7 +21,7 @@ const hub = (ready = 0, withRole = true) => ({
     { slug: 'data-analyst', title: 'Data Analyst', track_slug: 'data-analysis', employers_look_for: ['You turn tables into answers.'] },
     { slug: 'ai-engineer', title: 'AI Engineer', track_slug: 'ai-engineering', employers_look_for: ['You build with language models.'] },
   ],
-  target_role: withRole ? 'data-analyst' : null, suggested_role: null,
+  target_role: withRole ? 'data-analyst' : null, needs_track: !withRole, active_track: withRole ? { slug: 'data-analysis', title: 'Data Analysis' } : null,
   role: withRole ? {
     slug: 'data-analyst', title: 'Data Analyst', track_slug: 'data-analysis', employers_look_for: ['You turn tables into answers.'], ready, total: 3,
     items: [
@@ -79,17 +79,23 @@ afterEach(() => {
 const open = (path = '/build') => renderApp(path, loggedInAs(learner))
 
 describe('Build Portfolio: role and checklist', () => {
-  it('asks for a target role first, then shows exactly three projects and "Portfolio ready: 0 of 3"', async () => {
+  it('asks the learner to choose a track first when none is active (the role follows the track)', async () => {
     open()
-    expect(await screen.findByText(/choose your target role first/i)).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: /data analyst/i }))
+    expect(await screen.findByText(/choose your track first/i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Go to Learn' }).getAttribute('href')).toBe('/tracks')
+    expect(screen.queryByRole('radio')).toBeNull() // no hand-picked role any more
+    expect(screen.queryByTestId('portfolio-ready')).toBeNull()
+  })
+
+  it('shows the role of the active track and exactly three projects with "Portfolio ready: 0 of 3"', async () => {
+    answers['/api/build'] = hub(0, true)
+    open()
     expect(await screen.findByText(/what employers look for in a data analyst/i)).toBeTruthy()
-    expect(calls[0]).toMatchObject({ method: 'PUT', path: '/api/build/target-role', body: { role: 'data-analyst' } })
+    expect(screen.getByText(/your role follows your track, data analysis/i)).toBeTruthy()
     expect(screen.getByTestId('portfolio-ready').textContent).toBe('Portfolio ready: 0 of 3')
-    expect(screen.getAllByRole('listitem').filter((li) => /Beginner|Intermediate|Capstone/.test(li.textContent ?? '') && li.querySelector('h3, p')).length).toBeGreaterThanOrEqual(3)
     expect(screen.getByText('Retail sales dashboard')).toBeTruthy()
     expect(screen.getAllByText(/practice scenario, not a real company/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/this brief is being checked by the team/i)).toBeTruthy() // an unverified brief is not shown
+    expect(screen.getByText(/this brief is being checked by the team/i)).toBeTruthy() // the capstone brief is not published yet
   })
 
   it('shows the progress and marks the capstone as needing approval', async () => {

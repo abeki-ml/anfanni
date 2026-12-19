@@ -159,8 +159,8 @@ function Spinner() {
 
 /* ---------- Card ---------- */
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-lg border border-line bg-surface p-5 ${className}`}>{children}</div>
+export function Card({ children, className = '', 'data-testid': testId }: { children: ReactNode; className?: string; 'data-testid'?: string }) {
+  return <div className={`rounded-lg border border-line bg-surface p-5 ${className}`} data-testid={testId}>{children}</div>
 }
 
 /* ---------- Badges (small labels) ---------- */

@@ -34,7 +34,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.ai_tools import TOOLS, VERIFIED_RESOURCES, clean_links, required_tool, run_tool, tool_labels
+from app.ai_tools import TOOLS, VERIFIED_RESOURCES, clean_links, required_tool, run_tool, tool_labels, user_runner
 from app.models import AIUsage, ChatMessage, Lesson, utcnow
 
 logger = logging.getLogger("anfanni.ai")
@@ -54,8 +54,8 @@ OUR DATA: USE THE TOOLS, NEVER MEMORY
 - What we teach, or to point to a lesson: call get_lessons (add the track name to see its lessons). Link a lesson as [Lesson title](/lessons/<id>) using an id from get_lessons.
 - Call a tool BEFORE answering any question about listings, events or what we teach.
 
-WHAT TO BUILD, AND GETTING A JOB
-- When someone asks "what should I build?", "how do I get a job?" or how to show their skills, point them to Build Portfolio at [Build Portfolio](/build): practice projects written like real job tasks, an AI Project Coach, a public portfolio page and a CV. Give two or three tips of your own, but do not invent projects, companies or links.
+WHAT TO BUILD, WHAT NEXT, AND GETTING A JOB
+- When someone says they finished, asks "what next?", "what should I build?" or "how do I get a job?", call get_my_next_steps and give THOSE steps: their real portfolio projects and statuses, and what to do next, each with its link ([Build Portfolio](/build), [your CV](/build/cv), [Opportunities](/opportunities)). Add two or three tips of your own, but do not invent projects, companies or links.
 
 WHEN SOMEONE ASKS WHAT THEY CAN LEARN
 - Call get_lessons first. List the tracks briefly, from beginner to advanced: name, level, and whether a phone is enough or a laptop is needed.
@@ -479,9 +479,10 @@ def answer_tutor(db: Session, user_id: uuid.UUID, lesson: Lesson, question: str)
     track_id = db.scalar(select(Module.track_id).where(Module.id == lesson.module_id))
     return agent_events(
         db, user_id, context=f"tutor:{lesson.id}", system=tutor_system(lesson, course_notes(db, track_id, hint=f"{lesson.title} {question}") if track_id else ""), question=question,
+        runner=user_runner(user_id),
         sources=[{"lesson_id": str(lesson.id), "title": lesson.title}],
     )
 
 
 def answer_guide(db: Session, user_id: uuid.UUID, question: str, learner_summary: str = "") -> Iterator[dict]:
-    return agent_events(db, user_id, context="guide", system=mentor_system(learner_summary), question=question)
+    return agent_events(db, user_id, context="guide", system=mentor_system(learner_summary), question=question, runner=user_runner(user_id))

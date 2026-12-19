@@ -170,7 +170,9 @@ def capstone_status(db: Session, user_id: uuid.UUID, track: Track) -> dict:
     role = ROLE_BY_TRACK.get(track.slug)
     if role is None:
         return {"exists": False, "approved": False, "title": None}
-    brief = db.scalar(select(ProjectBrief).where(ProjectBrief.role == role["slug"], ProjectBrief.level == "capstone", ProjectBrief.is_verified.is_(True)))
+    from app.learning_state import brief_conditions  # imported here: learning_state needs this file
+
+    brief = db.scalar(select(ProjectBrief).where(ProjectBrief.role == role["slug"], ProjectBrief.level == "capstone", *brief_conditions()))
     if brief is None:
         return {"exists": False, "approved": False, "title": None}
     mine = db.scalar(select(PortfolioProject).where(PortfolioProject.user_id == user_id, PortfolioProject.brief_id == brief.id))

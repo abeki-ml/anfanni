@@ -3,6 +3,7 @@
 import { Link } from 'react-router'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Card, ButtonLink, ErrorState, LoadingState, PageHeader, ProgressBar, Section, SectionSkeleton } from '../components/ui'
+import { PortfolioChecklist, WhatsNext } from '../components/Checklist'
 import { ContinueCard } from '../components/Continue'
 import { getDashboard, getEvents, getLearning, getMatches, getRoadmap } from '../lib/api'
 import { formatEventWhen } from '../lib/format'
@@ -153,6 +154,9 @@ export default function Dashboard() {
             </ButtonLink>
           </Card>
         ) : null}
+
+        {learning.status === 'ready' && learning.data.whats_next && <WhatsNext guide={learning.data.whats_next} />}
+        {learning.status === 'ready' && learning.data.checklist && <PortfolioChecklist plan={learning.data.checklist} />}
 
         <Section title="Next up">
           {board.next_lesson ? (

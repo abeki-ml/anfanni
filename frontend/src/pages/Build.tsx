@@ -8,7 +8,7 @@ import { Award, CircleCheck, FileText, Globe, Hammer, Sparkles, Target } from 'l
 import { Badge, Button, ButtonLink, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, PageHeader, ProgressBar, Section, TextAreaField, TextField } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 import {
-  ApiError, draftLinkedIn, getBuildHub, savePortfolioDetails, setTargetRole, startProject,
+  ApiError, draftLinkedIn, getBuildHub, savePortfolioDetails, startProject,
   type BuildHub, type BuildRole,
 } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
@@ -16,16 +16,15 @@ import { useLoad } from '../lib/useLoad'
 const STATUS_TEXT: Record<string, string> = { in_progress: 'In progress', needs_work: 'Needs more work', ready: 'Ready', approved: 'Approved by the team' }
 
 export default function Build() {
-  const [chosen, setChosen] = useState<string | undefined>(undefined)
-  const page = useLoad(() => getBuildHub(chosen), [chosen])
+  const page = useLoad(getBuildHub, [])
   if (page.status === 'loading') return <LoadingState label="Loading Build Portfolio…" variant="list" />
   if (page.status === 'error') {
     return <ErrorState message={page.status_code === 409 ? 'Finish creating your profile first (open Profile), then come back here.' : page.message} onRetry={page.retry} />
   }
-  return <Hub hub={page.data} reload={page.reload} chosen={chosen} onChoose={setChosen} />
+  return <Hub hub={page.data} />
 }
 
-function Hub({ hub, reload, chosen, onChoose }: { hub: BuildHub; reload: () => void; chosen: string | undefined; onChoose: (slug: string) => void }) {
+function Hub({ hub }: { hub: BuildHub }) {
   const role = hub.role
   return (
     <>
@@ -35,7 +34,7 @@ function Hub({ hub, reload, chosen, onChoose }: { hub: BuildHub; reload: () => v
         actions={<ButtonLink to="/build/cv" variant="secondary"><FileText aria-hidden="true" className="h-4 w-4" /> Build your CV</ButtonLink>}
       />
       <div className="flex flex-col gap-12">
-        <RoleStep hub={hub} chosen={chosen} onChoose={onChoose} reload={reload} />
+        <RoleStep hub={hub} />
         {role ? (
           <>
             <Checklist role={role} />
@@ -48,9 +47,7 @@ function Hub({ hub, reload, chosen, onChoose }: { hub: BuildHub; reload: () => v
             <PresentStep hub={hub} />
             <PortfolioStep hub={hub} />
           </>
-        ) : (
-          <EmptyState icon={Target} title="Choose your target role first" message="Pick the job you want, and we will show the three projects that prove you can do it." />
-        )}
+        ) : null}
         <Section title="6. Your CV">
           <Card className="flex flex-col items-start gap-3">
             <p className="text-muted">One clean, ATS-friendly CV, pre-filled from your profile, projects and certificates. Everything is editable.</p>
@@ -70,56 +67,33 @@ function Hub({ hub, reload, chosen, onChoose }: { hub: BuildHub; reload: () => v
   )
 }
 
-/* ---------- 1. Target role ---------- */
+/* ---------- 1. Target role (it follows your track) ---------- */
 
-function RoleStep({ hub, chosen, onChoose, reload }: { hub: BuildHub; chosen: string | undefined; onChoose: (slug: string) => void; reload: () => void }) {
-  const selected = chosen ?? hub.target_role ?? hub.suggested_role ?? null
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const current = hub.roles.find((r) => r.slug === selected)
-
-  async function save(slug: string) {
-    setBusy(true)
-    setError(null)
-    try {
-      await setTargetRole(slug)
-      onChoose(slug)
-      reload()
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not save your choice.')
-    } finally {
-      setBusy(false)
-    }
+function RoleStep({ hub }: { hub: BuildHub }) {
+  const current = hub.roles.find((r) => r.slug === hub.target_role)
+  if (hub.needs_track || !current) {
+    return (
+      <Section title="1. Target role">
+        <EmptyState
+          icon={Target}
+          title="Choose your track first"
+          message="Your target role follows the track you learn: Data Analysis gives Data Analyst, AI Engineering gives AI Engineer, and so on. Pick one track in Learn and press Start learning."
+          action={<ButtonLink to="/tracks">Go to Learn</ButtonLink>}
+        />
+      </Section>
+    )
   }
-
   return (
     <Section title="1. Target role">
-      <div role="radiogroup" aria-label="Target role" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {hub.roles.map((r) => (
-          <button
-            key={r.slug}
-            type="button"
-            role="radio"
-            aria-checked={selected === r.slug}
-            disabled={busy}
-            onClick={() => void save(r.slug)}
-            className={`flex min-h-12 items-center gap-2 rounded-lg border p-3 text-left font-medium transition-colors ${selected === r.slug ? 'border-brand bg-brand/5' : 'border-line hover:bg-ink/5'}`}
-          >
-            <Target aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" /> {r.title}
-          </button>
-        ))}
-      </div>
-      {!hub.target_role && hub.suggested_role && <p className="text-sm text-muted">We suggest the role that matches your recommended track. Press it to confirm.</p>}
-      {error && <Notice tone="error">{error}</Notice>}
-      {current && (
-        <Card className="flex flex-col gap-2">
-          <h3 className="text-base font-semibold">What employers look for in a {current.title}</h3>
-          <ul className="list-disc pl-5 text-muted">
-            {current.employers_look_for.map((line) => <li key={line}>{line}</li>)}
-          </ul>
-          <p className="text-sm text-muted">Linked track: <Link to={`/tracks/${current.track_slug}`} className="underline underline-offset-2">open the course</Link>. This is general guidance, not a job-market statistic.</p>
-        </Card>
-      )}
+      <Card className="flex flex-col gap-2">
+        <h3 className="flex items-center gap-2 text-lg font-semibold"><Target aria-hidden="true" className="h-5 w-5 text-brand" /> {current.title}</h3>
+        <p className="text-sm text-muted">Your role follows your track{hub.active_track ? `, ${hub.active_track.title}` : ''}. To aim at a different role, change your track in <Link to="/tracks" className="underline underline-offset-2">Learn</Link>.</p>
+        <h4 className="mt-2 text-base font-semibold">What employers look for in a {current.title}</h4>
+        <ul className="list-disc pl-5 text-muted">
+          {current.employers_look_for.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        <p className="text-sm text-muted">This is general guidance, not a job-market statistic.</p>
+      </Card>
     </Section>
   )
 }

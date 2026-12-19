@@ -37,9 +37,13 @@ def learner_summary(db: Session, profile: Profile) -> str:
     """A short, name-free description of the learner, so the Guide can personalise its answer."""
     skills = db.scalars(select(UserSkill).where(UserSkill.user_id == profile.id))
     parts = []
-    track = db.get(Track, profile.recommended_track_id) if profile.recommended_track_id else None
+    from app import learning_state
+
+    track = learning_state.active_track(db, profile)  # ONE track: the one the learner follows (never a list of all tracks)
     if track:
-        parts.append(f"recommended track: {track.title}")
+        parts.append(f"the track they follow now: {track.title}")
+    elif profile.recommended_track_id and db.get(Track, profile.recommended_track_id):
+        parts.append(f"has not started a track yet; recommended: {db.get(Track, profile.recommended_track_id).title}")
     listed = ", ".join(f"{s.skill_name} ({s.level})" for s in skills)
     if listed:
         parts.append(f"skills: {listed}")

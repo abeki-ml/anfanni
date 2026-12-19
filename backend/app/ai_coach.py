@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai_tools import ToolOutcome, normal_url
+from app.learning_state import brief_conditions
 from app.models import PortfolioProject, ProjectBrief
 from app.roles import LEVELS, MILESTONE_KEYS, MILESTONES, ROLE_BY_SLUG
 
@@ -152,7 +153,7 @@ def coach_runner(user_id: uuid.UUID, project_id: uuid.UUID):
 
         if name == "get_project_briefs":
             role, level = arguments.get("role"), arguments.get("level")
-            query = select(ProjectBrief).where(ProjectBrief.is_verified.is_(True)).order_by(ProjectBrief.role, ProjectBrief.level)
+            query = select(ProjectBrief).where(*brief_conditions()).order_by(ProjectBrief.role, ProjectBrief.level)
             if role in ROLE_BY_SLUG:
                 query = query.where(ProjectBrief.role == role)
             if level in LEVELS:

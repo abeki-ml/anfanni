@@ -128,26 +128,28 @@ def test_the_hub_lists_five_roles_with_what_employers_look_for(api, world):
     assert [m["key"] for m in body["milestones"]] == ["requirements", "data", "build", "test", "document", "deploy", "present"]
 
 
-def test_choosing_a_role_shows_exactly_three_projects_and_the_progress(api, world):
+def test_the_role_follows_the_active_track_and_shows_exactly_three_projects(api, world):
     verify(world)
-    assert api.put("/api/build/target-role", json={"role": "wizard"}, headers=login()).status_code == 422
-    assert api.put("/api/build/target-role", json={"role": "data-analyst"}, headers=login()).json() == {"target_role": "data-analyst"}
-    role = api.get("/api/build", headers=login()).json()["role"]
+    nothing = api.get("/api/build", headers=login()).json()
+    assert nothing["role"] is None and nothing["needs_track"] is True and nothing["target_role"] is None  # no track chosen yet
+    assert api.put("/api/build/target-role", json={"role": "data-analyst"}, headers=login()).status_code in (404, 405)  # the role is not picked by hand any more
+    api.put("/api/me/active-track", json={"slug": "data-analysis"}, headers=login())
+    hub = api.get("/api/build", headers=login()).json()
+    assert hub["target_role"] == "data-analyst" and hub["active_track"]["slug"] == "data-analysis"
+    role = hub["role"]
     assert [i["level"] for i in role["items"]] == ["beginner", "intermediate", "capstone"] and (role["ready"], role["total"]) == (0, 3)
     assert all(i["brief"] and i["project"] is None for i in role["items"])
 
 
-def test_suggested_role_follows_the_recommended_track(api, world):
-    from app.models import Profile
-
-    world.get(Profile, AISHA).recommended_track_id = world.scalars(select(Track).where(Track.slug == "ml-engineering")).one().id
-    world.commit()
-    assert api.get("/api/build", headers=login()).json()["suggested_role"] == "ml-engineer"
+@pytest.mark.parametrize("slug,role", [("data-analysis", "data-analyst"), ("ai-automation-agents", "ai-automation-specialist"), ("ai-engineering", "ai-engineer"), ("ml-engineering", "ml-engineer"), ("digital-marketing-ai", "digital-marketer-ai")])
+def test_every_track_gives_its_own_role(api, world, slug, role):
+    api.put("/api/me/active-track", json={"slug": slug, "confirm_switch": True}, headers=login())
+    assert api.get("/api/build", headers=login()).json()["target_role"] == role
 
 
 def test_unverified_briefs_are_invisible_to_learners(api, world):
     verify(world, levels=("beginner",))
-    api.put("/api/build/target-role", json={"role": "data-analyst"}, headers=login())
+    api.put("/api/me/active-track", json={"slug": "data-analysis"}, headers=login())
     items = api.get("/api/build", headers=login()).json()["role"]["items"]
     assert [bool(i["brief"]) for i in items] == [True, False, False]
     hidden = brief_of(world, level="capstone")
@@ -165,7 +167,7 @@ def test_the_brief_page_is_a_real_job_task_with_a_practice_note(api, world):
 
 def test_portfolio_ready_counts_finished_projects_and_a_capstone_only_after_admin_approval(api, world, llm):
     verify(world)
-    api.put("/api/build/target-role", json={"role": "data-analyst"}, headers=login())
+    api.put("/api/me/active-track", json={"slug": "data-analysis"}, headers=login())
 
     def ready_count():
         return api.get("/api/build", headers=login()).json()["role"]["ready"]

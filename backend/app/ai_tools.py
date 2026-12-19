@@ -105,6 +105,17 @@ TOOLS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "get_my_next_steps",
+            "description": (
+                "The learner's OWN progress in the one track they follow: chapters done, their 3 portfolio projects (status, when to start) and what to do next. "
+                "Use it when they say they finished, or ask what next, what to build or how to get a job."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_lessons",
             "description": (
                 "List ALL the learning tracks Àǹfààní offers right now (name, level, device needed, who it is for). Give `track` to also get that "
@@ -119,11 +130,13 @@ LABELS = {  # what the screen shows while a tool runs. With verification switche
     "search_opportunities": ("Searching verified opportunities…", "Searched verified opportunities"),
     "search_events": ("Checking verified events…", "Checked verified events"),
     "get_lessons": ("Looking through our lessons…", "Looked through our lessons"),
+    "get_my_next_steps": ("Checking your progress…", "Checked your progress"),
 }
 PLAIN_LABELS = {
     "search_opportunities": ("Searching opportunities…", "Searched opportunities"),
     "search_events": ("Checking events…", "Checked events"),
     "get_lessons": LABELS["get_lessons"],
+    "get_my_next_steps": LABELS["get_my_next_steps"],
 }
 
 
@@ -336,6 +349,49 @@ def get_lessons(db: Session, *, track: str | None = None, **_: object) -> ToolOu
     return ToolOutcome({"tracks": tracks, "note": note}, total)
 
 
+def my_next_steps(db: Session, user_id: uuid.UUID) -> ToolOutcome:
+    """The learner's real position, from the same function the dashboard uses: nothing here is the AI's guess."""
+    from app import learning_state  # imported here: it needs the lesson helpers above
+    from app.models import Profile
+
+    profile = db.get(Profile, user_id)
+    if profile is None:
+        return ToolOutcome({"error": "No profile yet."})
+    state = learning_state.learning_state(db, profile)
+    if not state.get("active_track"):
+        return ToolOutcome({
+            "active_track": None,
+            "note": "The learner has not started a track yet. Tell them to open [Learn](/tracks), choose ONE track and press Start learning. Do not invent anything else.",
+        })
+    chapters, plan, steps = state["chapters"], state["checklist"], state["whats_next"]
+    result = {
+        "active_track": state["active_track"]["title"],
+        "chapters": f'{chapters["done"]} of {chapters["total"]} ticked ({chapters["needed"]} = 80% are needed for the certificate)',
+        "next_chapter": f'Chapter {chapters["next"]["position"]}: {chapters["next"]["title"]}' if chapters["next"] else "all chapters are ticked",
+        "finished_the_course_part": chapters["enough"],
+        "quizzes_passed": f'{state["quizzes"]["passed"]} of {state["quizzes"]["total"]}',
+        "portfolio_projects": [
+            {"level": i["level_label"], "title": i["title"] or "being prepared", "status": i["status_label"], "start": i["when_to_start"], "page": f'/build/projects/{i["project_id"]}' if i["project_id"] else "/build"}
+            for i in (plan["items"] if plan else [])
+        ],
+        "portfolio_ready": f'{plan["ready"]} of {plan["total"]}' if plan else None,
+        "whats_next": [{"step": s["title"], "done": s["done"], "page": s["to"]} for s in steps["steps"]] if steps["show"] else "Shown once 80% of the chapters are ticked.",
+        "note": "Answer ONLY from this. Name the learner's real projects and statuses; do not invent projects, companies, numbers or links. Link pages like [Build Portfolio](/build), [your CV](/build/cv), [Opportunities](/opportunities).",
+    }
+    return ToolOutcome(result, plan["ready"] if plan else 0)
+
+
+def user_runner(user_id: uuid.UUID):
+    """How the Career Guide and the tutor run a tool: `get_my_next_steps` reads THIS learner's progress; every other tool is the shared one."""
+
+    def run(db: Session, name: str, raw_arguments: object) -> ToolOutcome:
+        if name == "get_my_next_steps":
+            return my_next_steps(db, user_id)
+        return run_tool(db, name, raw_arguments)
+
+    return run
+
+
 REGISTRY = {"search_opportunities": search_opportunities, "search_events": search_events, "get_lessons": get_lessons}
 
 
@@ -384,6 +440,14 @@ LEARN_WORDS = re.compile(
 )
 
 
+# "I finished, what next?", "what should I build?", "how do I get a job?": the answer must come from the learner's REAL checklist.
+NEXT_WORDS = re.compile(
+    r"\bwhat(?:'s| is)? next\b|\bwhat now\b|\bwhat (?:should|do|can) i (?:build|make|do next|do now)\b|\bwhat to build\b|\bhow (?:do|can|should) i (?:get|find|land) (?:a |my )?(?:first )?(?:job|work)\b"
+    r"|\bi(?:'ve| have)? (?:just )?(?:finished|completed|done)\b|\bi(?:'m| am) (?:done|finished)\b|\bnext steps?\b",
+    re.IGNORECASE,
+)
+
+
 def required_tool(message: str) -> str | dict | None:
     """What the FIRST AI step is forced to do: None (free choice), "required" (any tool) or one named tool.
 
@@ -392,6 +456,8 @@ def required_tool(message: str) -> str | dict | None:
     """
     if wants_a_lookup(message):
         return "required"
+    if NEXT_WORDS.search(message):
+        return {"type": "function", "function": {"name": "get_my_next_steps"}}
     if LEARN_WORDS.search(message):
         return {"type": "function", "function": {"name": "get_lessons"}}
     return None

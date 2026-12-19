@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowRight, BookOpen, CircleCheck, Clock, Laptop } from 'lucide-react'
 import { Badge, Button, ButtonLink, Card, ConfirmDialog, EmptyState, ErrorState, LoadingState, Notice, PageHeader, ProgressBar, Section, Table } from '../components/ui'
+import { PortfolioChecklist, WhatsNext } from '../components/Checklist'
 import { ContinueCard } from '../components/Continue'
 import { ApiError, getLearning, getTrack, getTracks, setActiveTrack } from '../lib/api'
 import { useAuth } from '../lib/authContext'
@@ -180,6 +181,9 @@ export function TrackPage() {
             <ProgressBar value={percent} label={`Progress in ${track.title}`} />
           </div>
         )}
+
+        {session && learning.status === 'ready' && current?.slug === slug && learning.data.whats_next && <WhatsNext guide={learning.data.whats_next} />}
+        {session && learning.status === 'ready' && current?.slug === slug && learning.data.checklist && <PortfolioChecklist plan={learning.data.checklist} />}
 
         <CourseSection slug={track.slug} trackTitle={track.title} />
 

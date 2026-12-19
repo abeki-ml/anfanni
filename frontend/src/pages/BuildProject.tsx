@@ -74,6 +74,7 @@ function BriefCard({ project }: { project: BuildProject }) {
     <Section title="The brief">
       <Card className="flex flex-col gap-4">
         <Notice>{b.practice_note ?? 'This is a practice scenario. The client is not a real company.'}</Notice>
+        {b.links_checked === false && <Notice tone="warning">Nobody has checked the links in this brief yet. If one does not open, search for the source by name, and tell your mentor so we can fix it.</Notice>}
         <div><h3 className="font-semibold">The business problem</h3><p className="text-muted">{b.problem}</p></div>
         <div><h3 className="font-semibold">Why it matters</h3><p className="text-muted">{b.why_it_matters}</p></div>
         <div>

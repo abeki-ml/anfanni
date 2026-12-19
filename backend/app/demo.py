@@ -28,6 +28,7 @@ from app.models import (
     ProjectBrief, Progress, Roadmap, Track, UserSkill, VideoPosition, utcnow,
 )
 from app.roles import MILESTONE_KEYS, ROLE_BY_SLUG
+from app.learning_state import brief_conditions
 from app.routes_learning import ordered_lessons
 
 logger = logging.getLogger("anfanni.demo")
@@ -213,7 +214,7 @@ def seed_learner(db: Session) -> Profile:
     rows.append(PortfolioProfile(
         user_id=profile.id, target_role=STORY_ROLE, headline="Aspiring data analyst in Ilorin (demo account)", skills=skills, show_contact=False,
     ))
-    brief = db.scalar(select(ProjectBrief).where(ProjectBrief.role == STORY_ROLE, ProjectBrief.level == "beginner", ProjectBrief.is_verified.is_(True)))
+    brief = db.scalar(select(ProjectBrief).where(ProjectBrief.role == STORY_ROLE, ProjectBrief.level == "beginner", *brief_conditions()))
     if brief is not None:  # only a brief Faridat has verified: an unverified one is hidden from learners, so we would show nothing
         acceptance = brief.acceptance or []
         review = {
