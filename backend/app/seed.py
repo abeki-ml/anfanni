@@ -146,13 +146,24 @@ def seed_lesson(db: Session, module: Module, order: int, data: dict) -> Lesson:
 KIND_ORDER = {"main": 0, "starter": 1, "extra": 2}
 
 
-def seed_course_videos(db: Session, data: dict | None = None) -> dict[str, int]:
+PLACEHOLDER_TITLE = "Full course video"
+
+
+def is_placeholder(chapters: list[VideoChapter]) -> bool:
+    """True when a video has no chapters, or only the single stand-in chapter this script used to add (never one an admin wrote)."""
+    return not chapters or (len(chapters) == 1 and chapters[0].title == PLACEHOLDER_TITLE and not chapters[0].summary)
+
+
+def seed_course_videos(db: Session, data: dict | None = None, chapters: dict | None = None) -> dict[str, int]:
     """One full-course video per track (plus starter/extra videos), from seed/course_videos.json (the video ids are Faridat's choice).
 
-    Chapters: a main video that has NO chapters yet gets ONE chapter, "Full course video", starting at 0:00. That is honest (it is
-    just the whole video) and lets the tick, progress and certificate flow work today. Faridat replaces it with the real chapters
-    in Admin, Course videos (paste the list from the video's description). Existing chapters and edits are never overwritten."""
+    Chapters come from seed/video_chapters.json: the REAL chapter list of each video (read from YouTube's own metadata) with a short
+    summary each. They are added to a video that has none, and they replace the old one-chapter stand-in ("Full course video").
+    Chapters an admin edited are never overwritten, and running this again changes nothing. A main video that is not in that file
+    still gets the single stand-in chapter, so the tick and certificate flow works until its real chapters are added in Admin."""
     data = data or load_json("course_videos.json")
+    if chapters is None:
+        chapters = load_json("video_chapters.json")["videos"] if (SEED_DIR / "video_chapters.json").exists() else {}
     counts = {"videos": 0, "chapters": 0}
     for number, item in enumerate(data["videos"]):
         track = db.scalar(select(Track).where(Track.slug == item["track"]))
@@ -166,8 +177,19 @@ def seed_course_videos(db: Session, data: dict | None = None) -> dict[str, int]:
         video.position = KIND_ORDER[item["kind"]] * 10 + number
         db.add(video)
         db.flush()
-        if item["kind"] == "main" and db.scalar(select(VideoChapter.id).where(VideoChapter.video_id == video.id)) is None:
-            db.add(VideoChapter(video_id=video.id, position=1, title="Full course video", start_seconds=0))
+        existing = list(db.scalars(select(VideoChapter).where(VideoChapter.video_id == video.id).order_by(VideoChapter.position)))
+        real = (chapters.get(item["youtube_id"]) or {}).get("chapters")
+        if real and is_placeholder(existing):
+            for row in existing:  # the stand-in goes (a learner's tick on it goes with it)
+                db.delete(row)
+            db.flush()
+            db.add_all([
+                VideoChapter(video_id=video.id, position=n, title=c["title"][:300], start_seconds=c["start_seconds"], summary=c.get("summary"))
+                for n, c in enumerate(real, start=1)
+            ])
+            counts["chapters"] += len(real)
+        elif item["kind"] == "main" and not existing:
+            db.add(VideoChapter(video_id=video.id, position=1, title=PLACEHOLDER_TITLE, start_seconds=0))
             counts["chapters"] += 1
     for slug, links in data.get("go_deeper", {}).items():
         track = db.scalar(select(Track).where(Track.slug == slug))

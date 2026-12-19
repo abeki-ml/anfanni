@@ -281,8 +281,13 @@ def course_summary(db: Session, track_id: uuid.UUID) -> dict | None:
     video = main_video(db, track_id)
     if video is None:
         return None
-    chapters = [{"at": clock(c.start_seconds), "title": c.title, **({"summary": " ".join(c.summary.split())[:300]} if c.summary and c.summary.strip() else {})} for c in chapters_of(db, video.id)]
-    return {"title": video.title, "creator": video.creator, "chapters": chapters[:40]}
+    rows = chapters_of(db, video.id)
+    long_course = len(rows) > 20  # a 70-chapter course would cost thousands of tokens: for long ones, send the titles only
+    chapters = [
+        {"at": clock(c.start_seconds), "title": c.title, **({"summary": " ".join(c.summary.split())[:200]} if c.summary and c.summary.strip() and not long_course else {})}
+        for c in rows
+    ]
+    return {"title": video.title, "creator": video.creator, "chapters": chapters[:80]}
 
 
 def get_lessons(db: Session, *, track: str | None = None, **_: object) -> ToolOutcome:

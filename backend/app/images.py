@@ -99,7 +99,7 @@ def http_get(url: str, max_bytes: int) -> httpx.Response:
                 body.extend(chunk)
                 if len(body) > max_bytes:
                     raise ImageError("That file is too large.")
-            return httpx.Response(response.status_code, headers=response.headers, content=bytes(body))
+            return extract.decoded(response.status_code, response.headers, bytes(body))
 
 
 def fetch_bytes(url: str, max_bytes: int, allowed_types: set[str]) -> tuple[str, bytes]:

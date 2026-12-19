@@ -1014,6 +1014,55 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 18: Real chapters for every course video — requested by Faridat, 19 Dec 2026
+
+### Step 18.1 (read the chapters, write summaries, seed them, half-tick the demo)
+**Faridat asked:** fetch the real chapters of each track's full-course video (read the YouTube page first; if blocked, install `yt-dlp` as a dev tool in a `requirements-dev.txt` and read metadata only; never download a video), for `PSNXoAs2FtQ`, `UIf-SlmMays`, `xZDB1naRUlk`, `i_LwzRVP7bg`, `mLe7qWYwRU4` and the starter/extra videos if they have chapters; replace the placeholder chapters with the real ones (time + title) and write a 2 to 3 line summary for each; split a video that has no chapters into 30 to 60 minute parts and say which; stop and say which videos need her if fetching fails completely; then set the demo learner to about half of the Data Analysis chapters.
+
+**How the chapters were read (honest account):**
+- The internet was reachable this time (earlier in this session it was not). I first read each video's YouTube page. For **7 videos** (`PSNXoAs2FtQ`, `xZDB1naRUlk`, `i_LwzRVP7bg`, `cWGQncQxaHI`, `zjkBMFhNj_g`, `aircAruvnKk`, `xsVTqzratPs`) the page gave the title, length and the description, which lists the chapters.
+- For **2 videos** (`UIf-SlmMays` the n8n course, `mLe7qWYwRU4` the Digital Marketing course) YouTube's page answered "login required" (its bot check), so I used the fallback: `yt-dlp --skip-download --print …` (metadata only). It worked for both (once after one retry).
+- To have one uniform source, the final lists for **all nine** videos come from the same `yt-dlp` metadata; for the 7 I also compared them with the chapter list written in the page description (by program): the times and the titles are identical (the only difference is a leading "- " in one description). **No video lacked chapters, so nothing had to be split into 30 to 60 minute parts, and nothing needs you to paste.** No video was downloaded.
+- All nine videos exist and their titles and creators match the credits you gave (freeCodeCamp.org, Intellipaat, Andrej Karpathy, 3Blue1Brown, Ahrefs; the Google Sheets and Data Analyst courses are freeCodeCamp.org uploads of the authors you named).
+
+| Video | Chapters |
+|---|---|
+| `PSNXoAs2FtQ` Data Analyst Bootcamp (19 h 24 min) | 70 |
+| `UIf-SlmMays` n8n Zero to Hero | 16 |
+| `xZDB1naRUlk` Development with LLMs | 21 |
+| `i_LwzRVP7bg` Machine Learning for Everybody | 25 |
+| `mLe7qWYwRU4` Digital Marketing Full Course | 20 |
+| `cWGQncQxaHI` Learn Google Sheets (starter) | 28 |
+| `zjkBMFhNj_g` Intro to Large Language Models (starter) | 21 |
+| `aircAruvnKk` But what is a neural network? (extra) | 12 |
+| `xsVTqzratPs` Complete SEO Course (extra) | 15 |
+
+**The summaries (please read this):** 228 summaries, one per chapter. I did **not** watch the videos or read transcripts, so each summary is written from the chapter's title and the video's own description. They say what the topic is ("Combining tables with inner and outer joins, and when each kind is useful"), and never claim what the presenter specifically does. Where a title says something specific (a named project, "skip this if you know it") I only repeated what the title says. Skim them and improve any in Admin, Course videos.
+
+**Files created:** `backend/seed/video_chapters.json` (the 228 chapters with times, titles and summaries), `backend/requirements-dev.txt` (`-r requirements.txt` plus `yt-dlp`; **not** in `requirements.txt`, so it is never installed on the server).
+**Files changed:**
+- `backend/app/seed.py`: `seed_course_videos` now fills each video from that file. A video with no chapters, or with only the old one-chapter stand-in, gets the real ones (the stand-in and any tick on it are removed); chapters an admin edited are never touched; running it again changes nothing; a main video that is not in the file still gets the single stand-in.
+- `backend/app/course.py` (`course_notes`): the Data Analysis course has 70 chapters, far too many to hand the AI tutor every time (Groq counts every word). When they do not fit, the tutor now gets the chapters that best match the lesson title and the learner's question, in time order. `backend/app/ai_tools.py`: for a course longer than 20 chapters the AI Guide gets titles only (no summaries); shorter courses keep summaries. `backend/app/ai.py`: passes the hint.
+- `backend/app/extract.py`, `backend/app/images.py`: **a bug found by trying the real internet** (below).
+- `frontend/src/components/Course.tsx`: a long chapter list scrolls inside the page; starter and extra videos list their chapters so you can jump to a part (no ticks; they do not count for progress or the certificate).
+- `README.md`, `AGENTS.md`: updated. Tests: `backend/tests/test_course.py`, `test_demo.py`, `test_images.py`, `frontend/src/Course.test.tsx`.
+
+**The demo learner:** it already ticked half of the Data Analysis chapters (`len // 2`); with the real list that is **35 of 70**, "Continue from chapter 36", and 2 of the 3 Data Analysis lessons are complete. A new test checks exactly this. Checked on a real PostgreSQL as well.
+
+**Error found and fixed (important):** while testing the flyer fetcher from Phase 17 against the real internet (possible only now), **every page that was sent compressed (gzip) failed** with "incorrect header check", shown to the admin as "The website could not be reached". The cause: after decoding the page ourselves we rebuilt the response but kept its `content-encoding: gzip` header, so the library tried to decompress the text a second time. The older **"Add from a link"** admin tool had the same flaw since Phase 7 (its tests used pretend responses, so nobody saw it). Fixed in one shared helper (`extract.decoded`) with tests. After the fix the flyer fetcher ran on 16 of the seeded official pages: **11 gave a usable flyer**, 2 pages have no preview image, 1 source link (Google Summer of Code 2027) answers "404 not found", 1 source (ALX) is an `http://` link and is refused, and 1 picture (HNG Internship) is a small logo and is refused. Nothing was saved (no storage was used in that check). Two things for you: the **Google Summer of Code seed link looks outdated** (404) and some pictures come from news or listing sites (`source_type` news or aggregator), so they may be a photo rather than a flyer: remove or replace any you do not like in Admin, Edit, Flyer.
+
+**Decision for you:** the Data Analysis course is 19 hours 24 minutes with 70 chapters, and the certificate needs every chapter ticked. That is a heavy bar for a young learner on a phone. If you prefer, I can make the certificate require a share (for example 80%) of the chapters instead of all of them. I left it as you specified.
+
+**Commands Faridat must run (from `backend/`, environment active):** `python -m app.seed` (loads the real chapters; replaces the one-chapter stand-ins; safe to repeat). Nothing else, and no new environment line. Developers only: `pip install -r requirements-dev.txt` to get `yt-dlp`.
+
+**My own runs (not Faridat's checks):** backend `pytest` 827 passed; frontend `npm test` 252 passed; `tsc`, lint clean. On a throwaway PostgreSQL 17 (started and stopped by me): an older-style database with only the stand-in chapters got all 228 real chapters, no stand-ins left, no empty summaries; a new demo learner had 35 of 70 Data Analysis chapters ticked. I did not touch your Supabase and did not use a browser.
+
+**How Faridat checked it:** _(left empty for Faridat)_
+
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

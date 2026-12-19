@@ -92,9 +92,106 @@ def test_seeding_twice_changes_nothing_and_never_overwrites_admin_edits(world):
     assert not main_video(world).embeddable and len(course.chapters_of(world, video.id)) == 3 == len(rows)
 
 
-def test_a_main_video_with_no_chapters_gets_one_honest_whole_video_chapter(world):
-    chapters = course.chapters_of(world, main_video(world).id)
+def test_a_main_video_that_is_not_in_the_chapters_file_gets_one_honest_whole_video_chapter(db):
+    seed_content(db)
+    only = {"videos": [{"track": "data-analysis", "kind": "main", "youtube_id": "NOTINFILE01", "title": "A new course", "creator": "Someone"}]}
+    seed_course_videos(db, only, chapters={})
+    chapters = course.chapters_of(db, course.main_video(db, track(db).id).id)
     assert [(c.title, c.start_seconds, c.summary) for c in chapters] == [("Full course video", 0, None)]  # no invented summary
+
+
+# ------------------------------------------------------------------ the real chapters (read from YouTube's own metadata)
+
+REAL = {"PSNXoAs2FtQ": 70, "UIf-SlmMays": 16, "xZDB1naRUlk": 21, "i_LwzRVP7bg": 25, "mLe7qWYwRU4": 20, "cWGQncQxaHI": 28, "zjkBMFhNj_g": 21, "aircAruvnKk": 12, "xsVTqzratPs": 15}
+
+
+def chapters_by_video(db):
+    return {v.youtube_id: course.chapters_of(db, v.id) for v in db.scalars(select(TrackVideo))}
+
+
+def test_every_video_gets_its_real_chapters_with_a_summary_each(world):
+    found = chapters_by_video(world)
+    assert {k: len(v) for k, v in found.items()} == REAL
+    for youtube_id, rows in found.items():
+        assert [r.position for r in rows] == list(range(1, len(rows) + 1))
+        starts = [r.start_seconds for r in rows]
+        assert starts[0] == 0 and starts == sorted(set(starts)), youtube_id  # times go up, the first chapter starts at 0:00
+        assert all(r.title.strip() and r.summary and 15 <= len(r.summary) <= 400 for r in rows), youtube_id
+    assert "Full course video" not in {r.title for rows in found.values() for r in rows}
+
+
+def test_a_few_real_chapters_are_exactly_what_the_video_lists(world):
+    data = chapters_by_video(world)
+    assert [(c.start_seconds, c.title) for c in data["PSNXoAs2FtQ"][:3]] == [(0, "Introduction"), (70, "How to Become a Data Analyst in 2023 (Completely FREE!)"), (908, "SQL Basics Tutorial | Installing SQL Server Management Studio and Create Tables")]
+    assert (data["PSNXoAs2FtQ"][-1].start_seconds, data["PSNXoAs2FtQ"][-1].title) == (69725, "Get Your Data Analyst Bootcamp Certification")
+    assert (data["mLe7qWYwRU4"][1].start_seconds, data["mLe7qWYwRU4"][1].title) == (202, "SEO")
+    assert data["UIf-SlmMays"][-1].title == "Course Conclusion and Next Steps"
+
+
+def test_the_stand_in_chapter_of_an_older_database_is_replaced_by_the_real_ones(db):
+    seed_content(db)
+    seed_course_videos(db, chapters={})  # an older database: only the stand-in chapters
+    video = course.main_video(db, track(db).id)
+    old = course.chapters_of(db, video.id)
+    assert [c.title for c in old] == ["Full course video"]
+    seed_course_videos(db)  # now with the real chapters file
+    assert len(course.chapters_of(db, video.id)) == 70
+
+
+def test_chapters_an_admin_edited_are_never_overwritten_and_seeding_twice_changes_nothing(world):
+    video = course.main_video(world, track(world).id)
+    rows = set_chapters(world, video, titles=("My own intro", "My own part 2"))
+    before = [(c.title, c.start_seconds, c.summary) for c in course.chapters_of(world, video.id)]
+    assert seed_course_videos(world) == {"videos": 0, "chapters": 0}
+    assert [(c.title, c.start_seconds, c.summary) for c in course.chapters_of(world, video.id)] == before and len(rows) == 2
+
+
+def test_starter_and_extra_videos_have_chapters_too_but_only_the_main_video_counts_for_progress_and_the_certificate(api, world):
+    body = api.get("/api/tracks/ai-engineering/course").json()
+    kinds = {v["kind"]: v for v in body["videos"]}
+    assert len(kinds["starter"]["chapters"]) == 21 and len(kinds["main"]["chapters"]) == 21
+    assert body["progress"]["total"] == 21  # the main video only
+
+
+def test_ticks_on_an_extra_video_do_not_count_towards_the_course(api, world):
+    extra = world.scalars(select(TrackVideo).where(TrackVideo.youtube_id == "cWGQncQxaHI")).one()
+    chapter = course.chapters_of(world, extra.id)[0]
+    progress = api.put(f"/api/chapters/{chapter.id}/progress", json={"done": True}, headers=login()).json()
+    assert progress["total"] == 28  # that video's own chapters; the certificate only reads the main video
+    assert course.requirements(world, AISHA, track(world))["items"][0]["detail"].startswith("0 of 70")
+
+
+def test_the_main_courses_are_long_so_a_certificate_needs_every_one_of_their_chapters(world):
+    assert course.requirements(world, AISHA, track(world))["items"][0]["detail"] == "0 of 70 chapters ticked"
+
+
+def test_the_chapter_notes_for_the_ai_stay_short_and_favour_what_the_learner_asked_about(world):
+    notes = course.course_notes(world, track(world).id, limit=1800, hint="Data Cleaning in Pandas")
+    assert len(notes) < 2200 and "Data Cleaning in Pandas" in notes
+    times = [line.split(" ")[1] for line in notes.splitlines()[1:]]
+    assert times == sorted(times, key=lambda t: [int(x) for x in t.split(":")])  # kept in time order
+    other = course.course_notes(world, track(world).id, limit=1800, hint="Power BI DAX relationships")
+    assert "DAX" in other and "Data Cleaning in Pandas" not in other
+
+
+def test_the_ai_gets_titles_only_for_a_long_course_to_save_tokens(world):
+    from app import ai_tools
+
+    long_course = [t for t in ai_tools.get_lessons(world, track="data analysis").result["tracks"] if t["track"] == "Data Analysis"][0]["course_video"]
+    assert len(long_course["chapters"]) == 70 and all("summary" not in c for c in long_course["chapters"])
+    short_course = [t for t in ai_tools.get_lessons(world, track="automation").result["tracks"] if "course_video" in t][0]["course_video"]
+    assert len(short_course["chapters"]) == 16 and all("summary" in c for c in short_course["chapters"])
+
+
+def test_the_seed_file_is_complete_and_honest():
+    import json
+    from pathlib import Path
+
+    seed = Path(__file__).resolve().parent.parent / "seed"
+    chapters = json.loads((seed / "video_chapters.json").read_text(encoding="utf-8"))
+    videos = json.loads((seed / "course_videos.json").read_text(encoding="utf-8"))["videos"]
+    assert {v["youtube_id"] for v in videos} == set(chapters["videos"]) == set(REAL)  # a real chapter list for every video we show
+    assert "metadata only" in chapters["_note"]
 
 
 def test_the_course_endpoint_is_public_and_credits_the_creator(api, world):

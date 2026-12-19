@@ -478,7 +478,7 @@ def answer_tutor(db: Session, user_id: uuid.UUID, lesson: Lesson, question: str)
 
     track_id = db.scalar(select(Module.track_id).where(Module.id == lesson.module_id))
     return agent_events(
-        db, user_id, context=f"tutor:{lesson.id}", system=tutor_system(lesson, course_notes(db, track_id) if track_id else ""), question=question,
+        db, user_id, context=f"tutor:{lesson.id}", system=tutor_system(lesson, course_notes(db, track_id, hint=f"{lesson.title} {question}") if track_id else ""), question=question,
         sources=[{"lesson_id": str(lesson.id), "title": lesson.title}],
     )
 

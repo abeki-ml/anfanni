@@ -198,7 +198,8 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
         {error && <Notice tone="error">{error}</Notice>}
 
         <h3 className="text-base font-semibold">Chapters</h3>
-        <ol className="flex flex-col gap-2">
+        {chapters.length > 12 && <p className="text-sm text-muted">This is a long course with {chapters.length} chapters. Scroll the list; press a time to jump there.</p>}
+        <ol className={`flex flex-col gap-2 ${chapters.length > 12 ? 'max-h-[34rem] overflow-y-auto pr-1' : ''}`} aria-label="Chapters">
           {chapters.map((chapter) => (
             <ChapterRow
               key={chapter.id}
@@ -253,12 +254,33 @@ function CourseBody({ course, slug, trackTitle, loggedIn }: { course: Course; sl
   )
 }
 
+// A starter or extra video: its chapters are listed so you can jump to a part, but they are not ticked and do not count for the certificate.
 function ExtraVideo({ video }: { video: CourseVideo }) {
-  const [play, setPlay] = useState(false)
+  const [jump, setJump] = useState<{ start: number; play: boolean }>({ start: 0, play: false })
   return (
     <div className="flex flex-col gap-2">
       <Badge variant={video.kind === 'starter' ? 'success' : 'neutral'}>{video.kind === 'starter' ? 'Start here' : 'Extra'}</Badge>
-      <LazyPlayer video={video} play={play} onPlay={() => setPlay(true)} />
+      <LazyPlayer video={video} start={jump.start} play={jump.play} onPlay={() => setJump({ start: 0, play: true })} />
+      {video.chapters.length > 0 && (
+        <details className="rounded-lg border border-line p-3">
+          <summary className="cursor-pointer text-sm font-medium">Jump to a part ({video.chapters.length} chapters)</summary>
+          <ol className="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto" aria-label={`Chapters of ${video.title}`}>
+            {video.chapters.map((chapter) => (
+              <li key={chapter.id}>
+                <button
+                  type="button"
+                  onClick={() => setJump({ start: chapter.start_seconds, play: true })}
+                  aria-label={`Play ${video.title} from ${clock(chapter.start_seconds)}: ${chapter.title}`}
+                  className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-ink/5"
+                >
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted">{clock(chapter.start_seconds)}</span>
+                  <span>{chapter.title}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </div>
   )
 }

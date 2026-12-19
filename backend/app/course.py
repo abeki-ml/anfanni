@@ -100,18 +100,37 @@ def progress_summary(chapters: list[VideoChapter], done: set[uuid.UUID]) -> dict
     }
 
 
-def course_notes(db: Session, track_id: uuid.UUID, limit: int = 1800) -> str:
-    """The chapter titles and the 2 to 3 line summaries Faridat wrote, as plain text for the AI. Only chapters that HAVE a summary are included:
-    the AI is never given a made-up description of a chapter."""
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9+#]+", text.lower()) if len(w) > 2}
+
+
+def course_notes(db: Session, track_id: uuid.UUID, limit: int = 1800, hint: str = "") -> str:
+    """The chapter titles and short summaries, as plain text for the AI. Only chapters that HAVE a summary are included:
+    the AI is never given a made-up description of a chapter.
+
+    A long course (the Data Analysis video has 70 chapters) does not fit in `limit` characters, and every character costs AI tokens.
+    So when it is too long, the chapters whose words best match `hint` (the lesson title and the learner's question) are kept, in time order."""
     video = main_video(db, track_id)
     if video is None:
         return ""
-    lines = []
-    for chapter in chapters_of(db, video.id):
-        if chapter.summary and chapter.summary.strip():
-            lines.append(f"- {clock(chapter.start_seconds)} {chapter.title}: {' '.join(chapter.summary.split())}")
-    text = "\n".join(lines)
-    return f'Course video "{video.title}" by {video.creator}, chapter summaries:\n{text[:limit]}' if text else ""
+    rows = [
+        (chapter.start_seconds, f"- {clock(chapter.start_seconds)} {chapter.title}: {' '.join(chapter.summary.split())}", chapter)
+        for chapter in chapters_of(db, video.id) if chapter.summary and chapter.summary.strip()
+    ]
+    if not rows:
+        return ""
+    if sum(len(line) + 1 for _, line, _ in rows) > limit:
+        wanted = _words(hint)
+        ranked = sorted(rows, key=lambda r: (-len(wanted & _words(f"{r[2].title} {r[2].summary}")), r[0]))
+        kept, used = [], 0
+        for row in ranked:
+            if used + len(row[1]) + 1 > limit:
+                continue
+            kept.append(row)
+            used += len(row[1]) + 1
+        rows = sorted(kept, key=lambda r: r[0])
+    text = "\n".join(line for _, line, _ in rows)
+    return f'Course video "{video.title}" by {video.creator}, chapters (summaries):\n{text}'
 
 
 # ---------------------------------------------------------------- certificates

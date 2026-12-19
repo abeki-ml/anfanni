@@ -120,6 +120,28 @@ describe('the course video', () => {
     expect(screen.getByRole('link', { name: 'Next step: Build your portfolio' }).getAttribute('href')).toBe('/build')
   })
 
+  it('lists the chapters of a starter video so you can jump to a part, without ticks', async () => {
+    const starter = (course.videos as { kind: string; chapters: unknown[] }[])[1]
+    starter.chapters = [
+      { id: 's1', position: 1, title: 'Course Overview', start_seconds: 0, summary: 'x', done: false },
+      { id: 's2', position: 2, title: 'Pie Chart', start_seconds: 4_000, summary: 'y', done: false },
+    ]
+    open()
+    fireEvent.click(await screen.findByText(/jump to a part \(2 chapters\)/i))
+    fireEvent.click(screen.getByRole('button', { name: /play learn google sheets from 1:06:40: pie chart/i }))
+    expect(document.querySelector('iframe')!.getAttribute('src')).toContain('start=4000')
+    expect(screen.queryByRole('checkbox', { name: /done: pie chart/i })).toBeNull()
+  })
+
+  it('scrolls a long chapter list instead of making the page endless', async () => {
+    const main = (course.videos as { chapters: unknown[] }[])[0]
+    main.chapters = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, position: i + 1, title: `Part ${i + 1}`, start_seconds: i * 60, summary: null, done: false }))
+    open()
+    const list = await screen.findByRole('list', { name: 'Chapters' })
+    expect(list.className).toContain('overflow-y-auto')
+    expect(screen.getByText(/long course with 30 chapters/i)).toBeTruthy()
+  })
+
   it('does not offer ticks to a visitor, and invites them to sign up', async () => {
     renderApp('/tracks/data-analysis')
     expect(await screen.findByText('1. Introduction')).toBeTruthy()

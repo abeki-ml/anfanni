@@ -439,3 +439,12 @@ def test_the_demo_can_be_switched_off(api, world, monkeypatch):
     monkeypatch.setattr(settings, "demo_enabled", False)
     assert api.post("/api/demo/start", json={}).status_code == 404
     assert api.get("/api/me", headers=bearer(started)).status_code == 401
+
+
+def test_with_the_real_chapters_the_demo_learner_has_about_half_of_the_data_analysis_chapters_ticked(api, world):
+    started = start(api)  # the real 70-chapter list from the seed, no replacement
+    progress = api.get("/api/tracks/data-analysis/course", headers=bearer(started)).json()["progress"]
+    assert (progress["done"], progress["total"]) == (35, 70) and progress["percent"] == 50
+    assert progress["continue_from"]["position"] == 36  # "Continue from chapter 36"
+    track = api.get("/api/tracks/data-analysis", headers=bearer(started)).json()
+    assert 0 < track["completed_count"] < track["lesson_count"]

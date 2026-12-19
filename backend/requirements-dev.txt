@@ -1,0 +1,7 @@
+# Tools for the developer only. NOT installed on the server (see requirements.txt for that).
+# Install with:  pip install -r requirements-dev.txt     (from backend/, environment active)
+-r requirements.txt
+
+# Reads a YouTube video's chapter list from its metadata (it never downloads the video). Used once to build backend/seed/video_chapters.json:
+#   yt-dlp --skip-download --print "%(chapters)j" "https://www.youtube.com/watch?v=<video id>"
+yt-dlp

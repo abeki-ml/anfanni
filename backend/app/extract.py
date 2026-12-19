@@ -102,6 +102,14 @@ def check_url(url: str, *, trusted_only: bool = True) -> str:
     return parsed.geturl()
 
 
+def decoded(status_code: int, headers, body: bytes) -> httpx.Response:
+    """A response made from a body we ALREADY decoded while reading it. The "content-encoding" and "content-length" headers described the
+    compressed bytes, so they are dropped: keeping them makes the library try to decompress the text a second time and fail
+    ("incorrect header check") on every gzip page."""
+    kept = {k: v for k, v in headers.items() if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")}
+    return httpx.Response(status_code, headers=kept, content=body)
+
+
 def http_get(url: str) -> httpx.Response:
     """One request, never following redirects by itself (a separate function so tests can replace it)."""
     with httpx.Client(timeout=httpx.Timeout(10.0), follow_redirects=False, headers={"User-Agent": USER_AGENT}) as client:
@@ -113,7 +121,7 @@ def http_get(url: str) -> httpx.Response:
                 body.extend(chunk)
                 if len(body) > MAX_BYTES:
                     raise FetchError("That page is too large to read (over 1.5 MB).")
-            return httpx.Response(response.status_code, headers=response.headers, content=bytes(body))
+            return decoded(response.status_code, response.headers, bytes(body))
 
 
 def fetch_page(url: str) -> str:

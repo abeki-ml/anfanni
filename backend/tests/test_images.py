@@ -472,3 +472,52 @@ def test_adding_an_item_in_admin_still_works_when_the_flyer_cannot_be_fetched(ap
     monkeypatch.setattr(settings, "require_verification", False)
     made = api.post("/api/admin/opportunities", json={"title": "New fellowship", "type": "fellowship", "status": "open", "source_url": "https://www.example.org/new", "description": "d", "deadline_note": "No deadline announced"}, headers=admin)
     assert made.status_code == 201 and made.json()["image_url"] is None  # the picture is only a bonus
+
+
+# ------------------------------------------------------------------ a bug found by trying the real internet (19 Dec 2026)
+
+
+def test_a_response_rebuilt_from_decoded_bytes_does_not_try_to_decompress_them_again():
+    """Real pages arrive with "content-encoding: gzip". We decode while reading, so the rebuilt response must not still say gzip,
+    or reading its text fails with "incorrect header check" (this broke every compressed page, for flyers and for "Add from a link")."""
+    response = extract.decoded(200, {"content-type": "text/html", "content-encoding": "gzip", "content-length": "123", "x-other": "kept"}, b"<html>plain text</html>")
+    assert response.content == b"<html>plain text</html>" and response.text == "<html>plain text</html>"
+    assert "content-encoding" not in response.headers and response.headers["content-length"] == "23"  # the library adds the true length
+    assert response.headers["content-type"] == "text/html" and response.headers["x-other"] == "kept"
+
+
+def test_the_two_real_fetchers_use_that_helper(monkeypatch):
+    import gzip
+
+    class Stream:
+        is_redirect = False
+        status_code = 200
+        headers = {"content-type": "text/html", "content-encoding": "gzip"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def iter_bytes(self):
+            yield b"<html>already decoded by the library</html>"
+
+    class Client:
+        def __init__(self, **_):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def stream(self, *_):
+            return Stream()
+
+    monkeypatch.setattr(images.httpx, "Client", Client)
+    monkeypatch.setattr(extract.httpx, "Client", Client)
+    assert REAL_HTTP_GET("https://example.org/", images.MAX_PAGE_BYTES).text.startswith("<html>already")
+    assert extract.http_get("https://example.org/").text.startswith("<html>already")
+    assert gzip  # (imported only to show the case this is about)

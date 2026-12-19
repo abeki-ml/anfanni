@@ -1,0 +1,1208 @@
+{
+ "_note": "Real chapter lists read from each video's YouTube metadata with yt-dlp (metadata only, nothing downloaded), 19 Dec 2026. Summaries are written from the chapter titles and the video descriptions only: they say what a topic is, not what the presenter does.",
+ "videos": {
+  "PSNXoAs2FtQ": {
+   "title": "Data Analyst Bootcamp for Beginners (SQL, Tableau, Power BI, Python, Excel, Pandas, Projects, more)",
+   "creator_on_youtube": "freeCodeCamp.org",
+   "duration_seconds": 69826,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Introduction",
+     "summary": "Welcome to the bootcamp and a look at what the course covers: SQL, Excel, Tableau, Power BI, Python and portfolio projects."
+    },
+    {
+     "start_seconds": 70,
+     "title": "How to Become a Data Analyst in 2023 (Completely FREE!)",
+     "summary": "A talk about the path into data analysis: the skills to learn, building projects and looking for a job. It gives the big picture before the hands-on lessons start."
+    },
+    {
+     "start_seconds": 908,
+     "title": "SQL Basics Tutorial | Installing SQL Server Management Studio and Create Tables",
+     "summary": "Sets up the tools for the SQL part: installing SQL Server Management Studio and creating the first tables to practise on."
+    },
+    {
+     "start_seconds": 1484,
+     "title": "SQL Basics Tutorial | Select + From Statements",
+     "summary": "The first SQL statements: choosing which columns to read (SELECT) and which table to read them from (FROM)."
+    },
+    {
+     "start_seconds": 1857,
+     "title": "SQL Basics Tutorial | Where Statement",
+     "summary": "Filtering rows with WHERE so a query returns only the records that match a condition."
+    },
+    {
+     "start_seconds": 2334,
+     "title": "SQL Basics Tutorial | Group By + Order By Statements",
+     "summary": "Grouping rows to summarise them (GROUP BY) and sorting the results (ORDER BY)."
+    },
+    {
+     "start_seconds": 2823,
+     "title": "Intermediate SQL Tutorial | Inner/Outer Joins | Use Cases",
+     "summary": "Combining tables with inner and outer joins, and when each kind is useful."
+    },
+    {
+     "start_seconds": 3775,
+     "title": "Intermediate SQL Tutorial | Unions | Union Operator",
+     "summary": "Stacking the results of two queries into one list with the UNION operator."
+    },
+    {
+     "start_seconds": 4099,
+     "title": "Intermediate SQL Tutorial | Case Statement | Use Cases",
+     "summary": "Using CASE statements to label or categorise rows with if-then logic inside a query."
+    },
+    {
+     "start_seconds": 4544,
+     "title": "Intermediate SQL Tutorial | Having Clause",
+     "summary": "Filtering groups after they have been summarised with HAVING, and how that differs from WHERE."
+    },
+    {
+     "start_seconds": 4755,
+     "title": "Intermediate SQL Tutorial | Updating/Deleting Data",
+     "summary": "Changing and removing rows with UPDATE and DELETE, and why these need care."
+    },
+    {
+     "start_seconds": 5031,
+     "title": "Intermediate SQL Tutorial | Aliasing",
+     "summary": "Giving columns and tables short, readable names (aliases) so queries are easier to write and read."
+    },
+    {
+     "start_seconds": 5402,
+     "title": "Intermediate SQL Tutorial | Partition By",
+     "summary": "Using PARTITION BY to calculate over groups of rows without collapsing them into one row."
+    },
+    {
+     "start_seconds": 5656,
+     "title": "Advanced SQL Tutorial | CTE (Common Table Expression)",
+     "summary": "Writing a Common Table Expression (CTE): a named temporary result that makes long queries easier to follow."
+    },
+    {
+     "start_seconds": 5879,
+     "title": "Advanced SQL Tutorial | Temp Tables",
+     "summary": "Creating temporary tables to hold in-between results while you work on a larger query."
+    },
+    {
+     "start_seconds": 6498,
+     "title": "Advanced SQL Tutorial | String Functions + Use Cases",
+     "summary": "Working with text in SQL using string functions, with typical uses for tidying messy values."
+    },
+    {
+     "start_seconds": 7326,
+     "title": "Advanced SQL Tutorial | Stored Procedures + Use Cases",
+     "summary": "Saving a query as a stored procedure so it can be run again whenever it is needed."
+    },
+    {
+     "start_seconds": 7700,
+     "title": "Advanced SQL Tutorial | Subqueries",
+     "summary": "Putting one query inside another (a subquery) and using its result in the outer query."
+    },
+    {
+     "start_seconds": 8217,
+     "title": "Data Analyst Portfolio Project | SQL Data Exploration",
+     "summary": "A long guided portfolio project: exploring a dataset with SQL to look for patterns. Good practice, and a project you can show."
+    },
+    {
+     "start_seconds": 12841,
+     "title": "Data Analyst Portfolio Project | Data Cleaning in SQL",
+     "summary": "A guided portfolio project on cleaning a messy dataset using SQL."
+    },
+    {
+     "start_seconds": 16121,
+     "title": "Pivot Tables in Excel | Excel Tutorial",
+     "summary": "Summarising a table quickly with pivot tables in Excel."
+    },
+    {
+     "start_seconds": 17175,
+     "title": "Formulas in Excel | Excel Tutorial",
+     "summary": "The core Excel formulas for calculating and working with data."
+    },
+    {
+     "start_seconds": 19207,
+     "title": "XLOOKUP in Excel | Excel Tutorial",
+     "summary": "Looking up a value in one table and returning a matching value from another with XLOOKUP."
+    },
+    {
+     "start_seconds": 20332,
+     "title": "Conditional Formatting in Excel | Excel Tutorial",
+     "summary": "Using conditional formatting so cells are highlighted automatically by rules and patterns stand out."
+    },
+    {
+     "start_seconds": 21589,
+     "title": "Charts in Excel | Excel Tutorial",
+     "summary": "Turning numbers into charts in Excel."
+    },
+    {
+     "start_seconds": 22498,
+     "title": "Cleaning Data in Excel | Excel Tutorial",
+     "summary": "Tidying a messy spreadsheet with the common data-cleaning tools in Excel."
+    },
+    {
+     "start_seconds": 23762,
+     "title": "Full Project in Excel | Excel Tutorial",
+     "summary": "A full guided project in Excel to practise the skills from the earlier Excel lessons."
+    },
+    {
+     "start_seconds": 26209,
+     "title": "How to Install Tableau and Create First Visualization | Tableau Tutorial",
+     "summary": "Installing Tableau and building a first visualization."
+    },
+    {
+     "start_seconds": 27233,
+     "title": "How to use Calculated Fields and Bins in Tableau | Tableau Tutorial",
+     "summary": "Creating your own calculated fields and grouping numbers into bins in Tableau."
+    },
+    {
+     "start_seconds": 27617,
+     "title": "How to Create Visualizations in Tableau | Tableau Tutorial",
+     "summary": "Building different kinds of charts and visualizations in Tableau."
+    },
+    {
+     "start_seconds": 28460,
+     "title": "How to use Joins in Tableau | Tableau Tutorial",
+     "summary": "Combining data from more than one table in Tableau with joins."
+    },
+    {
+     "start_seconds": 29327,
+     "title": "Full Beginner Project in Tableau | Tableau Tutorial",
+     "summary": "A full beginner project in Tableau to practise the skills from this section."
+    },
+    {
+     "start_seconds": 31982,
+     "title": "How to Install Power BI | Building First Visualization | Microsoft Power BI",
+     "summary": "Installing Power BI and building a first visualization."
+    },
+    {
+     "start_seconds": 32751,
+     "title": "How to use Power Query in Power BI | Microsoft Power BI",
+     "summary": "Cleaning and shaping data with Power Query before it is used in reports."
+    },
+    {
+     "start_seconds": 33537,
+     "title": "How to Create and Manage Relationships in Power BI | Microsoft Power BI",
+     "summary": "Creating and managing relationships between tables in Power BI's data model."
+    },
+    {
+     "start_seconds": 34053,
+     "title": "How to use DAX in Power BI | Microsoft Power BI",
+     "summary": "An introduction to DAX, the formula language Power BI uses for calculations."
+    },
+    {
+     "start_seconds": 34996,
+     "title": "How to use Drill Down in Power BI | Microsoft Power BI",
+     "summary": "Using drill down so a viewer can move from a summary to more detail in a visual."
+    },
+    {
+     "start_seconds": 35358,
+     "title": "How to use Conditional Formatting in Power BI | Microsoft Power BI",
+     "summary": "Applying conditional formatting to make important values stand out in Power BI."
+    },
+    {
+     "start_seconds": 35950,
+     "title": "How to use Bins and Lists in Power BI | Microsoft Power BI",
+     "summary": "Grouping values with bins and lists in Power BI."
+    },
+    {
+     "start_seconds": 36520,
+     "title": "Popular Visualizations in Power BI | Microsoft Power BI",
+     "summary": "A tour of popular chart types in Power BI and what each is good for."
+    },
+    {
+     "start_seconds": 37374,
+     "title": "Full Power BI Guided Project | Microsoft Power BI",
+     "summary": "A full guided project in Power BI to practise the skills from this section."
+    },
+    {
+     "start_seconds": 39931,
+     "title": "Installing Jupyter Notebooks/Anaconda | Python",
+     "summary": "Installing Anaconda and Jupyter Notebook, the tools used for the Python lessons."
+    },
+    {
+     "start_seconds": 40534,
+     "title": "Variables in Python | Python",
+     "summary": "Python variables: storing values with names so you can use them later."
+    },
+    {
+     "start_seconds": 41331,
+     "title": "Data Types in Python | Python",
+     "summary": "The basic Python data types, such as numbers and text, and how they behave."
+    },
+    {
+     "start_seconds": 42648,
+     "title": "Comparison, Logical, and Membership Operators in Python | Python",
+     "summary": "Comparing values and combining conditions with comparison, logical and membership operators."
+    },
+    {
+     "start_seconds": 43083,
+     "title": "If Else Statements in Python | Python",
+     "summary": "Making a program choose between actions with if / else statements."
+    },
+    {
+     "start_seconds": 43482,
+     "title": "For Loops in Python | Python",
+     "summary": "Repeating work for each item in a collection with for loops."
+    },
+    {
+     "start_seconds": 44039,
+     "title": "While Loops in Python | Python",
+     "summary": "Repeating work while a condition stays true with while loops."
+    },
+    {
+     "start_seconds": 44379,
+     "title": "Functions in Python | Python",
+     "summary": "Writing functions: reusable blocks of code that you can call by name."
+    },
+    {
+     "start_seconds": 45142,
+     "title": "Converting Data Types in Python | Python",
+     "summary": "Changing a value from one data type to another, for example text to a number."
+    },
+    {
+     "start_seconds": 45537,
+     "title": "Building a BMI Calculator with Python | Python Project",
+     "summary": "A small project: building a BMI calculator in Python to practise the basics."
+    },
+    {
+     "start_seconds": 46399,
+     "title": "Building an Automated File Sorter in File Explorer using Python | Python Project",
+     "summary": "A small project: using Python to sort files in a folder automatically."
+    },
+    {
+     "start_seconds": 47410,
+     "title": "Inspecting Web Pages with HTML | Web Scraping in Python",
+     "summary": "Reading a web page's HTML structure, the first step before scraping it."
+    },
+    {
+     "start_seconds": 47763,
+     "title": "BeautifulSoup + Requests | Web Scraping in Python",
+     "summary": "Using the BeautifulSoup and Requests libraries to fetch a page and read its HTML."
+    },
+    {
+     "start_seconds": 48181,
+     "title": "Find and Find_All | Web Scraping in Python",
+     "summary": "Finding the elements you want in a page with find and find_all."
+    },
+    {
+     "start_seconds": 48911,
+     "title": "Scraping Data from a Real Website | Web Scraping in Python",
+     "summary": "Scraping data from a real website with Python."
+    },
+    {
+     "start_seconds": 50433,
+     "title": "Reading in Files in Pandas | Python Pandas Tutorials",
+     "summary": "Reading data files into Pandas to start working with a table in Python."
+    },
+    {
+     "start_seconds": 51589,
+     "title": "Filtering Columns and Rows in Pandas | Python Pandas Tutorials",
+     "summary": "Choosing the columns and rows you want in a Pandas DataFrame."
+    },
+    {
+     "start_seconds": 52297,
+     "title": "Indexes in Pandas | Python Pandas Tutorials",
+     "summary": "Understanding and using indexes in Pandas."
+    },
+    {
+     "start_seconds": 52979,
+     "title": "Group By and Aggregate Functions in Pandas | Python Pandas Tutorials",
+     "summary": "Summarising data in Pandas with group by and aggregate functions."
+    },
+    {
+     "start_seconds": 53644,
+     "title": "Merging DataFrames in Pandas | Python Pandas Tutorials",
+     "summary": "Combining two DataFrames in Pandas by merging them."
+    },
+    {
+     "start_seconds": 54973,
+     "title": "Creating Visualizations using Pandas Library | Python Pandas Tutorials",
+     "summary": "Drawing charts directly from a Pandas DataFrame."
+    },
+    {
+     "start_seconds": 55982,
+     "title": "Data Cleaning in Pandas | Python Pandas Tutorials",
+     "summary": "Cleaning a dataset in Pandas so it is ready for analysis."
+    },
+    {
+     "start_seconds": 58299,
+     "title": "Exploratory Data Analysis in Pandas | Python Pandas Tutorials",
+     "summary": "Exploratory data analysis in Pandas: looking at a dataset to understand it before drawing conclusions."
+    },
+    {
+     "start_seconds": 60232,
+     "title": "Amazon Web Scraping Using Python | Data Analyst Portfolio Project",
+     "summary": "A guided portfolio project: scraping data from Amazon with Python."
+    },
+    {
+     "start_seconds": 63063,
+     "title": "Automating Crypto Website API Pull Using Python | Data Analyst Project",
+     "summary": "A guided project: pulling data from a cryptocurrency website's API with Python and automating the pull."
+    },
+    {
+     "start_seconds": 66133,
+     "title": "How to Create a Portfolio Website",
+     "summary": "How to create a portfolio website to show your data projects to employers."
+    },
+    {
+     "start_seconds": 68259,
+     "title": "Create the Perfect Data Analyst Resume",
+     "summary": "Advice on writing a strong data analyst resume."
+    },
+    {
+     "start_seconds": 69316,
+     "title": "Top 3 Tips on Using LinkedIn to Land a Job",
+     "summary": "Three tips for using LinkedIn in a job search."
+    },
+    {
+     "start_seconds": 69725,
+     "title": "Get Your Data Analyst Bootcamp Certification",
+     "summary": "Information about getting the bootcamp certification that goes with this course."
+    }
+   ]
+  },
+  "UIf-SlmMays": {
+   "title": "n8n Tutorial – Zero to Hero Course",
+   "creator_on_youtube": "freeCodeCamp.org",
+   "duration_seconds": 12907,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Introduction and Course Overview",
+     "summary": "Welcome to the n8n course, with an overview of what you will learn and build."
+    },
+    {
+     "start_seconds": 290,
+     "title": "Foundations of n8n: Nodes, Architecture, and Data Types",
+     "summary": "The foundations of n8n: what nodes are, how a workflow is put together and the kinds of data that move through it."
+    },
+    {
+     "start_seconds": 768,
+     "title": "Building Your First AI Agent Workflow (Chatbot/Email Agent Demo)",
+     "summary": "Building a first AI agent workflow, with a chatbot and email agent demonstration."
+    },
+    {
+     "start_seconds": 2300,
+     "title": "Free Labs Access and CodeCloud Keyspace API Setup",
+     "summary": "How to get free lab access for the course and set up the API used in the exercises."
+    },
+    {
+     "start_seconds": 2706,
+     "title": "n8n Cloud vs. Lab Playground Differences (API/Google Auth Setup)",
+     "summary": "The differences between using n8n Cloud and the lab playground, including setting up API and Google sign-in."
+    },
+    {
+     "start_seconds": 3249,
+     "title": "Authentication Best Practices for HTTP Request Node",
+     "summary": "Best practices for signing in (authenticating) safely when using the HTTP Request node."
+    },
+    {
+     "start_seconds": 3375,
+     "title": "Google Drive/Sheets/Docs Authentication Setup via Google Cloud Console",
+     "summary": "Connecting n8n to Google Drive, Sheets and Docs by setting up authentication in the Google Cloud Console."
+    },
+    {
+     "start_seconds": 6108,
+     "title": "Slack API Setup and Integration",
+     "summary": "Setting up the Slack API and connecting it to your workflows."
+    },
+    {
+     "start_seconds": 6486,
+     "title": "HTTP Request Node and API Call Scenarios (Cat Facts, Weather, Web Scraper)",
+     "summary": "Using the HTTP Request node to call web APIs, with example scenarios such as cat facts, weather and a web scraper."
+    },
+    {
+     "start_seconds": 7420,
+     "title": "Text-to-Image Workflow with AI Prompt Generation",
+     "summary": "A workflow that turns text into an image, using AI to help write the prompt."
+    },
+    {
+     "start_seconds": 8106,
+     "title": "Text-to-Video Workflow with AI Prompt Generation",
+     "summary": "A workflow that turns text into a video, using AI to help write the prompt."
+    },
+    {
+     "start_seconds": 8712,
+     "title": "Image-to-Video Workflow with Google Drive and Telegram Integration",
+     "summary": "A workflow that turns an image into a video, using Google Drive and Telegram."
+    },
+    {
+     "start_seconds": 9790,
+     "title": "Vertex AI (Google's V3) Integration for Text-to-Video",
+     "summary": "Connecting Vertex AI (Google's V3 model) to a workflow for text-to-video."
+    },
+    {
+     "start_seconds": 10454,
+     "title": "n8n Cloud vs. Self-Hosted n8n (Docker/AWS EC2)",
+     "summary": "Comparing n8n Cloud with self-hosting n8n, including running it with Docker or on AWS EC2."
+    },
+    {
+     "start_seconds": 10563,
+     "title": "Multi-Workflow Orchestration with Subworkflows",
+     "summary": "Organising bigger automations by splitting them into subworkflows and running several workflows together."
+    },
+    {
+     "start_seconds": 12160,
+     "title": "Course Conclusion and Next Steps",
+     "summary": "A wrap-up of the course and suggestions for what to do next."
+    }
+   ]
+  },
+  "xZDB1naRUlk": {
+   "title": "Development with Large Language Models Tutorial – OpenAI, Langchain, Agents, Chroma",
+   "creator_on_youtube": "freeCodeCamp.org",
+   "duration_seconds": 7374,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Brief introduction to LLMs",
+     "summary": "A short introduction to large language models (LLMs) and what the course will build."
+    },
+    {
+     "start_seconds": 709,
+     "title": "Quick note from the future",
+     "summary": "A short note the author added after recording."
+    },
+    {
+     "start_seconds": 724,
+     "title": "Chatgpt playground (skip this is you know this already)",
+     "summary": "A tour of the ChatGPT playground. The author says you can skip it if you already know it."
+    },
+    {
+     "start_seconds": 1101,
+     "title": "GPT API basics (skip this is you know this already)",
+     "summary": "The basics of the GPT API: how to send a request and read the answer. Skippable if you already know it."
+    },
+    {
+     "start_seconds": 1843,
+     "title": "Brief intro to chainlit",
+     "summary": "A short introduction to Chainlit, a tool for building chat interfaces."
+    },
+    {
+     "start_seconds": 1893,
+     "title": "Cloning chatgpt user interface",
+     "summary": "Building a copy of the ChatGPT-style chat interface with Chainlit."
+    },
+    {
+     "start_seconds": 2737,
+     "title": "Limitations of our interface",
+     "summary": "A look at the limits of the interface built so far."
+    },
+    {
+     "start_seconds": 2868,
+     "title": "Adding streaming, backend view, stop sequence button",
+     "summary": "Improving the interface with streaming answers, a view of what happens behind the scenes and a stop button."
+    },
+    {
+     "start_seconds": 3522,
+     "title": "Introduction to vector databases",
+     "summary": "An introduction to vector databases and why they are useful for searching text by meaning."
+    },
+    {
+     "start_seconds": 3882,
+     "title": "Vector databases hands on",
+     "summary": "Hands-on practice with a vector database."
+    },
+    {
+     "start_seconds": 4330,
+     "title": "QnA with Documents - .txt and .pdf",
+     "summary": "Building a question-and-answer system over your own documents, using .txt and .pdf files."
+    },
+    {
+     "start_seconds": 5012,
+     "title": "Testing out our Q&A system",
+     "summary": "Testing the question-and-answer system to see how well it works."
+    },
+    {
+     "start_seconds": 5242,
+     "title": "Introduction to web-browsing and agents",
+     "summary": "An introduction to letting an LLM browse the web and act as an agent."
+    },
+    {
+     "start_seconds": 5572,
+     "title": "AI researcher",
+     "summary": "Building an AI researcher agent."
+    },
+    {
+     "start_seconds": 6143,
+     "title": "Human as a tool",
+     "summary": "Using a human as a tool: an agent that can ask a person for input."
+    },
+    {
+     "start_seconds": 6284,
+     "title": "Mini code interpreter plugin(Replit tool)",
+     "summary": "A mini code interpreter plugin using the Replit tool."
+    },
+    {
+     "start_seconds": 6389,
+     "title": "Searching youtube using agents",
+     "summary": "Using an agent to search YouTube."
+    },
+    {
+     "start_seconds": 6559,
+     "title": "Guide to explore more",
+     "summary": "A guide to exploring more tools and ideas beyond the course."
+    },
+    {
+     "start_seconds": 6633,
+     "title": "Shell Tool",
+     "summary": "Using a shell tool with an agent."
+    },
+    {
+     "start_seconds": 6943,
+     "title": "Create your own tools",
+     "summary": "How to create your own tools for an agent."
+    },
+    {
+     "start_seconds": 7279,
+     "title": "Ending Notes",
+     "summary": "Closing notes for the course."
+    }
+   ]
+  },
+  "i_LwzRVP7bg": {
+   "title": "Machine Learning for Everybody – Full Course",
+   "creator_on_youtube": "freeCodeCamp.org",
+   "duration_seconds": 14033,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Intro",
+     "summary": "Welcome to the course and what you will learn."
+    },
+    {
+     "start_seconds": 58,
+     "title": "Data/Colab Intro",
+     "summary": "An introduction to the data and to Google Colab, the notebook tool used for the code."
+    },
+    {
+     "start_seconds": 525,
+     "title": "Intro to Machine Learning",
+     "summary": "What machine learning is and the main ideas behind it."
+    },
+    {
+     "start_seconds": 746,
+     "title": "Features",
+     "summary": "Features: the inputs a model learns from."
+    },
+    {
+     "start_seconds": 1043,
+     "title": "Classification/Regression",
+     "summary": "The difference between classification (choosing a category) and regression (predicting a number)."
+    },
+    {
+     "start_seconds": 1197,
+     "title": "Training Model",
+     "summary": "How a model is trained and how it is judged."
+    },
+    {
+     "start_seconds": 1857,
+     "title": "Preparing Data",
+     "summary": "Preparing data so it can be used to train a model."
+    },
+    {
+     "start_seconds": 2683,
+     "title": "K-Nearest Neighbors",
+     "summary": "The K-Nearest Neighbors idea: predicting from the closest examples."
+    },
+    {
+     "start_seconds": 3162,
+     "title": "KNN Implementation",
+     "summary": "Implementing K-Nearest Neighbors in code."
+    },
+    {
+     "start_seconds": 4123,
+     "title": "Naive Bayes",
+     "summary": "The Naive Bayes idea for classification."
+    },
+    {
+     "start_seconds": 4650,
+     "title": "Naive Bayes Implementation",
+     "summary": "Implementing Naive Bayes in code."
+    },
+    {
+     "start_seconds": 4762,
+     "title": "Logistic Regression",
+     "summary": "The idea behind logistic regression for classification."
+    },
+    {
+     "start_seconds": 5276,
+     "title": "Log Regression Implementation",
+     "summary": "Implementing logistic regression in code."
+    },
+    {
+     "start_seconds": 5353,
+     "title": "Support Vector Machine",
+     "summary": "The Support Vector Machine idea for classification."
+    },
+    {
+     "start_seconds": 5874,
+     "title": "SVM Implementation",
+     "summary": "Implementing a Support Vector Machine in code."
+    },
+    {
+     "start_seconds": 5984,
+     "title": "Neural Networks",
+     "summary": "An introduction to neural networks."
+    },
+    {
+     "start_seconds": 6477,
+     "title": "Tensorflow",
+     "summary": "An introduction to TensorFlow, the library used to build neural networks."
+    },
+    {
+     "start_seconds": 6590,
+     "title": "Classification NN using Tensorflow",
+     "summary": "Building a neural network classifier with TensorFlow."
+    },
+    {
+     "start_seconds": 7812,
+     "title": "Linear Regression",
+     "summary": "The idea behind linear regression for predicting numbers."
+    },
+    {
+     "start_seconds": 9294,
+     "title": "Lin Regression Implementation",
+     "summary": "Implementing linear regression in code."
+    },
+    {
+     "start_seconds": 10664,
+     "title": "Lin Regression using a Neuron",
+     "summary": "Doing linear regression with a single neuron."
+    },
+    {
+     "start_seconds": 10815,
+     "title": "Regression NN using Tensorflow",
+     "summary": "Building a neural network for regression with TensorFlow."
+    },
+    {
+     "start_seconds": 11593,
+     "title": "K-Means Clustering",
+     "summary": "K-Means clustering: grouping data without labels (unsupervised learning)."
+    },
+    {
+     "start_seconds": 12226,
+     "title": "Principal Component Analysis",
+     "summary": "Principal Component Analysis (PCA): reducing the number of features while keeping the important information."
+    },
+    {
+     "start_seconds": 12834,
+     "title": "K-Means and PCA Implementations",
+     "summary": "Putting K-Means and PCA into code."
+    }
+   ]
+  },
+  "mLe7qWYwRU4": {
+   "title": "Digital Marketing Full Course FREE (2026) | Intellipaat",
+   "creator_on_youtube": "Intellipaat",
+   "duration_seconds": 36429,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Introduction to Digital Marketing course",
+     "summary": "An introduction to the digital marketing course and what it covers."
+    },
+    {
+     "start_seconds": 202,
+     "title": "SEO",
+     "summary": "An introduction to SEO (search engine optimisation): getting a website found in search results."
+    },
+    {
+     "start_seconds": 2513,
+     "title": "Marketing Mix Decisions",
+     "summary": "The marketing mix: the main decisions a business makes when it markets a product."
+    },
+    {
+     "start_seconds": 5918,
+     "title": "Product Life Cycle",
+     "summary": "The product life cycle: the stages a product goes through over time."
+    },
+    {
+     "start_seconds": 6774,
+     "title": "Innovation Funnel",
+     "summary": "The innovation funnel: how ideas for new products are narrowed down."
+    },
+    {
+     "start_seconds": 7341,
+     "title": "Pricing",
+     "summary": "Pricing: how businesses think about setting a price."
+    },
+    {
+     "start_seconds": 9646,
+     "title": "Place and Promotion",
+     "summary": "Place and promotion: where a product is sold and how it is made known to customers."
+    },
+    {
+     "start_seconds": 10787,
+     "title": "Making it all work together",
+     "summary": "How the parts of marketing work together as one plan."
+    },
+    {
+     "start_seconds": 11430,
+     "title": "Marketing Analytics",
+     "summary": "Marketing analytics: using data to understand and improve marketing."
+    },
+    {
+     "start_seconds": 16297,
+     "title": "Content Management System",
+     "summary": "Content management systems (CMS): tools for creating and managing a website's content."
+    },
+    {
+     "start_seconds": 18193,
+     "title": "WordPress installation",
+     "summary": "Installing WordPress, a popular content management system."
+    },
+    {
+     "start_seconds": 18969,
+     "title": "Demo on WordPress",
+     "summary": "A demonstration of using WordPress."
+    },
+    {
+     "start_seconds": 20648,
+     "title": "Technical SEO",
+     "summary": "An introduction to technical SEO: making a website easy for search engines to read."
+    },
+    {
+     "start_seconds": 21899,
+     "title": "What is Technical SEO?",
+     "summary": "What technical SEO is and why it matters."
+    },
+    {
+     "start_seconds": 24133,
+     "title": "Indexing",
+     "summary": "Indexing: how search engines add pages to their search results."
+    },
+    {
+     "start_seconds": 27159,
+     "title": "Technical SEO Experience",
+     "summary": "A practical look at technical SEO work."
+    },
+    {
+     "start_seconds": 30713,
+     "title": "Off Page SEO",
+     "summary": "Off-page SEO: the things outside your own website that help it rank, such as links from other sites."
+    },
+    {
+     "start_seconds": 31720,
+     "title": "Types of Backlinks",
+     "summary": "The different types of backlinks (links from other websites to yours)."
+    },
+    {
+     "start_seconds": 34464,
+     "title": "SEMRush",
+     "summary": "SEMrush, a tool used for SEO research and tracking."
+    },
+    {
+     "start_seconds": 35930,
+     "title": "Measuring SEO Success",
+     "summary": "How to measure whether your SEO is working."
+    }
+   ]
+  },
+  "cWGQncQxaHI": {
+   "title": "Learn Google Sheets – Full Course for Beginners",
+   "creator_on_youtube": "freeCodeCamp.org",
+   "duration_seconds": 5715,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Course Overview",
+     "summary": "An overview of the Google Sheets course and what you will build."
+    },
+    {
+     "start_seconds": 59,
+     "title": "Module 1 - Interface",
+     "summary": "Module 1: finding your way around the Google Sheets interface."
+    },
+    {
+     "start_seconds": 140,
+     "title": "Navigation",
+     "summary": "Moving around a spreadsheet and its sheets."
+    },
+    {
+     "start_seconds": 451,
+     "title": "Toolbar",
+     "summary": "The toolbar and what its buttons do."
+    },
+    {
+     "start_seconds": 609,
+     "title": "Collaboration",
+     "summary": "Sharing a sheet and working on it with other people."
+    },
+    {
+     "start_seconds": 809,
+     "title": "Module 2 - Categories Table",
+     "summary": "Module 2: working with a categories table."
+    },
+    {
+     "start_seconds": 955,
+     "title": "Import Data",
+     "summary": "Bringing data into a sheet by importing it."
+    },
+    {
+     "start_seconds": 1083,
+     "title": "Basic Functions",
+     "summary": "Basic functions for calculating with your data."
+    },
+    {
+     "start_seconds": 1373,
+     "title": "Balance Formula",
+     "summary": "Writing a formula to work out a balance."
+    },
+    {
+     "start_seconds": 1796,
+     "title": "Module 3 - Formatting",
+     "summary": "Module 3: formatting your sheet so it is easier to read."
+    },
+    {
+     "start_seconds": 1868,
+     "title": "Table Format",
+     "summary": "Formatting your data as a table."
+    },
+    {
+     "start_seconds": 1965,
+     "title": "Conditional Formatting",
+     "summary": "Conditional formatting: colouring cells automatically by rules."
+    },
+    {
+     "start_seconds": 2247,
+     "title": "Module 4 - Data Intro",
+     "summary": "Module 4: an introduction to working with data."
+    },
+    {
+     "start_seconds": 2305,
+     "title": "Dropdowns",
+     "summary": "Adding dropdown lists so entries are consistent."
+    },
+    {
+     "start_seconds": 2697,
+     "title": "Module 5 - Advanced Functions",
+     "summary": "Module 5: more advanced functions."
+    },
+    {
+     "start_seconds": 2771,
+     "title": "Type Column",
+     "summary": "Building a column that shows the type of each entry."
+    },
+    {
+     "start_seconds": 3160,
+     "title": "Filtering",
+     "summary": "Filtering a table to see only what you need."
+    },
+    {
+     "start_seconds": 3387,
+     "title": "Slicers",
+     "summary": "Slicers: buttons that filter your data."
+    },
+    {
+     "start_seconds": 3528,
+     "title": "Search Bar",
+     "summary": "Adding a search bar to find entries."
+    },
+    {
+     "start_seconds": 3733,
+     "title": "Module 6 - Data Visualization",
+     "summary": "Module 6: showing data in charts."
+    },
+    {
+     "start_seconds": 3807,
+     "title": "Balance IF Column Cleanup",
+     "summary": "Cleaning up a balance column with an IF formula."
+    },
+    {
+     "start_seconds": 3936,
+     "title": "Pie Chart",
+     "summary": "Making a pie chart."
+    },
+    {
+     "start_seconds": 4270,
+     "title": "Column Chart",
+     "summary": "Making a column chart."
+    },
+    {
+     "start_seconds": 4608,
+     "title": "Line Chart",
+     "summary": "Making a line chart."
+    },
+    {
+     "start_seconds": 4916,
+     "title": "Module 7 - Apps Script",
+     "summary": "Module 7: an introduction to Apps Script, which adds your own code to Google Sheets."
+    },
+    {
+     "start_seconds": 4997,
+     "title": "Custom Functions",
+     "summary": "Writing your own custom functions."
+    },
+    {
+     "start_seconds": 5354,
+     "title": "Custom Menu",
+     "summary": "Adding a custom menu to the sheet."
+    },
+    {
+     "start_seconds": 5671,
+     "title": "Got Sheet",
+     "summary": "The final section of the course."
+    }
+   ]
+  },
+  "zjkBMFhNj_g": {
+   "title": "[1hr Talk] Intro to Large Language Models",
+   "creator_on_youtube": "Andrej Karpathy",
+   "duration_seconds": 3588,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Intro: Large Language Model (LLM) talk",
+     "summary": "An introduction to the talk on large language models (LLMs)."
+    },
+    {
+     "start_seconds": 20,
+     "title": "LLM Inference",
+     "summary": "How an LLM is used to produce answers (inference)."
+    },
+    {
+     "start_seconds": 257,
+     "title": "LLM Training",
+     "summary": "How an LLM is trained."
+    },
+    {
+     "start_seconds": 538,
+     "title": "LLM dreams",
+     "summary": "The section the talk calls \"LLM dreams\": how a model can produce text that sounds right but is made up."
+    },
+    {
+     "start_seconds": 682,
+     "title": "How do they work?",
+     "summary": "A look at how LLMs work inside."
+    },
+    {
+     "start_seconds": 854,
+     "title": "Finetuning into an Assistant",
+     "summary": "How a base model is fine-tuned to become a helpful assistant."
+    },
+    {
+     "start_seconds": 1072,
+     "title": "Summary so far",
+     "summary": "A summary of the first part of the talk."
+    },
+    {
+     "start_seconds": 1265,
+     "title": "Appendix: Comparisons, Labeling docs, RLHF, Synthetic data, Leaderboard",
+     "summary": "An appendix on comparisons, labelling documents, RLHF, synthetic data and the leaderboard."
+    },
+    {
+     "start_seconds": 1543,
+     "title": "LLM Scaling Laws",
+     "summary": "How LLMs improve as they get larger (scaling laws)."
+    },
+    {
+     "start_seconds": 1663,
+     "title": "Tool Use (Browser, Calculator, Interpreter, DALL-E)",
+     "summary": "LLMs using tools such as a browser, a calculator, a code interpreter and DALL-E."
+    },
+    {
+     "start_seconds": 2012,
+     "title": "Multimodality (Vision, Audio)",
+     "summary": "Multimodality: LLMs working with images and audio as well as text."
+    },
+    {
+     "start_seconds": 2100,
+     "title": "Thinking, System 1/2",
+     "summary": "The idea of slow, careful thinking compared with fast, automatic thinking (System 2 and System 1) for LLMs."
+    },
+    {
+     "start_seconds": 2282,
+     "title": "Self-improvement, LLM AlphaGo",
+     "summary": "Ideas about LLMs improving themselves, compared with AlphaGo."
+    },
+    {
+     "start_seconds": 2445,
+     "title": "LLM Customization, GPTs store",
+     "summary": "Customising LLMs, including the GPTs store."
+    },
+    {
+     "start_seconds": 2535,
+     "title": "LLM OS",
+     "summary": "The idea of an LLM as the core of an operating system."
+    },
+    {
+     "start_seconds": 2743,
+     "title": "LLM Security Intro",
+     "summary": "An introduction to the security challenges of LLMs."
+    },
+    {
+     "start_seconds": 2774,
+     "title": "Jailbreaks",
+     "summary": "Jailbreaks: tricks that get a model to ignore its safety rules."
+    },
+    {
+     "start_seconds": 3090,
+     "title": "Prompt Injection",
+     "summary": "Prompt injection: hidden instructions that take control of a model's behaviour."
+    },
+    {
+     "start_seconds": 3383,
+     "title": "Data poisoning",
+     "summary": "Data poisoning: harming a model by tampering with the data it learns from."
+    },
+    {
+     "start_seconds": 3517,
+     "title": "LLM Security conclusions",
+     "summary": "Conclusions about LLM security."
+    },
+    {
+     "start_seconds": 3563,
+     "title": "Outro",
+     "summary": "A short closing of the talk."
+    }
+   ]
+  },
+  "aircAruvnKk": {
+   "title": "But what is a neural network? | Deep learning chapter 1",
+   "creator_on_youtube": "3Blue1Brown",
+   "duration_seconds": 1120,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Introduction example",
+     "summary": "An opening example of recognising handwritten digits, which shows what a neural network is for."
+    },
+    {
+     "start_seconds": 67,
+     "title": "Series preview",
+     "summary": "A preview of what the rest of the series will cover."
+    },
+    {
+     "start_seconds": 162,
+     "title": "What are neurons?",
+     "summary": "What neurons are in a neural network."
+    },
+    {
+     "start_seconds": 215,
+     "title": "Introducing layers",
+     "summary": "How neurons are arranged in layers."
+    },
+    {
+     "start_seconds": 331,
+     "title": "Why layers?",
+     "summary": "Why a network uses layers."
+    },
+    {
+     "start_seconds": 518,
+     "title": "Edge detection example",
+     "summary": "An example of how layers could detect edges in an image."
+    },
+    {
+     "start_seconds": 694,
+     "title": "Counting weights and biases",
+     "summary": "Counting the weights and biases a network has to learn."
+    },
+    {
+     "start_seconds": 750,
+     "title": "How learning relates",
+     "summary": "How all this relates to learning."
+    },
+    {
+     "start_seconds": 806,
+     "title": "Notation and linear algebra",
+     "summary": "The notation used for networks, and how it connects to linear algebra."
+    },
+    {
+     "start_seconds": 917,
+     "title": "Recap",
+     "summary": "A recap of the main ideas."
+    },
+    {
+     "start_seconds": 987,
+     "title": "Some final words",
+     "summary": "Some final words."
+    },
+    {
+     "start_seconds": 1023,
+     "title": "ReLU vs Sigmoid",
+     "summary": "A comparison of two activation functions: ReLU and sigmoid."
+    }
+   ]
+  },
+  "xsVTqzratPs": {
+   "title": "Complete SEO Course for Beginners: Learn to Rank #1 in Google",
+   "creator_on_youtube": "Ahrefs",
+   "duration_seconds": 7023,
+   "chapters": [
+    {
+     "start_seconds": 0,
+     "title": "Intro",
+     "summary": "An introduction to the SEO course."
+    },
+    {
+     "start_seconds": 85,
+     "title": "What is SEO and why it is important",
+     "summary": "What SEO is and why it is important."
+    },
+    {
+     "start_seconds": 474,
+     "title": "What are keywords",
+     "summary": "What keywords are."
+    },
+    {
+     "start_seconds": 939,
+     "title": "How to analyze search intent",
+     "summary": "How to analyse search intent: what a searcher actually wants."
+    },
+    {
+     "start_seconds": 1191,
+     "title": "How to find keyword for your site",
+     "summary": "How to find keywords for your own site."
+    },
+    {
+     "start_seconds": 1861,
+     "title": "What is ranking difficulty",
+     "summary": "What ranking difficulty is."
+    },
+    {
+     "start_seconds": 2428,
+     "title": "What is on-page SEO",
+     "summary": "What on-page SEO is."
+    },
+    {
+     "start_seconds": 2786,
+     "title": "How to optimize a page for a target keyword",
+     "summary": "How to optimise a page for a target keyword."
+    },
+    {
+     "start_seconds": 3579,
+     "title": "What is link building and why it is important",
+     "summary": "What link building is and why it matters."
+    },
+    {
+     "start_seconds": 3878,
+     "title": "How to get backlinks for your site",
+     "summary": "How to get backlinks for your site."
+    },
+    {
+     "start_seconds": 4106,
+     "title": "What makes a backlink “good”",
+     "summary": "What makes a backlink good."
+    },
+    {
+     "start_seconds": 4583,
+     "title": "What are link building tactics for beginners",
+     "summary": "Link-building tactics for beginners."
+    },
+    {
+     "start_seconds": 5450,
+     "title": "How to do blogger outreach for backlinks",
+     "summary": "How to do blogger outreach to earn backlinks."
+    },
+    {
+     "start_seconds": 6208,
+     "title": "What is technical SEO and why it’s important",
+     "summary": "What technical SEO is and why it is important."
+    },
+    {
+     "start_seconds": 6660,
+     "title": "What are technical SEO best practices",
+     "summary": "Technical SEO best practices."
+    }
+   ]
+  }
+ }
+}
