@@ -79,4 +79,5 @@ class ProfileOut(BaseModel):
     age_range: str | None
     education_level: str | None
     role: str
+    is_demo: bool = False
     created_at: datetime

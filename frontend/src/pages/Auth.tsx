@@ -4,7 +4,7 @@
 //   1. Supabase creates the login (email + password).
 //   2. Our backend saves the profile (name, WhatsApp number and opt-ins, ...).
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button, Card, CheckboxField, Notice, PageHeader, Segmented, TextField } from '../components/ui'
 import { ProfileFields } from '../components/ProfileFields'
@@ -31,7 +31,7 @@ export default function Auth() {
   const mode: Mode = params.get('mode') === 'signup' ? 'signup' : 'login'
   const next = safeNext(params.get('next'))
   const navigate = useNavigate()
-  const { session, setProfile } = useAuth()
+  const { session, setProfile, isDemo, signOut } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,7 +43,11 @@ export default function Auth() {
   const [submitting, setSubmitting] = useState(false)
 
   // Already logged in? Go on to the app. (Not while we are still saving a brand-new profile.)
-  if (session && !submitting) return <Navigate to={next ?? '/dashboard'} replace />
+  // Someone using the demo who opens the login page wants a REAL account: end the demo copy first.
+  useEffect(() => {
+    if (isDemo) void signOut()
+  }, [isDemo, signOut])
+  if (session && !isDemo && !submitting) return <Navigate to={next ?? '/dashboard'} replace />
 
   function switchMode(newMode: Mode) {
     const updated = new URLSearchParams(params)

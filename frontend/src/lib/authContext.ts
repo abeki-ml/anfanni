@@ -17,6 +17,8 @@ export type AuthState = {
   setProfile: (profile: Profile) => void // used right after saving, so pages update at once
   reloadProfile: () => void
   signOut: () => Promise<void>
+  isDemo: boolean // this is a throwaway demo copy ("Aisha (Demo)"), not a real account
+  demoEnded: boolean // the demo copy this browser had has expired or was deleted
 }
 
 const loggedOut: AuthState = {
@@ -27,6 +29,8 @@ const loggedOut: AuthState = {
   setProfile: () => undefined,
   reloadProfile: () => undefined,
   signOut: async () => undefined,
+  isDemo: false,
+  demoEnded: false,
 }
 
 export const AuthContext = createContext<AuthState>(loggedOut)

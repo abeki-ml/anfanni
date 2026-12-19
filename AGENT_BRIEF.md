@@ -581,6 +581,11 @@ Both search tools reuse the public page's own filters (`visible()`, `select_even
 - **Present it:** AI case-study draft, LinkedIn draft, CV summary and bullets use ONLY the learner's facts; any sentence containing a number that is not in those facts is removed by code. The learner edits and approves everything. Guides for the GitHub profile, LinkedIn and interviews are static text.
 - **Public portfolio** `/p/<username>`: private by default; headline, bio, skills, links, case studies the learner approved, valid certificates. Email only if the learner chooses; a phone number never. **CV:** one ATS-friendly column, pre-filled, editable, live preview, Save as PDF through the print window; contact details only on the downloaded CV.
 
+### 12.3d Phase 16: demo mode (requested by Faridat, 19 Dec 2026)
+- `POST /api/demo/start` (public) makes a fresh, separate demo learner ("Aisha (Demo)", `profiles.is_demo = true`, role learner) and returns a random secret `demo.…`; only its SHA-256 fingerprint is stored (`demo_sessions`). The backend accepts that secret like a login, but only for demo learners that are under 24 hours old. No Supabase account is involved and the demo can never be an admin.
+- The copy is filled with sample progress (`app/demo.py`): Data Analysis about half done, Digital Marketing finished with a sample certificate (flagged `demo: true` everywhere), one finished portfolio project with an approved case study (only if the brief is verified), a saved roadmap, an example Guide chat. Matches are computed from the real verified listings.
+- The same browser continues its copy; "Restart demo" deletes the old copy and starts a new one; copies older than 24 hours are deleted (when a demo starts, and hourly in the background). Demo learners are left out of the admin numbers and lists. A demo account stores no phone number, sends no WhatsApp alert and cannot start a mentor chat. Limits: 20 starts per address per hour, 300 copies at once.
+
 ### 12.4 Matching formula (implement as pure, tested functions in `matching.py`)
 ```
 if not passes_hard_filters(user, opp): no match
@@ -930,7 +935,7 @@ Skills verified on pass: `workflow thinking`, `no-code automation`, `ai in workf
 
 ## 20. Demo script (3–4 minutes) and pitch outline
 
-**Demo (follow the Aisha journey, Section 6):**
+**Demo (follow the Aisha journey, Section 6).** Judges and viewers open `<Vercel link>/demo` (or press "Try the demo — no sign-up" on the landing page): they are logged in as "Aisha (Demo)" with ready-made progress and a "Restart demo" button, so every step below can be tried with no account. Presenting live, use your own account or a fresh demo copy.
 1. Landing page → problem in one sentence + the three gaps.
 2. Sign up with WhatsApp opt-in (10 seconds).
 3. Onboarding → AI recommends Data Analysis or AI Engineering, with the visible score breakdown ("transparent, not a black box").

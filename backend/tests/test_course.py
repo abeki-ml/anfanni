@@ -298,7 +298,7 @@ def test_the_public_verify_page_shows_only_name_track_date_and_status(api, world
     response = api.get(f"/api/verify/{code}")  # no login
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"code", "full_name", "track", "track_slug", "issued_at", "status", "valid", "issued_by", "signed_by", "signed_title"}
+    assert set(body) == {"code", "full_name", "track", "track_slug", "issued_at", "status", "valid", "issued_by", "signed_by", "signed_title", "demo"}
     text = response.text.lower()
     for private in ("aisha@example.com", "email", "username", "whatsapp", "score", str(AISHA)):
         assert private not in text

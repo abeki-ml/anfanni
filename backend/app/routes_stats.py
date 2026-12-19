@@ -33,15 +33,17 @@ def stats(db: Session = Depends(get_db)) -> dict:
     now = utcnow()
     today = now.date()
     public = [*visible()]
+    real = Profile.is_demo.is_(False)  # demo visitors' copies never count in the pitch numbers
+    demo_ids = select(Profile.id).where(Profile.is_demo.is_(True))
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)  # Groq counts its day from 00:00 UTC
     numbers = db.execute(
         select(
-            count_of(Profile, Profile.role == "learner").label("users"),
+            count_of(Profile, Profile.role == "learner", real).label("users"),
             count_of(Profile, Profile.whatsapp_opt_in.is_(True)).label("whatsapp_opt_ins"),
             count_of(Profile, Profile.event_alerts_opt_in.is_(True)).label("event_alert_opt_ins"),
-            count_of(Progress, Progress.completed_at.is_not(None)).label("lessons_completed"),
-            count_of(Submission, Submission.status == "passed").label("projects_passed"),
-            count_of(Match).label("matches"),
+            count_of(Progress, Progress.completed_at.is_not(None), Progress.user_id.not_in(demo_ids)).label("lessons_completed"),
+            count_of(Submission, Submission.status == "passed", Submission.user_id.not_in(demo_ids)).label("projects_passed"),
+            count_of(Match, Match.user_id.not_in(demo_ids)).label("matches"),
             count_of(Notification, Notification.status.in_(["sent", "delivered"]), Notification.opportunity_id.is_not(None)).label("alerts_sent"),
             count_of(MentorRequest).label("mentor_chats"),
             count_of(Notification, Notification.status == "failed").label("failed_messages"),
@@ -111,7 +113,7 @@ def users(q: str | None = Query(default=None, max_length=60), db: Session = Depe
         select(Profile.full_name, Profile.username, Profile.lga, Profile.device_access, Profile.created_at, Track.title, finished)
         .select_from(Profile)
         .outerjoin(Track, Track.id == Profile.recommended_track_id)
-        .where(Profile.role == "learner")
+        .where(Profile.role == "learner", Profile.is_demo.is_(False))  # demo copies are not real learners
     ).all()
 
     def tally(values) -> list[dict]:

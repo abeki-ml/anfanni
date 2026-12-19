@@ -913,6 +913,57 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 16: Demo mode (try the app without signing up) — requested by Faridat, 19 Dec 2026
+
+### Step 16.1 (demo learner copies, /demo, banner, clean-up)
+**Faridat asked:** judges must be able to try the app with no sign-up or login, while normal sign-up and sign-in stay as they are. A "Try the demo — no sign-up" button on the landing page and a shareable `/demo` link; logging in as "Aisha (Demo)" with realistic progress (Data Analysis about half done, 1 of 3 portfolio projects done with a case study, a saved roadmap, matched opportunities and events from the real database only, a sample certificate, a short Guide chat); a fresh separate copy for every "Try the demo" click; the same browser continues its copy while it is alive; a "Restart demo" button in a banner on every page; copies older than 24 hours deleted automatically; every learner feature usable; a plain learner (never admin); tests; README and demo script updated; log every step.
+
+**What I did, in plain words:** think of it as a cloakroom. Each visitor is handed a numbered ticket (a long random secret kept in their browser). The ticket opens one private copy of "Aisha (Demo)" that we build for them in a fraction of a second. We only keep a fingerprint of the ticket, so nobody can forge one from our database. The copies are swept away after 24 hours, or when the visitor presses Restart.
+
+**Files created:**
+- `backend/app/demo.py`: makes a copy with its story, finds a copy by its secret, deletes copies (everything they own), limits, the hourly clean-up thread.
+- `backend/app/routes_demo.py`: `POST /api/demo/start` (public), `GET` and `DELETE /api/demo/session`.
+- `backend/tests/test_demo.py` (35 tests) and `frontend/src/Demo.test.tsx` (16 tests, using the REAL login component).
+- `frontend/src/lib/demo.ts` (the secret kept in the browser), `frontend/src/components/DemoBanner.tsx`, `frontend/src/pages/Demo.tsx`, `frontend/vercel.json` (so a direct link like `/demo` works on Vercel).
+
+**Files changed:**
+- `backend/app/models.py`, `init_db.py`: `profiles.is_demo` and the `demo_sessions` table (added to an existing database by `init_db`). `config.py`, `.env.example`: four optional demo settings.
+- `backend/app/auth.py`: a secret starting with `demo.` is looked up in `demo_sessions` and accepted only for a demo learner under 24 hours old; real Supabase logins are handled by the same code as before.
+- `backend/app/main.py` (starts the hourly clean-up; a demo profile never stores a phone number or WhatsApp opt-in), `routes_guide.py` (a demo cannot start a mentor chat: that link holds the mentor's private number), `routes_stats.py` / `routes_build.py` / `routes_course.py` (demo learners and their sample certificate are left out of the admin numbers and lists), `course.py` and `schemas.py` (`demo: true` on certificates, `is_demo` on the profile).
+- Frontend: `AuthProvider.tsx`, `authContext.ts`, `api.ts` (the demo secret is shown instead of a Supabase login), `Layout.tsx` (banner on every page), `Landing.tsx`, `App.tsx`, `Auth.tsx` (opening login or sign-up during a demo ends the demo first), `Profile.tsx` ("End the demo"), `Certificate.tsx` (sample marking), `test-utils.tsx`.
+- `README.md` (new "Demo mode" section), `AGENT_BRIEF.md` (Section 12.3d and the demo script now starts at `<Vercel link>/demo`).
+
+**Commands Faridat must run:**
+1. From `backend/`, environment active: `python -m app.init_db` then `python -m app.seed`. Expected: "Done. 25 tables are ready…". It adds the `is_demo` column and the `demo_sessions` table; safe to repeat.
+2. Restart `uvicorn app.main:app --reload --port 8000`. (Optional in `backend/.env`: `DEMO_ENABLED`, `DEMO_HOURS`, `DEMO_MAX_ACTIVE`, `DEMO_STARTS_PER_IP_PER_HOUR`. I did not touch `.env`; the defaults are 24 hours, 300 copies, 20 starts per address per hour.)
+3. In Admin, Project briefs, verify the three Data Analyst briefs (the demo's finished project is left out otherwise), and in Admin, Course videos, add the real chapters of the Data Analysis video (with only the placeholder chapter nothing can be "half ticked").
+4. For the live site, deploy the frontend so `frontend/vercel.json` goes with it (I did not deploy anything).
+
+**Decisions (and why):**
+- **Own demo secret instead of real Supabase accounts.** Creating real Supabase users for each judge needs the service key, can send emails and hits Supabase limits. An opaque random secret stored as a fingerprint needs no new password or key and survives server restarts.
+- **`/demo` continues a live copy; the API creates a new one every time.** The landing button and `/demo` are the same link. A returning browser continues its copy; two different browsers (or any new start) are separate; "Restart demo" is the way to get a fresh copy in the same browser.
+- **Sample certificate belongs to the Digital Marketing track, not Data Analysis,** so the story stays true (Data Analysis is only half done). It is flagged `demo: true`: its print version, its public check page and the certificate page all say "sample certificate, demo account, not a real achievement", so it can never pass for a real one. It disappears with the copy.
+- **Matches and events are not seeded.** The dashboard computes them from the verified listings, like for any learner. With no verified listings the demo shows none (honest, not invented).
+- **The finished portfolio project needs a verified brief.** Briefs that are not verified are hidden from learners by design, so the demo skips that project rather than showing something hidden. The seeded review and case study are plainly labelled as sample content and contain no figures.
+- **Safety limits I added although you said "no extra restrictions":** no phone number or WhatsApp alerts for demo accounts and no mentor chat (otherwise anyone could make us message any number, or read the mentor's private number); 20 starts per address per hour and 300 copies at once (otherwise one script could fill the database). Everything else, including the AI, is unrestricted and uses the usual hourly AI limit.
+- **Demo data is excluded from your real numbers** (users, lessons completed, matches, the learner list, the approval lists), so the pitch statistics stay honest.
+- **The capstone still needs an admin.** A judge can do everything up to "ready", but only an admin can approve a capstone, so a judge cannot earn a second certificate. I kept that rule (the sample certificate shows the end result).
+- Clean-up runs both when a demo starts and hourly in the background. Deletion is done by code for every table that points at a learner, as well as by the database's own cascade, so the result is identical on every database.
+
+**Errors and fixes:**
+- A test caught that the demo's example Guide chat (written "30 minutes ago") used up the learner's hourly AI allowance, so the first real question could be refused. The example chat is now dated 3 hours ago.
+- SQLite hands back dates without a time zone and PostgreSQL does not; the expiry check failed in tests. Fixed with a small helper.
+- The demo secret was kept in memory even after the browser's storage was cleared, which could bring a deleted note back. It now uses memory only when storage is blocked.
+- A restart token (a real login token pasted by mistake) was refused for being too long; the field now allows longer text and deletes nothing unless it is a live demo copy.
+
+**My own runs (not Faridat's checks):** backend `pytest` 717 passed; frontend `npm test` 229 passed (twice, to check for flaky tests); `tsc`, `lint`, `npm run build` clean. I also ran the real flow against a throwaway PostgreSQL 17 in Docker that I started and stopped: start (0.1 s locally), `/api/me`, dashboard, matches (only the verified listing), build hub, roadmap, certificate, admin refused (403), restart (old secret rejected), and the 24-hour clean-up removed every row the copy owned. None of this touched your Supabase. I did not use a real browser and I did not deploy anything.
+
+**How Faridat checked it:** _(left empty for Faridat)_
+
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

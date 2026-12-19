@@ -68,6 +68,26 @@ The app is built to feel quick on a phone and a slow connection. What was done, 
 - **On the website:** pages are downloaded only when needed (the first visit to the landing page is about half the size), the login library is downloaded only if someone is logged in or presses Log in, answers already loaded are shown again at once while a fresh copy is fetched in the background (`frontend/src/lib/useLoad.ts`), the next page is prepared while a finger or the mouse is over its link (`frontend/src/lib/prefetch.ts`), grey outlines show while data loads, and roadmap ticks appear before the server has saved them.
 - Measure the production build with `npm run build` and then `npm run preview` (the development server, `npm run dev`, is always slower).
 
+## Demo mode: judges try the app without signing up (Phase 16)
+
+Share **`<your Vercel link>/demo`**. It logs the visitor straight into a private copy of a demo learner, **Aisha (Demo)**, and shows a banner on every page: "You're viewing a demo account. Create your own free account." with a **Restart demo** button. Normal sign up and log in are unchanged. The landing page also has a **Try the demo — no sign-up** button.
+
+What each copy contains (sample content, made when the visitor arrives): the Data Analysis track about half done, the Digital Marketing track finished with a sample certificate (clearly marked "sample certificate, demo account"), one of three portfolio projects done with an approved case study, a saved roadmap, a short example chat with the AI Guide, and matched opportunities and events. The matches are **not** invented: they are worked out from the real, **verified** listings in your database, exactly like for a real learner.
+
+How the copies behave:
+- Every "Try the demo" (a different browser or a different person) gets its **own** copy, so judges never see each other's changes.
+- The same browser coming back while its copy is alive **continues that copy**. **Restart demo** deletes it and makes a fresh one.
+- Copies older than **24 hours** are deleted automatically, with everything they own: when anyone starts a demo, and once an hour in the background.
+- A demo account is an ordinary learner, never an admin, and it does not appear in your admin numbers, learner list or approval lists. Judges can use every learner feature: videos, ticking chapters, quizzes, the AI Guide and Project Coach, portfolio, CV and printing the sample certificate.
+
+Four small safety limits you should know about (a public demo can be abused otherwise):
+1. A demo account **does not keep a phone number or send WhatsApp alerts**, and it **cannot start a mentor chat** (that link contains your private mentor number).
+2. At most **20 new copies per visitor address per hour**, and at most **300 copies at once** (`DEMO_STARTS_PER_IP_PER_HOUR`, `DEMO_MAX_ACTIVE` in `backend/.env`; all four demo settings are optional).
+3. Demo visitors use the real AI. They share your Groq free-plan allowance (about 100 requests a day), so set `GROQ_FALLBACK_MODEL` and avoid running the AI evaluation right before a judging session.
+4. To switch the demo off, set `DEMO_ENABLED=false` in `backend/.env`.
+
+To make the demo look its best, do these once: run `python -m app.init_db` and `python -m app.seed`; **verify the three Data Analyst project briefs** (Admin, Project briefs: without a verified brief the demo's finished project is simply left out); add the real chapter lists in Admin, Course videos (with only the one placeholder chapter, "about half done" has nothing to tick); and verify some real opportunities and events so the demo has matches to show. `frontend/vercel.json` makes direct links such as `/demo` work on Vercel.
+
 ## Learn, Build Portfolio and certificates (Phase 15)
 
 The menu is **Learn | Build Portfolio | Opportunities | AI Guide**. A learner's journey: watch the track's course video and tick its chapters, build three practice projects with the AI Project Coach, publish a portfolio page and a CV, earn a certificate, then use the Opportunities Hub.

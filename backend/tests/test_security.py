@@ -18,6 +18,7 @@ PUBLIC = {
     ("GET", "/api/health"), ("GET", "/api/tracks"), ("GET", "/api/tracks/{slug}"), ("GET", "/api/opportunities"),
     ("GET", "/api/opportunities/{opportunity_id}"), ("GET", "/api/events"), ("GET", "/api/events/{event_id}/calendar.ics"),
     ("GET", "/api/communities"), ("GET", "/api/portfolio/{username}"),
+    ("POST", "/api/demo/start"),  # Phase 16: the demo needs no account
     ("GET", "/api/tracks/{slug}/course"), ("GET", "/api/verify/{code}"), ("GET", "/api/verify/{code}/qr.svg"),  # Phase 15: course page, certificate check
     ("GET", "/api/whatsapp/webhook"), ("POST", "/api/whatsapp/webhook"),  # protected by the verify token and the HMAC signature (tested elsewhere)
 }

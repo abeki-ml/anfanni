@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     groq_fallback_model: str = ""  # the backup model used when the main one is rate-limited; empty = no backup (for example openai/gpt-oss-20b)
     ai_requests_per_hour: int = 30  # per learner (brief default for FARIDAT TO DECIDE item 7)
 
+    # Demo mode (Phase 16): judges try the app as "Aisha (Demo)" without signing up. Each visit gets its own copy.
+    demo_enabled: bool = True  # set DEMO_ENABLED=false to switch the demo off completely
+    demo_hours: int = 24  # a demo copy is deleted this many hours after it was made
+    demo_max_active: int = 300  # at most this many demo copies at once (protects the database)
+    demo_starts_per_ip_per_hour: int = 20  # at most this many new copies per visitor address per hour
+
     # Learning rules (brief defaults for FARIDAT TO DECIDE items 3).
     quiz_pass_mark: int = 60  # percent
     project_pass_mark: int = 70  # percent

@@ -193,7 +193,7 @@ def new_code(db: Session) -> str:
     raise RuntimeError("Could not make a unique certificate code.")
 
 
-def certificate_payload(certificate: Certificate, track: Track) -> dict:
+def certificate_payload(certificate: Certificate, track: Track, demo: bool = False) -> dict:
     """The ONLY facts a certificate page and the public verify page show: name, track, date, ID, valid or revoked."""
     return {
         "code": certificate.code,
@@ -206,4 +206,5 @@ def certificate_payload(certificate: Certificate, track: Track) -> dict:
         "issued_by": "Àǹfààní",
         "signed_by": "Faridat Akindele",
         "signed_title": "Founder",
+        "demo": demo,  # a sample certificate of a demo account: shown clearly as such, so it can never pass for a real one
     }

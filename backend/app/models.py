@@ -160,7 +160,19 @@ class Profile(Timestamps, Base):
     portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False)
     recommended_track_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="SET NULL"))
     role: Mapped[str] = mapped_column(String(10), default="learner")
+    # A throwaway copy of the demo learner for a judge or visitor (never an admin). Deleted after 24 hours (app/demo.py).
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     profile_embedding: Mapped[list[float] | None] = mapped_column(EmbeddingType)
+
+
+class DemoSession(Timestamps, Base):
+    """The "wristband" of one demo visitor. The browser holds a random secret; we keep only its SHA-256 fingerprint, so a copy of
+    this table cannot be used to log in. One row per demo copy; it is deleted with the copy."""
+
+    __tablename__ = "demo_sessions"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    user_id: Mapped[uuid.UUID] = user_fk()
 
 
 class Mentor(Timestamps, Base):
@@ -523,6 +535,7 @@ Index("ix_notifications_status", Notification.status)
 Index("ix_matches_opportunity", Match.opportunity_id)
 Index("ix_opportunities_public", Opportunity.is_verified, Opportunity.status)  # what the public pages may show
 Index("ix_mentor_requests_user", MentorRequest.user_id)
+Index("ix_profiles_demo", Profile.is_demo, Profile.created_at)  # "which demo copies are old enough to delete?"
 Index("ix_track_videos_track", TrackVideo.track_id, TrackVideo.position)
 Index("ix_video_chapters_video", VideoChapter.video_id, VideoChapter.position)
 Index("ix_chapter_progress_user", ChapterProgress.user_id)

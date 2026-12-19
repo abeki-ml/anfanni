@@ -32,6 +32,8 @@ const loggedOut: AuthState = {
   setProfile: () => undefined,
   reloadProfile: () => undefined,
   signOut: async () => undefined,
+  isDemo: false,
+  demoEnded: false,
 }
 
 // A pretend "this person is logged in" state.

@@ -49,6 +49,9 @@ export default function Landing() {
         </p>
         <div className="flex flex-wrap gap-3">
           <ButtonLink to="/auth?mode=signup">Create a free account</ButtonLink>
+          <ButtonLink to="/demo" variant="secondary">
+            Try the demo — no sign-up
+          </ButtonLink>
           <ButtonLink to="/opportunities" variant="secondary">
             Browse opportunities
           </ButtonLink>

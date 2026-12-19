@@ -26,6 +26,12 @@ def track_or_404(db: Session, slug: str) -> Track:
     return track
 
 
+def cert_payload(db: Session, certificate: Certificate, track: Track) -> dict:
+    """The certificate's public facts, plus whether it belongs to a demo account (then every page says "sample")."""
+    is_demo = bool(db.scalar(select(Profile.is_demo).where(Profile.id == certificate.user_id)))
+    return course.certificate_payload(certificate, track, demo=is_demo)
+
+
 def video_payload(video: TrackVideo, chapters: list[VideoChapter], done: set[uuid.UUID] | None) -> dict:
     return {
         "id": str(video.id),
@@ -94,7 +100,7 @@ def my_certificate_status(slug: str, user: AuthUser = Depends(get_current_user),
     certificate = db.scalar(select(Certificate).where(Certificate.user_id == user.id, Certificate.track_id == track.id))
     return {
         **course.requirements(db, user.id, track),
-        "certificate": course.certificate_payload(certificate, track) if certificate else None,
+        "certificate": cert_payload(db, certificate, track) if certificate else None,
         "profile_name": (db.get(Profile, user.id).full_name if db.get(Profile, user.id) else ""),
     }
 
@@ -113,7 +119,7 @@ def issue_certificate(slug: str, data: IssueIn, user: AuthUser = Depends(get_cur
         raise HTTPException(status_code=409, detail="Finish creating your profile first.")
     existing = db.scalar(select(Certificate).where(Certificate.user_id == user.id, Certificate.track_id == track.id))
     if existing is not None:
-        return course.certificate_payload(existing, track)  # already issued: nothing can change the name, and a second request changes nothing
+        return cert_payload(db, existing, track)  # already issued: nothing can change the name, and a second request changes nothing
     if not course.requirements(db, user.id, track)["eligible"]:
         raise HTTPException(status_code=403, detail="Not yet: finish every requirement first.")
     if not data.confirm:
@@ -125,7 +131,7 @@ def issue_certificate(slug: str, data: IssueIn, user: AuthUser = Depends(get_cur
     certificate = Certificate(code=course.new_code(db), user_id=user.id, track_id=track.id, full_name=name, issued_at=utcnow(), status="issued")
     db.add(certificate)
     db.commit()
-    return course.certificate_payload(certificate, track)
+    return cert_payload(db, certificate, track)
 
 
 @router.get("/me/certificates")
@@ -133,7 +139,7 @@ def my_certificates(user: AuthUser = Depends(get_current_user), db: Session = De
     rows = db.execute(
         select(Certificate, Track).join(Track, Track.id == Certificate.track_id).where(Certificate.user_id == user.id).order_by(Certificate.issued_at.desc())
     ).all()
-    return [course.certificate_payload(c, t) for c, t in rows]
+    return [cert_payload(db, c, t) for c, t in rows]
 
 
 # ---------------------------------------------------------------- public: verify a certificate
@@ -150,7 +156,7 @@ def certificate_by_code(db: Session, code: str) -> tuple[Certificate, Track]:
 def verify_certificate(code: str, db: Session = Depends(get_db)) -> dict:
     """Public. Name, track, date and valid/revoked. Nothing else about the person (no email, phone, username or scores)."""
     certificate, track = certificate_by_code(db, code)
-    return course.certificate_payload(certificate, track)
+    return cert_payload(db, certificate, track)
 
 
 @router.get("/verify/{code}/qr.svg")
@@ -169,9 +175,10 @@ def verify_qr(code: str, db: Session = Depends(get_db)) -> Response:
 @admin_router.get("/certificates")
 def admin_certificates(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
-        select(Certificate, Track, Profile).join(Track, Track.id == Certificate.track_id).join(Profile, Profile.id == Certificate.user_id).order_by(Certificate.issued_at.desc())
+        select(Certificate, Track, Profile).join(Track, Track.id == Certificate.track_id).join(Profile, Profile.id == Certificate.user_id)
+        .where(Profile.is_demo.is_(False)).order_by(Certificate.issued_at.desc())
     ).all()
-    return [{**course.certificate_payload(c, t), "id": str(c.id), "username": p.username, "revoked_reason": c.revoked_reason} for c, t, p in rows]
+    return [{**cert_payload(db, c, t), "id": str(c.id), "username": p.username, "revoked_reason": c.revoked_reason} for c, t, p in rows]
 
 
 class NameFix(BaseModel):
@@ -200,7 +207,7 @@ def admin_fix_name(certificate_id: uuid.UUID, data: NameFix, db: Session = Depen
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     db.commit()
-    return course.certificate_payload(certificate, db.get(Track, certificate.track_id))
+    return cert_payload(db, certificate, db.get(Track, certificate.track_id))
 
 
 @admin_router.post("/certificates/{certificate_id}/revoke")
@@ -208,7 +215,7 @@ def admin_revoke(certificate_id: uuid.UUID, data: RevokeIn, db: Session = Depend
     certificate = certificate_by_id(db, certificate_id)
     certificate.status, certificate.revoked_at, certificate.revoked_reason = "revoked", utcnow(), data.reason.strip() or None
     db.commit()
-    return course.certificate_payload(certificate, db.get(Track, certificate.track_id))
+    return cert_payload(db, certificate, db.get(Track, certificate.track_id))
 
 
 @admin_router.post("/certificates/{certificate_id}/restore")
@@ -216,7 +223,7 @@ def admin_restore(certificate_id: uuid.UUID, db: Session = Depends(get_db)) -> d
     certificate = certificate_by_id(db, certificate_id)
     certificate.status, certificate.revoked_at, certificate.revoked_reason = "issued", None, None
     db.commit()
-    return course.certificate_payload(certificate, db.get(Track, certificate.track_id))
+    return cert_payload(db, certificate, db.get(Track, certificate.track_id))
 
 
 # ---------------------------------------------------------------- admin: videos and chapters

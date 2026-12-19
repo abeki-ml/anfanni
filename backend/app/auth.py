@@ -37,6 +37,7 @@ PUBLIC_KEY_ALGORITHMS = ["ES256", "RS256", "EdDSA"]
 class AuthUser:
     id: uuid.UUID
     email: str
+    is_demo: bool = False  # a throwaway demo learner (app/demo.py)
 
 
 def _unauthorised(message: str = "Please log in again.") -> HTTPException:
@@ -104,18 +105,36 @@ def decode_token(token: str) -> AuthUser:
         raise _unauthorised() from error
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> AuthUser:
+def demo_user(db: Session, token: str) -> AuthUser:
+    """A demo visitor's secret ("demo.…"): found by its fingerprint in the database, only while the copy exists and is under 24 hours old.
+    The person is always a plain learner: this path can never produce an admin (the role is read from the database like for anyone else,
+    and demo learners are created with role "learner")."""
+    from app import demo  # imported here: demo.py needs the models, and this file must stay light
+
+    if not settings.demo_enabled:
+        raise _unauthorised()
+    profile = demo.find_copy(db, token)
+    if profile is None:
+        raise _unauthorised("Your demo session has ended. Start the demo again.")
+    return AuthUser(id=profile.id, email=profile.email, is_demo=True)
+
+
+def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> AuthUser:
     """Use as a route dependency: `user: AuthUser = Depends(get_current_user)`."""
     if credentials is None:
         raise _unauthorised("Please log in to continue.")
+    if credentials.credentials.startswith("demo."):
+        return demo_user(db, credentials.credentials)
     return decode_token(credentials.credentials)
 
 
-def get_optional_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> AuthUser | None:
+def get_optional_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> AuthUser | None:
     """For PUBLIC pages that show a little extra when you are logged in (like ticks on finished lessons)."""
     if credentials is None:
         return None
     try:
+        if credentials.credentials.startswith("demo."):
+            return demo_user(db, credentials.credentials)
         return decode_token(credentials.credentials)
     except HTTPException:
         return None  # a bad or expired token on a public page just means "treat as a visitor"

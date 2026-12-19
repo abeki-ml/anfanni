@@ -854,7 +854,7 @@ def admin_projects(status: str | None = None, db: Session = Depends(get_db)) -> 
     query = (
         select(PortfolioProject, ProjectBrief, Profile)
         .join(ProjectBrief, ProjectBrief.id == PortfolioProject.brief_id).join(Profile, Profile.id == PortfolioProject.user_id)
-        .where(PortfolioProject.submitted_at.is_not(None)).order_by(PortfolioProject.submitted_at.desc())
+        .where(PortfolioProject.submitted_at.is_not(None), Profile.is_demo.is_(False)).order_by(PortfolioProject.submitted_at.desc())
     )
     if status:
         query = query.where(PortfolioProject.status == status)

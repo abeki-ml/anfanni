@@ -101,7 +101,7 @@ function ProfileForm({ profile, fallbackName, email }: { profile: ProfileData | 
 }
 
 export default function Profile() {
-  const { profile, profileStatus, session, reloadProfile, signOut } = useAuth()
+  const { profile, profileStatus, session, reloadProfile, signOut, isDemo } = useAuth()
   const location = useLocation()
   const notice = (location.state as { notice?: string } | null)?.notice
   const email = profile?.email || session?.user.email || ''
@@ -130,12 +130,15 @@ export default function Profile() {
         </>
       )}
 
+      {profileStatus === 'ready' && profile?.is_demo && (
+        <Notice className="mb-6">This is a demo account. It does not keep a phone number or send WhatsApp alerts, and it is deleted after 24 hours.</Notice>
+      )}
       {profileStatus === 'ready' && profile && <ProfileForm profile={profile} fallbackName="" email={email} />}
       {profileStatus === 'ready' && profile && <PortfolioSettings />}
 
       <div className="mt-6">
         <Button variant="secondary" onClick={() => void signOut()}>
-          Log out
+          {isDemo ? 'End the demo' : 'Log out'}
         </Button>
       </div>
     </>

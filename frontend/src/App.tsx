@@ -18,6 +18,7 @@ const Guide = lazy(pages.guide)
 const Onboarding = lazy(pages.onboarding)
 const Portfolio = lazy(pages.portfolio)
 const Project = lazy(pages.project)
+const Demo = lazy(pages.demo)
 const Build = lazy(pages.build)
 const BuildProject = lazy(pages.buildProject)
 const Cv = lazy(pages.cv)
@@ -49,6 +50,7 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/demo" element={<Demo />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/p/:username" element={<Portfolio />} />
           <Route path="/verify/:code" element={<VerifyPage />} />

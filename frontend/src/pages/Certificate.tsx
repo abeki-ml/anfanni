@@ -54,6 +54,7 @@ export function CertificatePage() {
       </div>
       <p className="mb-4 text-sm text-muted print:hidden">In the print window, choose “Save as PDF” to download it, or choose your printer. It is laid out for A4 landscape and works in black and white.</p>
       {!c.valid && <Notice tone="warning" className="mb-4 print:hidden">This certificate has been revoked and is no longer valid.</Notice>}
+      {c.demo && <Notice className="mb-4 print:hidden">This is a sample certificate from a demo account. It is not a real achievement.</Notice>}
       <CertificateSheet certificate={c} />
     </>
   )
@@ -65,6 +66,7 @@ export function CertificateSheet({ certificate: c }: { certificate: CertificateD
       aria-label={`Certificate for ${c.full_name}`}
       className="cert-sheet relative mx-auto flex w-full max-w-4xl flex-col items-center gap-5 border-[6px] border-double border-ink bg-white p-8 text-center text-black print:m-0 print:h-[210mm] print:w-[297mm] print:max-w-none print:justify-center print:border-[8px] sm:p-12"
     >
+      {c.demo && <p className="border-2 border-black px-3 py-1 text-xs font-bold uppercase tracking-widest">Sample certificate · demo account · not a real achievement</p>}
       <p className="text-sm font-semibold uppercase tracking-[0.3em]">Àǹfààní</p>
       <h2 className="text-3xl font-semibold sm:text-4xl">Certificate of Completion</h2>
       <p className="text-base">This certifies that</p>
@@ -102,6 +104,7 @@ export function VerifyPage() {
       <PageHeader title="Check a certificate" subtitle="This page shows only the name, the course, the date and whether the certificate is valid." />
       {page.status === 'loading' && <LoadingState label="Checking the certificate…" />}
       {page.status === 'error' && (page.status_code === 404 ? <NotFoundCertificate /> : <ErrorState message={page.message} onRetry={page.retry} />)}
+      {page.status === 'ready' && page.data.demo && <Notice className="mb-4 max-w-xl">This is a sample certificate from a demo account. It is not a real achievement.</Notice>}
       {page.status === 'ready' && (
         <div className="flex max-w-xl flex-col gap-4 rounded-lg border border-line p-6">
           <div className="flex items-center gap-2">

@@ -17,6 +17,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
+import { DemoBanner } from './DemoBanner'
 import { ButtonLink, LoadingState } from './ui'
 import { useAuth } from '../lib/authContext'
 import { useTheme } from '../lib/theme'
@@ -82,6 +83,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen lg:pl-60 print:pl-0">
       <SkipLink />
+      <div className="lg:pl-0"><DemoBanner /></div>
 
       {/* Sidebar: laptops only (hidden below the "lg" breakpoint, 1024px). */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 print:!hidden flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
@@ -177,6 +179,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
+      <DemoBanner />
       <header className="border-b border-line bg-surface print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2 sm:px-6">
           <Logo />

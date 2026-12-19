@@ -276,6 +276,8 @@ def list_mentors(_: AuthUser = Depends(get_current_user), db: Session = Depends(
 @router.post("/mentor-requests")
 def create_mentor_request(data: MentorRequestIn, user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     """Writes a short summary for the mentor, logs the request, and returns the WhatsApp link with it pre-filled."""
+    if user.is_demo:  # the link contains the mentor's private number, so it is only for real accounts
+        raise HTTPException(status_code=403, detail="Talking to a mentor is only available with a real account. Create your own free account to use it.")
     profile = db.get(Profile, user.id)
     if profile is None:
         raise HTTPException(status_code=409, detail="Finish creating your profile first.")

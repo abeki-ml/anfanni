@@ -2,6 +2,7 @@
 // (Later phases add more functions here, e.g. getTracks(), getOpportunities().)
 
 import { supabase } from './supabase'
+import { getDemoToken } from './demo'
 import { forgetEverything } from './useLoad'
 
 // Where the backend lives. In development it is the FastAPI server on your laptop.
@@ -39,6 +40,7 @@ export type Profile = {
   age_range: string | null
   education_level: string | null
   role: 'learner' | 'admin'
+  is_demo?: boolean
   created_at: string
 }
 
@@ -66,6 +68,8 @@ export function messageFromDetail(detail: unknown): string | null {
 }
 
 async function accessToken(): Promise<string | null> {
+  const demo = getDemoToken() // a demo visitor shows the demo secret instead of a Supabase login (lib/demo.ts)
+  if (demo) return demo
   if (!supabase) return null
   const { data } = await supabase.auth.getSession() // refreshes an old token automatically
   return data.session?.access_token ?? null
@@ -709,6 +713,7 @@ export type CertificateData = {
   issued_by: string
   signed_by: string
   signed_title: string
+  demo?: boolean // true for the sample certificate of a demo account
 }
 export type CertificateStatus = {
   items: { key: string; label: string; met: boolean; detail: string }[]
@@ -924,3 +929,11 @@ export const adminCertificates = () => request<AdminCertificate[]>('/api/admin/c
 export const adminFixCertificateName = (id: string, fullName: string) => request<CertificateData>(`/api/admin/certificates/${id}`, { method: 'PATCH', body: { full_name: fullName }, ...admin })
 export const adminRevokeCertificate = (id: string, reason: string) => request<CertificateData>(`/api/admin/certificates/${id}/revoke`, { method: 'POST', body: { reason }, ...admin })
 export const adminRestoreCertificate = (id: string) => request<CertificateData>(`/api/admin/certificates/${id}/restore`, { method: 'POST', ...admin })
+
+/* ---------- Demo mode (Phase 16) ---------- */
+
+export type DemoStarted = { token: string; expires_at: string; user_id: string }
+export const startDemo = (restartToken: string | null) =>
+  request<DemoStarted>('/api/demo/start', { method: 'POST', body: restartToken ? { restart_token: restartToken } : {} })
+export const getDemoSession = () => request<{ active: boolean; expires_at: string }>('/api/demo/session', { auth: true })
+export const endDemoSession = () => request<{ ended: boolean }>('/api/demo/session', { method: 'DELETE', auth: true })

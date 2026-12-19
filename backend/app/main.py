@@ -21,12 +21,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from app import cache
+from app import cache, demo
 from app.auth import AuthUser, get_current_user, require_admin, warm_up_login_keys
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, utcnow
-from app import routes_admin, routes_ai, routes_build, routes_course, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_roadmap, routes_stats, whatsapp
+from app import routes_admin, routes_ai, routes_build, routes_course, routes_demo, routes_guide, routes_learning, routes_match, routes_opps, routes_projects, routes_roadmap, routes_stats, whatsapp
 from app.schemas import ProfileIn, ProfileOut
 
 logger = logging.getLogger("anfanni.main")
@@ -48,7 +48,10 @@ def warm_up() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     threading.Thread(target=warm_up, name="warm-up", daemon=True).start()  # in the background: the server is ready at once
+    stop = threading.Event()
+    threading.Thread(target=demo.run_sweeper, args=(stop,), name="demo-sweeper", daemon=True).start()  # deletes demo copies older than 24 hours
     yield
+    stop.set()
 
 
 app = FastAPI(title="Àǹfààní API", version="0.2.0", lifespan=lifespan)
@@ -145,6 +148,10 @@ def put_me(data: ProfileIn, user: AuthUser = Depends(get_current_user), db: Sess
     elif user.email:
         profile.email = user.email
 
+    if profile.is_demo:
+        # A demo copy is a throwaway: it never stores a phone number or switches on WhatsApp (nobody can make us message a number from a demo).
+        data = data.model_copy(update={"whatsapp_number": None, "whatsapp_opt_in": False, "event_alerts_opt_in": False})
+
     profile.full_name = data.full_name
     profile.whatsapp_number = data.whatsapp_number
     profile.lga = data.lga
@@ -197,5 +204,6 @@ app.include_router(routes_stats.router)
 app.include_router(routes_build.router)
 app.include_router(routes_build.admin_router)
 app.include_router(routes_course.router)
+app.include_router(routes_demo.router)
 app.include_router(routes_course.admin_router)
 app.include_router(whatsapp.router)
