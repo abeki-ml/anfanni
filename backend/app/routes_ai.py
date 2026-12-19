@@ -117,7 +117,7 @@ def tutor_stream(data: TutorIn, user: AuthUser = Depends(get_current_user), db: 
 
 @router.get("/chat")
 def chat_history(
-    context: str = Query(pattern=r"^(guide|tutor:[0-9a-fA-F-]{36})$"),
+    context: str = Query(pattern=r"^(guide|tutor:[0-9a-fA-F-]{36}|coach:[0-9a-fA-F-]{36})$"),
     user: AuthUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:

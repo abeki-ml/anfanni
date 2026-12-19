@@ -26,7 +26,8 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Lesson, Module, Opportunity, Track
+from app.models import Lesson, Module, Opportunity, PortfolioProject, Track
+from app.course import main_video, chapters_of, clock
 from app.routes_learning import ordered_tracks
 from app.routes_opps import iso, select_events, sweep_if_due, time_is_known, visible
 
@@ -247,6 +248,15 @@ def search_events(db: Session, *, topic: str | None = None, when: str | None = N
     return ToolOutcome({"count": len(items), "results": items, "note": ONLY_THESE_NOTE if items else EMPTY_NOTE}, len(items), urls)
 
 
+def course_summary(db: Session, track_id: uuid.UUID) -> dict | None:
+    """The track's full-course video: its title, creator and chapters (with the summaries Faridat wrote, where she has written them)."""
+    video = main_video(db, track_id)
+    if video is None:
+        return None
+    chapters = [{"at": clock(c.start_seconds), "title": c.title, **({"summary": " ".join(c.summary.split())[:300]} if c.summary and c.summary.strip() else {})} for c in chapters_of(db, video.id)]
+    return {"title": video.title, "creator": video.creator, "chapters": chapters[:40]}
+
+
 def get_lessons(db: Session, *, track: str | None = None, **_: object) -> ToolOutcome:
     """Every track we offer RIGHT NOW (read from the database, beginner to advanced).
 
@@ -281,6 +291,9 @@ def get_lessons(db: Session, *, track: str | None = None, **_: object) -> ToolOu
         }
         if show:
             row["modules"] = modules
+            chapters = course_summary(db, item.id)
+            if chapters:
+                row["course_video"] = chapters
         tracks.append(row)
     note = (
         "These are ALL the tracks we offer today, from beginner to advanced. Recommend only these. If the learner asks for a subject that is "
@@ -355,8 +368,8 @@ def required_tool(message: str) -> str | dict | None:
 
 MD_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)")
 BARE_URL = re.compile(r"(?<!\]\()(?<![\w/@])(?:https?://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
-SITE_PAGES = {"/opportunities", "/opportunities?tab=events", "/tracks", "/guide", "/roadmap", "/profile", "/dashboard", "/onboarding"}
-UUID_PATH = re.compile(r"^/(lessons|opportunities)/([0-9a-fA-F-]{36})$")
+SITE_PAGES = {"/opportunities", "/opportunities?tab=events", "/tracks", "/guide", "/roadmap", "/profile", "/dashboard", "/onboarding", "/build", "/build/cv"}
+UUID_PATH = re.compile(r"^/(lessons|opportunities|build/projects)/([0-9a-fA-F-]{36})$")
 
 
 def _site_link_exists(db: Session, path: str) -> bool:
@@ -373,6 +386,8 @@ def _site_link_exists(db: Session, path: str) -> bool:
         return False
     if match.group(1) == "lessons":
         return db.get(Lesson, wanted) is not None
+    if match.group(1) == "build/projects":
+        return db.get(PortfolioProject, wanted) is not None
     return db.scalar(select(Opportunity.id).where(Opportunity.id == wanted, *visible())) is not None
 
 

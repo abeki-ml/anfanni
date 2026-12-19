@@ -1,0 +1,76 @@
+{
+ "videos": [
+  {
+   "track": "data-analysis",
+   "kind": "main",
+   "youtube_id": "PSNXoAs2FtQ",
+   "title": "Data Analyst Bootcamp for Beginners",
+   "creator": "freeCodeCamp.org (Alex Freberg)"
+  },
+  {
+   "track": "data-analysis",
+   "kind": "starter",
+   "youtube_id": "cWGQncQxaHI",
+   "title": "Learn Google Sheets",
+   "creator": "freeCodeCamp.org (Eamonn Cottrell)"
+  },
+  {
+   "track": "ai-automation-agents",
+   "kind": "main",
+   "youtube_id": "UIf-SlmMays",
+   "title": "n8n Tutorial – Zero to Hero Course",
+   "creator": "freeCodeCamp.org"
+  },
+  {
+   "track": "ai-engineering",
+   "kind": "main",
+   "youtube_id": "xZDB1naRUlk",
+   "title": "Development with Large Language Models Tutorial",
+   "creator": "freeCodeCamp.org"
+  },
+  {
+   "track": "ai-engineering",
+   "kind": "starter",
+   "youtube_id": "zjkBMFhNj_g",
+   "title": "Intro to Large Language Models",
+   "creator": "Andrej Karpathy"
+  },
+  {
+   "track": "ml-engineering",
+   "kind": "main",
+   "youtube_id": "i_LwzRVP7bg",
+   "title": "Machine Learning for Everybody",
+   "creator": "freeCodeCamp.org"
+  },
+  {
+   "track": "ml-engineering",
+   "kind": "extra",
+   "youtube_id": "aircAruvnKk",
+   "title": "But what is a neural network?",
+   "creator": "3Blue1Brown"
+  },
+  {
+   "track": "digital-marketing-ai",
+   "kind": "main",
+   "youtube_id": "mLe7qWYwRU4",
+   "title": "Digital Marketing Full Course FREE (2026)",
+   "creator": "Intellipaat"
+  },
+  {
+   "track": "digital-marketing-ai",
+   "kind": "extra",
+   "youtube_id": "xsVTqzratPs",
+   "title": "Complete SEO Course for Beginners",
+   "creator": "Ahrefs"
+  }
+ ],
+ "go_deeper": {
+  "digital-marketing-ai": [
+   {
+    "label": "HubSpot Academy: free “AI for Marketing” course",
+    "url": "https://academy.hubspot.com/",
+    "note": "Opens HubSpot Academy. Search for the free “AI for Marketing” course. (Faridat: replace this with the course's direct link after checking it.)"
+   }
+  ]
+ }
+}

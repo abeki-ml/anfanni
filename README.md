@@ -68,6 +68,29 @@ The app is built to feel quick on a phone and a slow connection. What was done, 
 - **On the website:** pages are downloaded only when needed (the first visit to the landing page is about half the size), the login library is downloaded only if someone is logged in or presses Log in, answers already loaded are shown again at once while a fresh copy is fetched in the background (`frontend/src/lib/useLoad.ts`), the next page is prepared while a finger or the mouse is over its link (`frontend/src/lib/prefetch.ts`), grey outlines show while data loads, and roadmap ticks appear before the server has saved them.
 - Measure the production build with `npm run build` and then `npm run preview` (the development server, `npm run dev`, is always slower).
 
+## Learn, Build Portfolio and certificates (Phase 15)
+
+The menu is **Learn | Build Portfolio | Opportunities | AI Guide**. A learner's journey: watch the track's course video and tick its chapters, build three practice projects with the AI Project Coach, publish a portfolio page and a CV, earn a certificate, then use the Opportunities Hub.
+
+**Before you demo, do these four things (about 30 minutes):**
+1. `python -m app.init_db` then `python -m app.seed` (from `backend/`): adds the new tables, the course videos and the 15 practice briefs.
+2. **Admin, Course videos:** each track's video starts with ONE placeholder chapter ("Full course video"), because I could not open YouTube to read the real chapter lists. Open the video on YouTube, copy the chapter lines from its description, paste them, press *Read the chapters*, write a 2 to 3 line summary for each chapter after watching, and save. The AI tutor repeats those summaries, so write only what the chapter really covers.
+3. **Admin, Project briefs:** every brief starts as *not verified* and is hidden from learners and the AI. Open each brief's links, fix any that do not work, tick "I opened every link and it works" and save. The links I seeded are the home pages of well-known public sources (Kaggle, World Bank, NBS Nigeria, UCI, Hugging Face, n8n, scikit-learn and similar), but I could not open them from here, so check them all.
+4. **Supabase Storage** (for project screenshots): in Supabase, open *SQL editor* and run:
+```sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('project-screenshots', 'project-screenshots', true, 2097152, array['image/png','image/jpeg','image/webp','image/gif'])
+on conflict (id) do nothing;
+create policy "learners upload into their own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'project-screenshots' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "anyone can view project screenshots" on storage.objects for select using (bucket_id = 'project-screenshots');
+```
+Without this, everything works except attaching a screenshot.
+
+Also: the "go deeper" link for Digital Marketing points to the HubSpot Academy home page, because I did not have the direct link to the "AI for Marketing" course. Replace it in the `tracks` row (`go_deeper`) or in `backend/seed/course_videos.json` before you re-seed a fresh database.
+
+**Certificates:** a learner gets one when all chapters are ticked, every track quiz is passed (60%+) and the capstone project is **approved by you** (Admin, Capstones and certificates). The certificate page `/certificates/<ID>` prints as A4 landscape (browser Print, Save as PDF). `/verify/<ID>` is public and shows only the name, track, date and valid or revoked. You can correct a name, revoke or restore a certificate in Admin.
+
 ## Run it on your computer
 
 You need **Node.js** and **Python 3**. Use two terminals.
@@ -79,7 +102,7 @@ python3 -m venv .venv                  # first time only
 source .venv/bin/activate              # every new terminal (Windows: .venv\Scripts\activate)
 pip install -r requirements.txt        # first time only
 python -m app.init_db                  # create or update the tables and speed indexes (safe to repeat)
-python -m app.seed                     # load lessons, quizzes, projects, the mentor card, and 39 UNVERIFIED opportunities
+python -m app.seed                     # load lessons, quizzes, the course videos, 15 practice project briefs (unverified), the mentor card, and 39 UNVERIFIED opportunities
 uvicorn app.main:app --reload --port 8000
 ```
 

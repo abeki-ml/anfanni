@@ -42,12 +42,12 @@ afterEach(() => {
 })
 
 async function ask(question: string) {
-  const box = await screen.findByLabelText(/your message to the career guide/i)
+  const box = await screen.findByLabelText(/your message to the ai guide/i)
   fireEvent.change(box, { target: { value: question } })
   fireEvent.click(screen.getByRole('button', { name: /send message/i }))
 }
 
-describe('Career Guide chat', () => {
+describe('AI Guide chat', () => {
   it('sends the question to the streaming endpoint and shows the answer', async () => {
     renderApp('/guide', loggedInAs(learner))
     await ask('Which track suits me?')
@@ -142,7 +142,7 @@ describe('Career Guide chat', () => {
 
   it('does not send a one-letter message', async () => {
     renderApp('/guide', loggedInAs(learner))
-    const box = await screen.findByLabelText(/your message to the career guide/i)
+    const box = await screen.findByLabelText(/your message to the ai guide/i)
     fireEvent.change(box, { target: { value: 'a' } })
     expect(screen.getByRole('button', { name: /send message/i }).hasAttribute('disabled')).toBe(true)
   })

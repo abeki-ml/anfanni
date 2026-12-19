@@ -8,6 +8,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import {
   Briefcase,
   GraduationCap,
+  Hammer,
   House,
   Moon,
   ShieldCheck,
@@ -24,11 +25,10 @@ type NavItem = { to: string; label: string; icon: LucideIcon }
 
 // One list feeds BOTH the sidebar and the phone's bottom bar.
 const navItems: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: House },
   { to: '/tracks', label: 'Learn', icon: GraduationCap },
-  { to: '/guide', label: 'Career Guide', icon: Sparkles },
+  { to: '/build', label: 'Build Portfolio', icon: Hammer },
   { to: '/opportunities', label: 'Opportunities', icon: Briefcase },
-  { to: '/profile', label: 'Profile', icon: UserRound },
+  { to: '/guide', label: 'AI Guide', icon: Sparkles },
 ]
 
 // The menu is the same list for everyone, plus "Admin" ONLY for admins.
@@ -38,9 +38,9 @@ function useNavItems(): NavItem[] {
   return profile?.role === 'admin' ? [...navItems, { to: '/admin', label: 'Admin', icon: ShieldCheck }] : navItems
 }
 
-function Logo() {
+function Logo({ to = '/' }: { to?: string }) {
   return (
-    <Link to="/" className="flex items-center gap-2 rounded-lg text-xl font-semibold text-ink">
+    <Link to={to} className="flex items-center gap-2 rounded-lg text-xl font-semibold text-ink">
       <img src="/favicon.svg" alt="" className="h-7 w-7" />
       Àǹfààní
     </Link>
@@ -80,13 +80,13 @@ export function AppLayout() {
   const items = useNavItems()
   const { session } = useAuth()
   return (
-    <div className="min-h-screen lg:pl-60">
+    <div className="min-h-screen lg:pl-60 print:pl-0">
       <SkipLink />
 
       {/* Sidebar: laptops only (hidden below the "lg" breakpoint, 1024px). */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 print:!hidden flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
         <div className="px-2 py-2">
-          <Logo />
+          <Logo to={session ? '/dashboard' : '/'} />
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {items.map(({ to, label, icon: Icon }) => (
@@ -107,12 +107,21 @@ export function AppLayout() {
       </aside>
 
       {/* Top bar */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:justify-end lg:px-8">
+      <header className="sticky top-0 z-30 print:hidden flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:justify-end lg:px-8">
         <div className="lg:hidden">
-          <Logo />
+          <Logo to={session ? '/dashboard' : '/'} />
         </div>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <ThemeToggle />
+          {session && (
+            <Link
+              to="/dashboard"
+              aria-label="Your dashboard"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+            >
+              <House aria-hidden="true" className="h-5 w-5" />
+            </Link>
+          )}
           {session ? (
             <Link
               to="/profile"
@@ -140,7 +149,7 @@ export function AppLayout() {
       <nav
         aria-label="Main"
         style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid print:hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -168,7 +177,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line bg-surface print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2 sm:px-6">
           <Logo />
           <div className="ml-auto flex items-center gap-1">
@@ -193,7 +202,7 @@ export function PublicLayout() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-line py-6 text-sm text-muted">
+      <footer className="border-t border-line py-6 text-sm text-muted print:hidden">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 sm:flex-row sm:justify-between sm:px-6">
           <span>Àǹfààní. Built in Ilorin for young people in Kwara State.</span>
           <Link to="/privacy" className="underline underline-offset-2 hover:text-ink">

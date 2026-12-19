@@ -15,5 +15,8 @@ PyJWT[crypto]~=2.15.1         # checks the login tokens (JWTs) that Supabase giv
 # Phase 4+: calls to other websites (Groq AI, WhatsApp, "add from a link"). Also what FastAPI's TestClient needs.
 httpx2~=2.18.1                # imported as "httpx2" (replaces the older "httpx")
 
+# Phase 15: the QR code on certificates (small, pure Python, no other packages needed)
+segno~=1.6.6                  # draws the QR code that links to the certificate's verify page
+
 # Only for running tests (safe to leave installed everywhere):
 pytest~=9.2.0

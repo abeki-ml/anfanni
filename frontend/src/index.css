@@ -206,3 +206,51 @@
 .md th {
   font-weight: 600;
 }
+
+/* ---------- Printing (certificate and CV) ---------- */
+/* The certificate and the CV are saved as PDF with the browser's own print window. These rules remove the website's own
+   frame, make the paper white and keep everything readable in black and white. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  .cert-sheet {
+    break-inside: avoid;
+    border-color: #000 !important;
+  }
+  .cv-sheet h2 {
+    break-after: avoid;
+  }
+  .cv-item {
+    break-inside: avoid;
+  }
+}
+
+/* The CV: one column, plain headings, nothing a CV-reading program could trip on. */
+.cv-sheet h2 {
+  margin-top: 1rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid #000;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cv-sheet ul {
+  margin: 0.125rem 0 0.25rem 1.25rem;
+  list-style: disc;
+}
+.cv-sheet .cv-item {
+  margin-top: 0.5rem;
+}

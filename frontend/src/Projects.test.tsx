@@ -47,6 +47,7 @@ beforeEach(() => {
         return portfolioStatus === 200
           ? new Response(
               JSON.stringify({ name: 'Aisha Bello', username: 'aisha', bio: 'I build small AI helpers.', track: 'AI Engineering', is_public: true, is_owner: false, lessons_completed: 4,
+                headline: null, target_role: null, links: { github: null, linkedin: null }, self_skills: [], case_studies: [], certificates: [], contact: null,
                 skills: [{ name: 'rag', level: 'intermediate', evidence: { project: 'AI assistant for a Kwara business', score: 80, link: null } }],
                 projects: [{ project: 'AI assistant for a Kwara business', score: 80, link: 'https://github.com/aisha/bot', summary: 'A solid first version.', label: 'AI review' }] }),
               { status: 200 },

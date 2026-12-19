@@ -9,7 +9,7 @@ export default function Guide() {
   return (
     <>
       <PageHeader
-        title="Career Guide"
+        title="AI Guide"
         subtitle="Ask any question about tech, learning or careers. For opportunities and events it checks only listings a person has verified, and tells you when it finds nothing."
       />
       <div className="flex max-w-3xl flex-col gap-6">
@@ -17,7 +17,7 @@ export default function Guide() {
           tall
           context="guide"
           send={streamGuide}
-          label="Career Guide"
+          label="AI Guide"
           placeholder="Ask a question, for example: which track suits me?"
           intro={<p>Try one of these, or ask your own question.</p>}
           suggestions={[

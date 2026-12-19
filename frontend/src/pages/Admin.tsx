@@ -5,6 +5,7 @@ import { ExternalLink as ExternalIcon, FileSearch, ShieldAlert } from 'lucide-re
 import {
   Badge, Button, ButtonLink, Card, CheckboxField, EmptyState, ErrorState, LoadingState, Notice, PageHeader, Segmented, TextAreaField, TextField,
 } from '../components/ui'
+import { ApprovalsPanel, BriefsPanel, CoursePanel } from '../components/AdminCourse'
 import { MentorsPanel, OverviewPanel, ReviewsPanel, UsersPanel, VideosPanel, WhatsappPanel } from '../components/AdminPanels'
 import { OpportunityEditor } from '../components/OpportunityEditor'
 import { blankForm, formFromDraft, formFromOpportunity, type FormState } from '../lib/opportunityForm'
@@ -15,7 +16,7 @@ import {
 import { TYPE_LABELS, formatChecked, formatDay } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 
-type Tab = 'overview' | 'items' | 'link' | 'mentors' | 'reviews' | 'users' | 'videos' | 'whatsapp'
+type Tab = 'overview' | 'items' | 'link' | 'mentors' | 'reviews' | 'users' | 'videos' | 'whatsapp' | 'course' | 'briefs' | 'approvals'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'items', label: 'Opportunities and events' },
@@ -24,6 +25,9 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'reviews', label: 'Project reviews' },
   { value: 'users', label: 'Learners' },
   { value: 'videos', label: 'Lesson videos' },
+  { value: 'course', label: 'Course videos' },
+  { value: 'briefs', label: 'Project briefs' },
+  { value: 'approvals', label: 'Capstones and certificates' },
   { value: 'whatsapp', label: 'WhatsApp' },
 ]
 
@@ -252,6 +256,9 @@ function AdminTools() {
       {tab === 'reviews' && <ReviewsPanel />}
       {tab === 'users' && <UsersPanel />}
       {tab === 'videos' && <VideosPanel />}
+      {tab === 'course' && <CoursePanel />}
+      {tab === 'briefs' && <BriefsPanel />}
+      {tab === 'approvals' && <ApprovalsPanel />}
       {tab === 'whatsapp' && <WhatsappPanel />}
     </div>
   )

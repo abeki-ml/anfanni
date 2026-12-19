@@ -74,7 +74,15 @@ function makeFrontDesk(address: string, anonKey: string) {
       return (await load()).auth.signOut(options)
     },
   }
-  return { auth }
+  // Only for a learner's own project screenshots (images, up to 2 MB). The rules about who may write where are in the database (see README).
+  const storage = {
+    from: (bucket: string) => ({
+      async upload(path: string, file: File, options: { contentType: string; upsert: boolean }) {
+        return (await load()).storage.from(bucket).upload(path, file, options)
+      },
+    }),
+  }
+  return { auth, storage }
 }
 
 // null = not set up. The login page then shows a clear message instead of crashing.

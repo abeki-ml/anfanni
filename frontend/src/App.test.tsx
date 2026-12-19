@@ -42,7 +42,34 @@ const fakeAnswers: Record<string, unknown> = {
   '/api/events?when=week': { dated: [], watch: [] },
   '/api/communities': [],
   '/api/admin/opportunities': [],
-  '/api/portfolio/aisha': { name: 'Aisha Bello', username: 'aisha', bio: null, track: null, skills: [], projects: [], lessons_completed: 0, is_public: true, is_owner: false },
+  '/api/admin/stats': {
+    impact: {}, attention: { drafts: [], draft_count: 0, closing_soon: [], needs_recheck: [], stale_after_days: 30, failed_messages: 0, submissions_to_review: 0 },
+    ai_usage: { requests_today: 0, from_backup_model: 0, daily_limit: null, left_after_last_call: null, backup_model_set: false }, services: {},
+  },
+  '/api/portfolio/aisha': {
+    name: 'Aisha Bello', username: 'aisha', bio: null, track: null, skills: [], projects: [], lessons_completed: 0, is_public: true, is_owner: false,
+    headline: null, target_role: null, links: { github: null, linkedin: null }, self_skills: [], case_studies: [], certificates: [], contact: null,
+  },
+  '/api/tracks/data-analysis/course': {
+    track: { slug: 'data-analysis', title: 'Data Analysis' }, progress: { done: 0, total: 1, percent: 0, continue_from: null, complete: false }, go_deeper: [],
+    videos: [{ id: 'v1', kind: 'main', youtube_id: 'PSNXoAs2FtQ', title: 'Data Analyst Bootcamp for Beginners', creator: 'freeCodeCamp.org', embeddable: true, watch_url: 'https://www.youtube.com/watch?v=PSNXoAs2FtQ',
+      chapters: [{ id: 'c1', position: 1, title: 'Full course video', start_seconds: 0, summary: null, done: false }] }],
+  },
+  '/api/tracks/data-analysis/certificate': { items: [], eligible: false, certificate: null, profile_name: 'Aisha Bello' },
+  '/api/build': {
+    roles: [{ slug: 'data-analyst', title: 'Data Analyst', track_slug: 'data-analysis', employers_look_for: ['Clear answers from data.'] }], target_role: null, suggested_role: null, role: null,
+    milestones: [], setup_guide_md: '', guides: { github_profile: 'g', linkedin: 'l', interview: 'i' },
+    profile: { headline: '', github_url: '', linkedin_url: '', skills: [], show_contact: false, bio: '', portfolio_public: false, username: 'aisha' },
+  },
+  '/api/build/cv': { saved: false, cv: { name: 'Aisha Bello', email: 'aisha@example.com', phone: '', location: 'Kwara State, Nigeria', github: '', linkedin: '', summary: '', skills: [], projects: [], certificates: [], education: [], experience: [], volunteering: [] } },
+  '/api/build/projects/b1': {
+    id: 'b1', status: 'in_progress', milestones: [{ key: 'requirements', title: 'Requirements', done: false }], milestones_done: 0, repo_url: null, live_url: null, description: null,
+    screenshot_url: null, screenshot_path: null, review: null, admin_note: null, counts_for_portfolio: false, case_study: null, case_study_draft: null, case_study_approved: false,
+    setup_guide_md: '## Set up', coach_history: [],
+    brief: { id: 'br1', role: 'data-analyst', level: 'beginner', level_label: 'Beginner', title: 'Retail sales dashboard', client: 'A store (practice scenario, not a real company)', est_hours: 8, skills: ['Charts'], tools: ['Sheets'],
+      problem: 'P', why_it_matters: 'W', resources: [], deliverables: ['D'], acceptance: ['A'], practice_note: 'This is a practice scenario. The client is not a real company.' },
+  },
+  '/api/verify/ANF-AAAA-BBBB': { code: 'ANF-AAAA-BBBB', full_name: 'Aisha Bello', track: 'Data Analysis', track_slug: 'data-analysis', issued_at: '2026-12-18', status: 'issued', valid: true, issued_by: 'Àǹfààní', signed_by: 'Faridat Akindele', signed_title: 'Founder' },
   '/api/projects/abc': { id: 'abc', title: 'AI assistant for a Kwara business', brief_md: 'Build it.', rubric: [{ criterion: 'Working app', max_points: 100, description: 'Runs.' }], skills_verified: ['rag'], track: { slug: 'ai-engineering', title: 'AI Engineering' }, pass_mark: 70, submissions: [] },
   '/api/onboarding': { skills: [], goals: [], interests: [], device_access: null, free_text: null, recommended: null, ai_available: false },
   '/api/dashboard': {
@@ -91,15 +118,20 @@ const openPages: [string, RegExp][] = [
   ['/opportunities', /^opportunities$/i],
   ['/opportunities/abc', /^outreachy internships$/i],
   ['/design', /design system/i],
+  ['/verify/ANF-AAAA-BBBB', /^check a certificate$/i],
+  ['/certificates/ANF-AAAA-BBBB', /^your certificate$/i],
 ]
 
 const membersPages: [string, RegExp][] = [
   ['/dashboard', /^welcome, aisha$/i],
-  ['/guide', /career guide/i],
+  ['/guide', /ai guide/i],
   ['/onboarding', /find your track/i],
   ['/lessons/abc', /^what an ai engineer does$/i],
   ['/projects/abc', /^ai assistant for a kwara business$/i],
   ['/roadmap', /^my roadmap$/i],
+  ['/build', /^build portfolio$/i],
+  ['/build/cv', /^your cv$/i],
+  ['/build/projects/b1', /^retail sales dashboard$/i],
   ['/profile', /your profile/i],
   ['/admin', /^admin$/i],
 ]
@@ -151,16 +183,16 @@ describe('routes', () => {
 })
 
 describe('navigation', () => {
-  it('lists the five main places for learners (sidebar and phone bar)', () => {
+  it('lists the four main places for learners (sidebar and phone bar)', () => {
     renderApp('/dashboard', loggedInAs(learner))
-    for (const name of ['Dashboard', 'Learn', 'Career Guide', 'Opportunities', 'Profile']) {
+    for (const name of ['Learn', 'Build Portfolio', 'Opportunities', 'AI Guide']) {
       expect(screen.getAllByRole('link', { name }).length).toBe(2)
     }
   })
 
   it('marks the current page in the navigation', () => {
     renderApp('/guide', loggedInAs(learner))
-    const links = screen.getAllByRole('link', { name: 'Career Guide' })
+    const links = screen.getAllByRole('link', { name: 'AI Guide' })
     expect(links.every((link) => link.getAttribute('aria-current') === 'page')).toBe(true)
   })
 

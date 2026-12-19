@@ -853,6 +853,66 @@ The one big file became: `vendor` 257 KB (81 KB squeezed; React and the router, 
 
 ---
 
+## Phase 15: Learn, Build Portfolio and certificates — requested by Faridat, 19 Dec 2026
+
+### Step 15.1 (course videos, certificate, Build Portfolio, Project Coach, public portfolio, CV)
+**Faridat asked:** a new main menu (Learn | Build Portfolio | Opportunities | AI Guide); Part 1: one full-course YouTube video per track (youtube-nocookie, creator credited) with chapters that jump the player and can be ticked, a progress bar and "Continue from chapter X", a stored 2 to 3 line summary per chapter for the AI tutor, a "Watch on YouTube" fallback, a lazy player and a "Next step: Build your portfolio" button; Part 2: a printable certificate (needs all chapters + quiz 60%+ + capstone approved by admin; the learner confirms the name once and it is then locked; ID, QR, verify page, A4 landscape print, revoke); Part 3: Build Portfolio in six steps (target role, 3 industry projects per role as verified practice briefs, an AI Project Coach with three tools, AI review, case studies, public portfolio page, ATS-friendly CV); tests; README and demo script; a short test checklist.
+
+**What I did, in plain words:** think of the platform as one journey. *Learn* gives you the course video and a tick-list of chapters. *Build Portfolio* gives you three real-job-style practice projects for your role, a coach that gives hints, and then a portfolio page and a CV made from what you really did. A *certificate* is the receipt that you did the course, the quizzes and an approved capstone, and anyone can check it on a public page.
+
+**Files created:**
+- `backend/app/roles.py`: the five roles (each linked to a track), "what employers look for", the 7 milestones, the setup guide, the GitHub/LinkedIn/interview guides.
+- `backend/app/course.py`: chapter-list parser, progress, chapter summaries for the AI, the certificate rules (3 requirements), name cleaning, certificate codes (ANF-XXXX-XXXX, no look-alike characters).
+- `backend/app/routes_course.py`: course and tick endpoints, certificate status/issue, the public `/api/verify/<code>` and its QR code (SVG, made by the small `segno` library), admin routes for chapters, videos, certificate name fix, revoke, restore.
+- `backend/app/routes_build.py`: the Build Portfolio hub, briefs, projects, milestones, AI review, case study, LinkedIn draft, public-portfolio details, CV (merge of saved edits and pre-fill, AI summary and bullets), admin routes for briefs and capstone approval. Includes the code guard that deletes any sentence with a number that is not in the learner's facts.
+- `backend/app/ai_coach.py`: the Project Coach prompt and its three tools (`get_project_briefs`, `get_my_project`, `update_milestone`), bound in code to the learner's own project.
+- `backend/seed/course_videos.json` (the video ids you gave me), `backend/seed/project_briefs.json` (15 full briefs).
+- `backend/tests/test_course.py`, `backend/tests/test_build.py`; `frontend/src/Course.test.tsx`, `frontend/src/Build.test.tsx`.
+- `frontend/src/components/Course.tsx` (player, chapters, progress, certificate panel), `frontend/src/components/AdminCourse.tsx` (three admin tabs), `frontend/src/pages/Build.tsx`, `BuildProject.tsx`, `Cv.tsx`, `Certificate.tsx` (certificate and verify pages), `frontend/src/lib/screenshots.ts`.
+
+**Files changed:**
+- `backend/app/models.py`: new tables `track_videos`, `video_chapters`, `chapter_progress`, `certificates`, `project_briefs`, `portfolio_projects`, `portfolio_profiles`, a `go_deeper` column on `tracks`, and indexes. `backend/app/init_db.py`: adds the new column to an existing database.
+- `backend/app/ai.py`: the agent loop can take another set of tools (used by the coach); the tutor prompt gets the chapter summaries; the Career Guide prompt now sends "what should I build / how do I get a job" learners to Build Portfolio. `backend/app/ai_tools.py`: `get_lessons(track=...)` also returns that track's course chapters; `/build`, `/build/cv` and `/build/projects/<id>` are allowed links.
+- `backend/app/routes_projects.py`: the public portfolio answer now also carries headline, links, approved case studies, valid certificates and (only if chosen) an email. `backend/app/routes_ai.py`: chat history accepts `coach:<id>`. `backend/app/seed.py`, `backend/app/main.py`, `backend/requirements.txt` (`segno`).
+- Frontend: `Layout.tsx` (new menu; the logo and a house icon go to the dashboard; the frame is hidden when printing), `App.tsx`, `lazyPages.ts`, `Tracks.tsx` (course on the track page; the old per-track capstone block is replaced by "Next step"), `Portfolio.tsx`, `Guide.tsx` ("AI Guide"), `Admin.tsx`, `api.ts`, `supabase.ts` (an upload door for screenshots), `index.css` (print rules), and the tests that mention the old menu names or the portfolio shape.
+- `README.md`, `AGENTS.md`, `AGENT_BRIEF.md` (Section 12.3c and the demo script in Section 20).
+
+**Commands Faridat must run:**
+1. From `backend/` with the environment active: `pip install -r requirements.txt` (adds `segno`, the QR drawing library). Expected: it installs `segno` and nothing else is new.
+2. `python -m app.init_db` then `python -m app.seed`. Expected: "Done. 24 tables are ready…", then "Course videos: 9 videos, 5 chapters" and "Practice project briefs added … 15". Safe to repeat.
+3. Supabase, SQL editor: run the Storage SQL in the README section "Learn, Build Portfolio and certificates" (screenshots only). 
+4. In Admin: *Course videos* (paste the real chapter list for each track and write the summaries), *Project briefs* (open every link, then tick "I opened every link and it works" on each brief), later *Capstones and certificates*.
+5. Restart `uvicorn app.main:app --reload --port 8000`; in `frontend/` run `npm run dev` if it is not running.
+
+**Decisions (and why):**
+- **I could not open YouTube from here** (no internet for web pages), so I did NOT write chapter times or chapter summaries from memory: that would break the data-honesty rule. Instead each main video starts with ONE honest chapter, "Full course video" from 0:00, so ticking, progress and the certificate work today; Admin, Course videos replaces it with the real list (paste the description lines; summaries are yours to write). The AI is given only summaries that exist.
+- The video ids and creator names are exactly the ones in your message. I could not check that each video exists or allows embedding. If one does not, the player shows "Watch on YouTube" (YouTube's own error message is detected), and Admin can switch embedding off.
+- "Quiz passed" means: every lesson quiz in the track passed with at least 60% (the track needs at least one quiz). I did not write a new "final quiz" because it would have to be questions about videos I could not watch.
+- The capstone for a certificate is the **capstone brief of the learner's role**, mapped to the track (Data Analyst to Data Analysis, and so on), and it must be in status *approved* by an admin. A capstone the AI calls "ready" does not count until you approve it.
+- **Seed briefs are unverified**, as the project rule says, and their client is always marked as a practice scenario. Their resource links are home pages of well-known public sources; I could not open them. Nothing specific (a dataset page, a statistic) was invented. The learner and the AI see only verified briefs; the admin form refuses a brief whose client is not marked as a practice scenario or whose links are not https.
+- **"Ready" is decided by our code**, not the AI: the AI answers met / not met for each acceptance criterion and at least 80% must be met. The review says plainly that the AI cannot open code.
+- **AI drafts cannot invent numbers:** after the AI writes a case study, CV summary, CV bullets or LinkedIn text, any sentence with a number that is not in the learner's own facts is removed by code, and the learner edits and approves.
+- The Project Coach is the same AI loop as the Career Guide with its own prompt and three tools; the tools ignore any project id the AI writes and use the learner's current project, so it cannot read someone else's.
+- QR codes: drawn on the server with `segno` (small, pure Python, no other packages), instead of a bigger frontend library or a paid service.
+- Screenshots go from the browser straight to a Supabase Storage bucket (images only, 2 MB, own folder); the backend accepts only a path that starts with the learner's own id. I chose this over sending files through the backend to keep the backend small.
+- Menu: exactly the four items you listed. Dashboard and Profile are still reachable from the logo and two icons in the top bar. The old per-track capstone page (`/projects/:id`) and its API still exist and are tested but are no longer linked: the new Build Portfolio replaces them.
+- Rate limit and Groq limits: the coach, reviews and drafts use the same hourly limit, retries and backup model as the rest of the AI (Phase 14).
+
+**Errors and fixes:**
+- `pip download segno` (a command I ran to test the network) left a file in the project folder; I moved it out to my scratch folder and installed from there. Nothing was deleted.
+- Certificate-code alphabet still contained the letter L (a look-alike for 1/I). A test caught it; removed.
+- A new type name `Review` clashed with the existing one in `api.ts`; renamed the new one `PortfolioReview`.
+- The project page refreshed itself after a submission and could have thrown away the coach chat; it now keeps its own state.
+- Several older tests needed the new public-portfolio fields, the new menu names and a stats fixture; updated (not removed).
+
+**My own runs (not Faridat's checks):** backend `pytest` 680 passed; frontend `npm test` 213 passed; `tsc`, `lint` and `npm run build` clean; `python -m app.ai_eval --check-data` passed earlier in the day and the AI evaluation was not run (it uses your Groq key). I also ran `init_db` (twice) and `seed` (twice) and a full walk-through (chapters, ticks, role, project, admin approval, quizzes, certificate, verify, QR, public portfolio, CV, admin stats) against a throwaway PostgreSQL 17 in Docker that I started and stopped; none of it touched your Supabase. I did not open a real browser, so printing (Save as PDF) layout was not seen by me.
+
+**How Faridat checked it:** _(left empty for Faridat)_
+
+**Things the AI got wrong or I changed:** _(Faridat to fill in)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

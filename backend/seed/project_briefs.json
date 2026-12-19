@@ -1,0 +1,825 @@
+{
+ "_note": "Practice briefs. Every client is a practice scenario. Seeded as is_verified=false: an admin opens every link and verifies each brief before learners or the AI can see it.",
+ "briefs": [
+  {
+   "role": "data-analyst",
+   "level": "beginner",
+   "title": "Retail sales dashboard",
+   "client": "A small retail store in Ilorin (practice scenario, not a real company)",
+   "problem": "The owner records every sale in a notebook and a spreadsheet but cannot say which products earn the most, which days are busiest, or whether sales are growing. She wants one dashboard she can open every Monday.",
+   "why_it_matters": "Small shops make stock and staffing decisions every week. A clear dashboard replaces guesswork with evidence, and it is the most common first task a junior analyst is given.",
+   "resources": [
+    {
+     "label": "Kaggle Datasets (public data, free account)",
+     "url": "https://www.kaggle.com/datasets",
+     "note": "Search for the topic. Check each dataset's licence and description before you use it."
+    },
+    {
+     "label": "Google Sheets help",
+     "url": "https://support.google.com/docs",
+     "note": "Pivot tables, charts and formulas."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A public GitHub repository with a good README",
+    "A dashboard (Google Sheets, Excel or Power BI file) with at least 4 charts: sales over time, top products, sales by day of week, and one of your own choice",
+    "A one-page summary (5 bullet points) for the owner, in plain English",
+    "A note listing every data cleaning step you did"
+   ],
+   "acceptance": [
+    "Data is cleaned: no duplicate rows, dates in one format, missing values handled and explained",
+    "Every chart has a title, labelled axes and a one-line takeaway",
+    "The summary answers: what sells most, when is it busiest, are sales growing",
+    "The README explains where the data came from. If you made practice data yourself, it says so clearly",
+    "Another person can open the dashboard and understand it without help"
+   ],
+   "tools": [
+    "Google Sheets or Excel",
+    "Optional: Power BI or Looker Studio",
+    "GitHub"
+   ],
+   "skills": [
+    "Data cleaning",
+    "Pivot tables",
+    "Charts and dashboards",
+    "Summarising findings"
+   ],
+   "est_hours": 8
+  },
+  {
+   "role": "data-analyst",
+   "level": "intermediate",
+   "title": "SQL customer analysis",
+   "client": "A shop that sells online, based in Kwara (practice scenario, not a real company)",
+   "problem": "The shop has customer and order data but nobody can answer simple questions: who are the repeat customers, which customers spent the most, and which month had the most new customers. The owner wants answers she can act on.",
+   "why_it_matters": "Almost every company keeps its data in a database, and SQL is the skill that appears most often in analyst job descriptions.",
+   "resources": [
+    {
+     "label": "Kaggle Datasets (public data, free account)",
+     "url": "https://www.kaggle.com/datasets",
+     "note": "Search for the topic. Check each dataset's licence and description before you use it."
+    },
+    {
+     "label": "SQLite documentation",
+     "url": "https://www.sqlite.org/docs.html",
+     "note": "A free database that needs no server."
+    },
+    {
+     "label": "DB Browser for SQLite",
+     "url": "https://sqlitebrowser.org/",
+     "note": "A free tool to open and query a SQLite database."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A public GitHub repository with the SQL file(s) and a README",
+    "At least 8 SQL queries using JOIN, GROUP BY, HAVING and a date function, each with a comment saying what business question it answers",
+    "A short report (one page) with the three most useful findings and a recommendation",
+    "A small diagram or table describing the tables you used"
+   ],
+   "acceptance": [
+    "Queries run without errors on a fresh copy of the database",
+    "Each query has a plain-English question above it and a screenshot or table of its result",
+    "At least one query joins two or more tables",
+    "The report separates facts (what the data shows) from suggestions (what the owner could do)",
+    "The README tells a reader how to recreate the database and run the queries"
+   ],
+   "tools": [
+    "SQL (SQLite or PostgreSQL)",
+    "DB Browser for SQLite",
+    "GitHub"
+   ],
+   "skills": [
+    "SQL",
+    "Joins and aggregation",
+    "Business questions",
+    "Reporting"
+   ],
+   "est_hours": 12
+  },
+  {
+   "role": "data-analyst",
+   "level": "capstone",
+   "title": "Food and market price trends in Nigeria",
+   "client": "A community group that follows food prices in Kwara (practice scenario, not a real company)",
+   "problem": "The group wants to understand how the prices of common foods have changed over time and which foods change the most. They need a clear analysis with charts and a short report they can share with members.",
+   "why_it_matters": "Food prices affect every household. Showing a trend honestly, with its data source and limits, is exactly what employers ask a data analyst to do.",
+   "resources": [
+    {
+     "label": "Humanitarian Data Exchange",
+     "url": "https://data.humdata.org/",
+     "note": "Public datasets. Search for Nigeria food prices and read the data's own description and date range."
+    },
+    {
+     "label": "National Bureau of Statistics (Nigeria)",
+     "url": "https://nigerianstat.gov.ng/",
+     "note": "Official Nigerian statistics and reports."
+    },
+    {
+     "label": "World Bank Open Data",
+     "url": "https://data.worldbank.org/",
+     "note": "Free country-level data. Always note the source and year."
+    },
+    {
+     "label": "pandas documentation",
+     "url": "https://pandas.pydata.org/docs/",
+     "note": "The Python library for tables of data."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A public GitHub repository with a Jupyter notebook (or Python scripts) and a README",
+    "At least 4 charts, including a trend over time and a comparison between foods or places",
+    "A report or short presentation (3 to 5 slides or one page) for the group, in plain English",
+    "A clear 'Data and limits' section: the source, the dates covered, missing data and what the data cannot tell us"
+   ],
+   "acceptance": [
+    "The data source is named with a link and the date range you used",
+    "Cleaning steps are shown in the notebook and explained",
+    "Charts are readable and every claim in the report is backed by a chart or a number from the data",
+    "The report does not claim a cause it cannot prove (for example 'prices rose because of X') unless a source is cited",
+    "The notebook runs from top to bottom on a fresh computer; the README says how"
+   ],
+   "tools": [
+    "Python",
+    "pandas",
+    "matplotlib or seaborn",
+    "Jupyter or Google Colab",
+    "GitHub"
+   ],
+   "skills": [
+    "Python for data",
+    "Data cleaning",
+    "Time-series charts",
+    "Writing a report for non-technical readers"
+   ],
+   "est_hours": 20
+  },
+  {
+   "role": "ai-automation-specialist",
+   "level": "beginner",
+   "title": "Lead capture and auto-reply workflow",
+   "client": "A small photography business in Ilorin (practice scenario, not a real company)",
+   "problem": "People ask about prices through a website form, but the owner replies late and forgets to write down who asked. She wants every enquiry saved in one place and a polite reply sent straight away.",
+   "why_it_matters": "Slow replies lose customers. This is one of the most common small-business automations and shows you can connect a form, a spreadsheet and email.",
+   "resources": [
+    {
+     "label": "n8n documentation",
+     "url": "https://docs.n8n.io/",
+     "note": "How to build workflows, with examples of each node."
+    },
+    {
+     "label": "n8n",
+     "url": "https://n8n.io/",
+     "note": "The workflow tool. Check its current free or self-hosted options before you start."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A workflow that starts when a form is submitted, saves the lead in a spreadsheet and sends an automatic reply email",
+    "A screenshot of the workflow and a short video or GIF of it running (optional but strong)",
+    "An exported copy of the workflow (JSON) in a GitHub repository, with all secrets removed",
+    "A README explaining the steps, the tools and how to set it up"
+   ],
+   "acceptance": [
+    "The workflow runs from start to finish with a test submission",
+    "The reply email uses the person's name and does not promise anything the business has not said (no invented prices or dates)",
+    "Errors are handled: for example a missing email address does not crash the workflow",
+    "No passwords or API keys are in the repository",
+    "The README has a diagram or numbered list of every step"
+   ],
+   "tools": [
+    "n8n",
+    "A form tool or webhook",
+    "Google Sheets",
+    "Email",
+    "GitHub"
+   ],
+   "skills": [
+    "Workflow design",
+    "Webhooks and forms",
+    "Spreadsheet integration",
+    "Error handling"
+   ],
+   "est_hours": 8
+  },
+  {
+   "role": "ai-automation-specialist",
+   "level": "intermediate",
+   "title": "AI email summariser into a sheet",
+   "client": "A small logistics office in Kwara (practice scenario, not a real company)",
+   "problem": "The office receives many long emails every day. Staff waste time reading them to find the sender's request and deadline. They want each email summarised in two lines and logged in a sheet with the sender, the request and a priority.",
+   "why_it_matters": "Using an AI model inside an automation is the core skill of this role. You must also show you check the AI's work and handle cases where it is wrong.",
+   "resources": [
+    {
+     "label": "n8n documentation",
+     "url": "https://docs.n8n.io/",
+     "note": "How to build workflows, with examples of each node."
+    },
+    {
+     "label": "Groq documentation",
+     "url": "https://console.groq.com/docs",
+     "note": "A free-tier AI API. Check its current limits before you build."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A workflow that reads new emails, asks an AI model for a short summary and a priority, and writes a row to a spreadsheet",
+    "A prompt that returns structured output (for example sender, request, deadline, priority) and a check that the output has all fields",
+    "A test set of at least 10 sample emails you wrote yourself (no real private emails) and a table of how well the summaries matched",
+    "A README that explains the prompt, the limits and the cost or rate limits"
+   ],
+   "acceptance": [
+    "The workflow handles an empty email, a very long email and an email in a language the model may not handle well",
+    "The AI output is checked before it is saved, and bad output is flagged, not silently saved",
+    "The summaries never add facts that were not in the email (you tested this)",
+    "No real personal emails or keys are in the repository",
+    "The README says honestly where the summariser fails"
+   ],
+   "tools": [
+    "n8n",
+    "An AI model API (for example Groq)",
+    "Google Sheets",
+    "Email",
+    "GitHub"
+   ],
+   "skills": [
+    "Prompt design",
+    "Structured AI output",
+    "Evaluation of AI output",
+    "Automation"
+   ],
+   "est_hours": 14
+  },
+  {
+   "role": "ai-automation-specialist",
+   "level": "capstone",
+   "title": "Multi-step AI agent workflow for a small business",
+   "client": "A small online clothing seller in Ilorin (practice scenario, not a real company)",
+   "problem": "The seller answers the same customer questions all day (delivery, sizes, returns), writes product descriptions by hand and chases late payments. She wants a connected workflow: answer common questions, draft product descriptions for her to approve, and remind customers who have not paid.",
+   "why_it_matters": "Real automation work joins several steps and several tools, with a human approving the risky ones. This capstone shows you can design that safely.",
+   "resources": [
+    {
+     "label": "n8n documentation",
+     "url": "https://docs.n8n.io/",
+     "note": "How to build workflows, with examples of each node."
+    },
+    {
+     "label": "Groq documentation",
+     "url": "https://console.groq.com/docs",
+     "note": "A free-tier AI API. Check its current limits."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A workflow with at least 3 connected parts (for example question answering, description drafting, payment reminders) and one human approval step",
+    "A one-page design document: the problem, the steps, the tools, what can go wrong and how you handle it",
+    "A test log with at least 15 test cases and the results",
+    "A public GitHub repository with the exported workflow (secrets removed) and a README",
+    "A 3 minute demo video or a screen-recorded walkthrough (optional but strong)"
+   ],
+   "acceptance": [
+    "The AI never invents policies: answers come from a short FAQ you wrote, and the workflow says it does not know when the FAQ has no answer",
+    "Anything that sends a message to a customer about money has a human approval step",
+    "The design document lists at least 3 risks and what you did about each",
+    "The test log includes failures, and what you changed because of them",
+    "Another person can follow the README to import and run the workflow"
+   ],
+   "tools": [
+    "n8n",
+    "An AI model API",
+    "Google Sheets",
+    "Email or WhatsApp-style messaging (a test channel only)",
+    "GitHub"
+   ],
+   "skills": [
+    "Multi-step automation",
+    "AI safety and human approval",
+    "Testing",
+    "Technical writing"
+   ],
+   "est_hours": 24
+  },
+  {
+   "role": "ai-engineer",
+   "level": "beginner",
+   "title": "LLM app with structured outputs",
+   "client": "A small recruitment agency in Kwara (practice scenario, not a real company)",
+   "problem": "The agency reads many short job descriptions. Staff want a small app where they paste a job description and receive a clean structured result: job title, required skills, experience level and a one-line summary.",
+   "why_it_matters": "Production AI apps need predictable output, not paragraphs. Getting valid structured output from a language model, and handling the cases where it fails, is a core engineering skill.",
+   "resources": [
+    {
+     "label": "Groq documentation",
+     "url": "https://console.groq.com/docs",
+     "note": "A free-tier AI API. Check the current limits and the model list."
+    },
+    {
+     "label": "Pydantic documentation",
+     "url": "https://docs.pydantic.dev/",
+     "note": "Check that data has the right shape."
+    },
+    {
+     "label": "Streamlit documentation",
+     "url": "https://docs.streamlit.io/",
+     "note": "A quick way to make a web page in Python."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A small app (command line or a Streamlit page) that takes text and returns checked structured output",
+    "Code that validates the output and retries once when it is invalid",
+    "At least 10 sample job descriptions you wrote yourself and a table of the results",
+    "A README with setup steps, an example input and output, and the limits"
+   ],
+   "acceptance": [
+    "The output always has the same fields, or the app shows a clear error",
+    "Invalid output from the model is caught (it does not crash the app)",
+    "The API key is read from an environment variable and is not in the repository",
+    "The README includes a real example run",
+    "You tested at least one tricky input (empty text, very long text, text in the wrong language)"
+   ],
+   "tools": [
+    "Python",
+    "An LLM API",
+    "Pydantic",
+    "Streamlit (optional)",
+    "GitHub"
+   ],
+   "skills": [
+    "Calling an LLM API",
+    "Structured output",
+    "Validation",
+    "Clean code"
+   ],
+   "est_hours": 10
+  },
+  {
+   "role": "ai-engineer",
+   "level": "intermediate",
+   "title": "RAG support assistant for FAQ documents",
+   "client": "A private school in Ilorin (practice scenario, not a real company)",
+   "problem": "Parents ask the school office the same questions about fees, term dates and uniforms. The office has a short FAQ document. They want an assistant that answers only from that document and says 'I do not know' otherwise.",
+   "why_it_matters": "Retrieval-augmented generation (RAG) is how most business AI assistants are built. The hard part is not the model, it is making the assistant stay faithful to the documents.",
+   "resources": [
+    {
+     "label": "Groq documentation",
+     "url": "https://console.groq.com/docs",
+     "note": "A free-tier AI API."
+    },
+    {
+     "label": "Hugging Face Learn",
+     "url": "https://huggingface.co/learn",
+     "note": "Free courses, including ones on embeddings and search."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A working assistant that retrieves the most relevant parts of an FAQ you wrote and answers from them",
+    "A test set of at least 20 questions: some answered in the FAQ, some not, some tricky",
+    "A results table: how many answers were correct, how many were refused correctly, how many were wrong",
+    "A README with an architecture diagram (a simple box-and-arrow picture) and setup steps"
+   ],
+   "acceptance": [
+    "The FAQ is your own written practice document (no real school data)",
+    "When the answer is not in the FAQ, the assistant says it does not know",
+    "The assistant shows which part of the FAQ it used",
+    "You measured the results and reported the failures honestly",
+    "No keys or private data are in the repository"
+   ],
+   "tools": [
+    "Python",
+    "An LLM API",
+    "An embeddings or search library",
+    "Streamlit or a small web API",
+    "GitHub"
+   ],
+   "skills": [
+    "Retrieval",
+    "Prompting for faithfulness",
+    "Evaluation",
+    "Documentation"
+   ],
+   "est_hours": 18
+  },
+  {
+   "role": "ai-engineer",
+   "level": "capstone",
+   "title": "Deployed AI tool with evaluation",
+   "client": "A Kwara agribusiness cooperative (practice scenario, not a real company)",
+   "problem": "The cooperative's field officers need a small tool that helps them write short, clear weekly reports from their rough notes, in simple English, without adding facts that were not in the notes.",
+   "why_it_matters": "Employers want to see a finished AI product: deployed, tested and honest about its limits. An evaluation turns 'it seems to work' into evidence.",
+   "resources": [
+    {
+     "label": "Groq documentation",
+     "url": "https://console.groq.com/docs",
+     "note": "A free-tier AI API. Check the current limits."
+    },
+    {
+     "label": "Streamlit Community Cloud",
+     "url": "https://streamlit.io/cloud",
+     "note": "Free hosting for Streamlit apps. Read its current terms."
+    },
+    {
+     "label": "Hugging Face Spaces",
+     "url": "https://huggingface.co/spaces",
+     "note": "Another free place to host small demos."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A deployed web app anyone can open (a live link)",
+    "An evaluation: at least 20 test notes you wrote, a clear scoring method (for example: no invented facts, keeps all key facts, reading level) and a results table",
+    "Safeguards: input limits, a clear error message, no secret keys in the code, a note about what data is stored (ideally none)",
+    "A GitHub repository with code, tests where sensible, and a README with a design section",
+    "A 2 minute demo (video or GIF) or screenshots"
+   ],
+   "acceptance": [
+    "The live link works and the app handles empty and very long input",
+    "The evaluation shows at least one failure and what you changed in response",
+    "The app does not add facts that are not in the notes (you tested this on purpose)",
+    "The README states the model used, its limits and the costs or rate limits you noticed",
+    "Keys are stored as secrets on the host, never in the repository"
+   ],
+   "tools": [
+    "Python",
+    "An LLM API",
+    "Streamlit or a small web framework",
+    "A free host",
+    "GitHub"
+   ],
+   "skills": [
+    "Building and deploying an AI tool",
+    "Evaluation",
+    "Safety basics",
+    "Presenting results"
+   ],
+   "est_hours": 30
+  },
+  {
+   "role": "ml-engineer",
+   "level": "beginner",
+   "title": "Classification model with proper evaluation",
+   "client": "A small clinic network in Kwara (practice scenario, not a real company)",
+   "problem": "The clinic wants to see whether a simple model can sort records into two groups using a public dataset, and how much they can trust it. Your job is to train a model and report honestly how good it is.",
+   "why_it_matters": "Anyone can train a model. Employers hire people who can evaluate it properly and say when it is not good enough.",
+   "resources": [
+    {
+     "label": "UCI Machine Learning Repository",
+     "url": "https://archive.ics.uci.edu/",
+     "note": "Classic public datasets with documentation."
+    },
+    {
+     "label": "Kaggle Datasets (public data, free account)",
+     "url": "https://www.kaggle.com/datasets",
+     "note": "Search for the topic. Check each dataset's licence and description before you use it."
+    },
+    {
+     "label": "scikit-learn documentation",
+     "url": "https://scikit-learn.org/stable/",
+     "note": "Models, metrics and examples."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A notebook that loads a public classification dataset, splits it into training and test sets, trains at least two models and compares them",
+    "An evaluation with the right metrics (accuracy alone is not enough: include precision, recall and a confusion matrix)",
+    "A README stating the dataset, its source link and licence, the results and the limits",
+    "A public GitHub repository"
+   ],
+   "acceptance": [
+    "The test set is never used for training or tuning",
+    "At least two metrics beyond accuracy are reported and explained in plain words",
+    "A fixed random seed is used so results can be repeated",
+    "The README says what the model would be unsafe to use for",
+    "The notebook runs top to bottom without errors"
+   ],
+   "tools": [
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Jupyter or Google Colab",
+    "GitHub"
+   ],
+   "skills": [
+    "Train and test split",
+    "Classification",
+    "Evaluation metrics",
+    "Reproducibility"
+   ],
+   "est_hours": 10
+  },
+  {
+   "role": "ml-engineer",
+   "level": "intermediate",
+   "title": "Customer churn prediction",
+   "client": "A subscription business in Nigeria (practice scenario, not a real company)",
+   "problem": "A subscription service loses customers every month. The manager wants to know which customers are most likely to leave so the team can contact them first, and which factors seem to matter.",
+   "why_it_matters": "Churn prediction is a classic business ML task. It tests data cleaning, imbalanced classes, feature choices and explaining a model to a manager.",
+   "resources": [
+    {
+     "label": "Kaggle Datasets (public data, free account)",
+     "url": "https://www.kaggle.com/datasets",
+     "note": "Search for the topic. Check each dataset's licence and description before you use it."
+    },
+    {
+     "label": "UCI Machine Learning Repository",
+     "url": "https://archive.ics.uci.edu/",
+     "note": "Classic public datasets with documentation."
+    },
+    {
+     "label": "scikit-learn documentation",
+     "url": "https://scikit-learn.org/stable/",
+     "note": "Models, pipelines and metrics."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A notebook with cleaning, exploration, feature preparation, at least two models and cross-validation",
+    "An evaluation that handles imbalanced data (for example precision, recall, F1 and a threshold discussion)",
+    "A feature importance or explanation section, written for a non-technical manager",
+    "A README with the dataset source link and licence, results and limits"
+   ],
+   "acceptance": [
+    "The data source is a public dataset named with a link (not made up)",
+    "Cleaning and feature steps are inside a pipeline or clearly separated so there is no data leakage",
+    "Results are compared against a simple baseline",
+    "The manager summary says what the model can and cannot tell them, with no overclaiming",
+    "Another person can reproduce your result from the README"
+   ],
+   "tools": [
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Jupyter or Google Colab",
+    "GitHub"
+   ],
+   "skills": [
+    "Feature engineering",
+    "Cross-validation",
+    "Imbalanced data",
+    "Explaining models"
+   ],
+   "est_hours": 16
+  },
+  {
+   "role": "ml-engineer",
+   "level": "capstone",
+   "title": "Credit risk model deployed as an API, with a model card",
+   "client": "A small lender in Nigeria (practice scenario, not a real company)",
+   "problem": "A small lender wants a model that estimates the risk that a borrower will not repay, served through an API their app can call. The lender also wants a document that clearly states what the model is for, how it was tested and where it can fail or be unfair.",
+   "why_it_matters": "Putting a model behind an API and documenting its risks is the step that separates a notebook from engineering. Credit decisions affect people's lives, so honest documentation matters.",
+   "resources": [
+    {
+     "label": "UCI Machine Learning Repository",
+     "url": "https://archive.ics.uci.edu/",
+     "note": "Classic public datasets with documentation."
+    },
+    {
+     "label": "Kaggle Datasets (public data, free account)",
+     "url": "https://www.kaggle.com/datasets",
+     "note": "Search for the topic. Check each dataset's licence and description before you use it."
+    },
+    {
+     "label": "FastAPI documentation",
+     "url": "https://fastapi.tiangolo.com/",
+     "note": "A modern Python web framework for APIs."
+    },
+    {
+     "label": "Model Cards for Model Reporting (paper)",
+     "url": "https://arxiv.org/abs/1810.03993",
+     "note": "The idea behind a model card."
+    },
+    {
+     "label": "GitHub Docs",
+     "url": "https://docs.github.com/",
+     "note": "How to create a repository, write a README and use Git."
+    }
+   ],
+   "deliverables": [
+    "A trained and saved model with a reproducible training script",
+    "A FastAPI service with a predict endpoint, input validation and tests",
+    "A model card: intended use, data, metrics, limits, risks, fairness considerations and what the model must NOT be used for",
+    "A deployed API or, if free hosting is not possible, a clear local run guide and a recorded demo",
+    "A public GitHub repository with a README"
+   ],
+   "acceptance": [
+    "The dataset is public and named with a link; no real customer data",
+    "Metrics are reported on a held-out test set and include a discussion of the cost of wrong decisions",
+    "The API rejects invalid input with a clear error and has at least 3 automated tests",
+    "The model card includes at least two specific limits or risks, in plain words",
+    "The README lets another person train, test and run the API"
+   ],
+   "tools": [
+    "Python",
+    "scikit-learn",
+    "FastAPI",
+    "pytest",
+    "GitHub"
+   ],
+   "skills": [
+    "Model deployment",
+    "API design",
+    "Testing",
+    "Model documentation and risk"
+   ],
+   "est_hours": 32
+  },
+  {
+   "role": "digital-marketer-ai",
+   "level": "beginner",
+   "title": "AI-assisted content calendar for a local business",
+   "client": "A bakery in Ilorin (practice scenario, not a real company)",
+   "problem": "The bakery posts on social media only when the owner remembers. She wants a four-week content calendar with post ideas, captions in her friendly voice, and the best times to post, without sounding like a robot.",
+   "why_it_matters": "Content planning is the most common entry task in digital marketing. Using AI to speed up drafts, while keeping the brand's voice and checking facts, is now an expected skill.",
+   "resources": [
+    {
+     "label": "Canva",
+     "url": "https://www.canva.com/",
+     "note": "Free design tool for post graphics. Check its current free plan."
+    },
+    {
+     "label": "Google Trends",
+     "url": "https://trends.google.com/",
+     "note": "See what people search for over time."
+    },
+    {
+     "label": "HubSpot Academy",
+     "url": "https://academy.hubspot.com/",
+     "note": "Free marketing courses."
+    }
+   ],
+   "deliverables": [
+    "A four-week content calendar (spreadsheet or document) with date, platform, post idea, caption, call to action and a visual idea",
+    "A one-page brand voice guide (tone, words to use, words to avoid)",
+    "At least 6 finished post graphics or mock-ups",
+    "A short note on how you used AI, and what you edited or rejected"
+   ],
+   "acceptance": [
+    "The calendar mixes at least 3 kinds of posts (for example product, behind the scenes, customer question)",
+    "Captions are checked: no invented prices, offers, awards or claims about the business",
+    "The brand voice guide is actually used in the captions",
+    "The note about AI shows at least 3 examples of what you changed in the AI's draft",
+    "The work is clearly labelled as a practice project"
+   ],
+   "tools": [
+    "A spreadsheet or document tool",
+    "An AI writing assistant",
+    "Canva"
+   ],
+   "skills": [
+    "Content planning",
+    "Brand voice",
+    "Using AI responsibly",
+    "Social media basics"
+   ],
+   "est_hours": 8
+  },
+  {
+   "role": "digital-marketer-ai",
+   "level": "intermediate",
+   "title": "Ad copy and audience plan",
+   "client": "A phone accessories shop in Kwara (practice scenario, not a real company)",
+   "problem": "The shop wants to run a small paid campaign but does not know who to target or what to say. She needs three audience groups, ad copy for each, and a simple test plan so she can learn what works with a small budget.",
+   "why_it_matters": "Clear audiences and testable messages stop small businesses wasting money. A test plan shows you think like a marketer, not just a copywriter.",
+   "resources": [
+    {
+     "label": "Google Trends",
+     "url": "https://trends.google.com/",
+     "note": "Compare search interest between topics."
+    },
+    {
+     "label": "HubSpot Academy",
+     "url": "https://academy.hubspot.com/",
+     "note": "Free marketing courses, including advertising basics."
+    },
+    {
+     "label": "Canva",
+     "url": "https://www.canva.com/",
+     "note": "Make ad visuals."
+    }
+   ],
+   "deliverables": [
+    "An audience plan with 3 groups: who they are, what they need, where they spend time online",
+    "Three ad variations per audience group (headline, text, call to action) and a visual idea for each",
+    "A test plan: what you will change between versions, how long you will run it and what result decides the winner",
+    "A short document explaining the choices"
+   ],
+   "acceptance": [
+    "Audience groups are based on reasoning you explain, not on invented statistics",
+    "Ad copy makes no claim the shop has not confirmed (no fake discounts or reviews)",
+    "The test plan changes ONE thing at a time",
+    "Each ad has a clear call to action",
+    "The document is clearly labelled as a practice project"
+   ],
+   "tools": [
+    "A spreadsheet",
+    "An AI writing assistant",
+    "Canva"
+   ],
+   "skills": [
+    "Audience research",
+    "Ad copywriting",
+    "A/B test design",
+    "Marketing strategy"
+   ],
+   "est_hours": 12
+  },
+  {
+   "role": "digital-marketer-ai",
+   "level": "capstone",
+   "title": "Full campaign plan with budget, KPIs and an analytics report",
+   "client": "A small food delivery startup in Ilorin (practice scenario, not a real company)",
+   "problem": "The startup is launching in a new part of the city. The founder needs a complete 4-week campaign plan: goal, audience, channels, content, budget, KPIs and how results will be reported. You will also produce a sample analytics report using example numbers that you clearly label as made-up.",
+   "why_it_matters": "A full plan with measurable goals is what marketing managers expect. Showing how you would report results, honestly, proves you can close the loop from idea to evidence.",
+   "resources": [
+    {
+     "label": "HubSpot Academy",
+     "url": "https://academy.hubspot.com/",
+     "note": "Free marketing courses."
+    },
+    {
+     "label": "Google Trends",
+     "url": "https://trends.google.com/",
+     "note": "Check how interest changes over time."
+    },
+    {
+     "label": "Canva",
+     "url": "https://www.canva.com/",
+     "note": "Make campaign graphics and slides."
+    }
+   ],
+   "deliverables": [
+    "A campaign plan document (goal, audience, key message, channels, 4-week content plan, budget table, KPIs)",
+    "A budget in Naira that adds up, with the assumptions written down",
+    "A sample analytics report: a one-page report using made-up example numbers, clearly labelled 'example data', with charts and a plain-English reading",
+    "A short presentation (5 to 8 slides) to the founder",
+    "A public link to your plan or portfolio page"
+   ],
+   "acceptance": [
+    "Each KPI has a definition, a target and how it will be measured",
+    "The budget adds up and assumptions are explicit; no invented market statistics",
+    "The analytics report is clearly labelled as example data",
+    "The plan includes at least 2 risks and what you would do about them",
+    "The presentation explains the plan to a non-marketer in plain words"
+   ],
+   "tools": [
+    "A spreadsheet",
+    "An AI writing assistant",
+    "Canva or slides",
+    "A free analytics tool (for the report layout)"
+   ],
+   "skills": [
+    "Campaign planning",
+    "Budgeting",
+    "KPIs and reporting",
+    "Presenting to a client"
+   ],
+   "est_hours": 20
+  }
+ ]
+}

@@ -572,6 +572,15 @@ Both search tools reuse the public page's own filters (`visible()`, `select_even
 - Fewer tokens per call: the last 6 chat messages only, shorter prompt, smaller `max_tokens`, slim tool results; `get_lessons` lists lessons only when given a `track`.
 - `python -m app.ai_eval` paces itself from the response headers and takes `--section <name>`.
 
+### 12.3c Phase 15: Learn, Build Portfolio, certificates (requested by Faridat, 19 Dec 2026)
+- **Main menu:** Learn | Build Portfolio | Opportunities | AI Guide.
+- **Learn:** each track has ONE full-course YouTube video (`track_videos`, kind `main`) with chapters (`video_chapters`: title, start time, a 2 to 3 line summary written by Faridat) and per-learner ticks (`chapter_progress`). Starter/extra videos are shown too; the "go deeper" link is not embedded. Lazy player (picture first), jump to a chapter, "Continue from chapter X", "Watch on YouTube" when embedding is blocked. Chapter summaries go to the AI tutor and `get_lessons(track=...)`, only where they exist.
+- **Certificate** (`certificates`): needs all chapters ticked + every track quiz passed (60%+) + the capstone approved by an admin. The learner types and confirms the name once; it is then locked (only an admin can correct it). Public `/verify/<ID>` shows only name, track, date, valid/revoked. A4-landscape print layout with a QR code (server-side, `segno`). Admin can revoke and restore.
+- **Build Portfolio:** five roles (`app/roles.py`), each linked to a track, with exactly 3 practice briefs (`project_briefs`: beginner, intermediate, capstone). Briefs are practice scenarios, seeded UNVERIFIED; learners and the AI see a brief only after an admin ticks "I opened every link and it works". Learner projects (`portfolio_projects`) have 7 milestones (requirements, data, build, test, document, deploy, present), a submission (GitHub and/or live link, write-up, optional image up to 2 MB in the Supabase bucket `project-screenshots`), an AI review per acceptance criterion (our code decides "ready": at least 80% met), and for a capstone a final admin approval.
+- **Project Coach** = the same AI and agent loop as the Career Guide, with the coach prompt (hints first, never the whole project, explain errors as cause/why/fix, industry habits, a check question now and then, never invent data) and three tools: `get_project_briefs(role, level)` (verified only), `get_my_project(project_id)`, `update_milestone(project_id, milestone)`. The tools are bound to the learner's own project in code. History is saved per project (`coach:<id>`).
+- **Present it:** AI case-study draft, LinkedIn draft, CV summary and bullets use ONLY the learner's facts; any sentence containing a number that is not in those facts is removed by code. The learner edits and approves everything. Guides for the GitHub profile, LinkedIn and interviews are static text.
+- **Public portfolio** `/p/<username>`: private by default; headline, bio, skills, links, case studies the learner approved, valid certificates. Email only if the learner chooses; a phone number never. **CV:** one ATS-friendly column, pre-filled, editable, live preview, Save as PDF through the print window; contact details only on the downloaded CV.
+
 ### 12.4 Matching formula (implement as pure, tested functions in `matching.py`)
 ```
 if not passes_hard_filters(user, opp): no match
@@ -925,12 +934,15 @@ Skills verified on pass: `workflow thinking`, `no-code automation`, `ai in workf
 1. Landing page → problem in one sentence + the three gaps.
 2. Sign up with WhatsApp opt-in (10 seconds).
 3. Onboarding → AI recommends Data Analysis or AI Engineering, with the visible score breakdown ("transparent, not a black box").
-4. Lesson page → embedded video, quiz, ask the AI tutor one question.
-5. Talk to a mentor → WhatsApp opens a chat with Faridat, with the AI summary already typed in.
-6. Capstone submission → AI review with rubric scores → skills become verified → portfolio updates.
-7. Admin: paste an official opportunity page → AI extracts fields with evidence → verify → publish.
-8. **Phone on screen:** WhatsApp alert arrives with the match score and missing skill.
-9. Close with impact stats and "what's next" (partner companies, more tracks, more languages such as Pidgin and Yoruba, Kwara State partnership).
+4. **Learn:** open the track → the full-course video (thumbnail first, then the player), press a chapter time to jump there, tick "Done", see "Continue from chapter 3" → open a lesson, take the quiz, ask the AI tutor one question.
+5. **Build Portfolio:** pick the target role → "Portfolio ready: 0 of 3" → open the beginner project → read the practice brief → tick a milestone → ask the **Project Coach** for a hint (it gives a hint, not the answer) → submit the GitHub link → AI review: strengths, fixes, ready.
+6. **Present it:** draft a case study (only from what the learner wrote), switch on the public portfolio page `/p/<username>`, open the CV and press Download PDF (print window, Save as PDF).
+7. **Certificate:** show the three requirements (chapters, quizzes, approved capstone) → in Admin approve the capstone → the learner confirms the name → certificate with QR code → open `/verify/<ID>` on a phone.
+8. **Opportunities:** a verified internship from the Opportunities Hub → "what should I build to get a job?" in the **AI Guide** points back to Build Portfolio. One journey: Learn → Build Portfolio → Opportunities.
+9. Talk to a mentor → WhatsApp opens a chat with Faridat, with the AI summary already typed in.
+10. Admin: paste an official opportunity page → AI extracts fields with evidence → verify → publish.
+11. **Phone on screen:** WhatsApp alert arrives with the match score and missing skill.
+12. Close with impact stats and "what's next" (partner companies, more tracks, more languages such as Pidgin and Yoruba, Kwara State partnership).
 
 **"How I built it with an AI agent" slide (25% criterion):**
 - Show `AGENT_BRIEF.md` (how the agent was directed), `AGENT_LOG.md` (phase-by-phase log), the test suite results, and **one real example** of an error the agent made that Faridat caught and fixed.

@@ -19,6 +19,7 @@ COLUMN_UPGRADES = [
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS tools jsonb",
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS level varchar(20)",
     "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS position integer",
+    "ALTER TABLE tracks ADD COLUMN IF NOT EXISTS go_deeper jsonb",
     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_text text",
 ]
 

@@ -15,6 +15,10 @@ export const pages = {
   onboarding: () => import('../pages/Onboarding'),
   lesson: () => import('../pages/Lesson'),
   project: () => import('../pages/Project'),
+  build: () => import('../pages/Build'),
+  buildProject: () => import('../pages/BuildProject'),
+  cv: () => import('../pages/Cv'),
+  certificate: () => import('../pages/Certificate'),
   profile: () => import('../pages/Profile'),
   admin: () => import('../pages/Admin'),
 }

@@ -454,7 +454,7 @@ export const getProjectGuide = (id: string) =>
   request<{ guide_md: string }>(`/api/projects/${id}/guide`, { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
 export const submitProject = (id: string, data: { repo_url: string | null; writeup: string }) =>
   request<SubmissionOut>(`/api/projects/${id}/submissions`, { method: 'POST', body: data, auth: true, timeoutMs: AI_TIMEOUT_MS })
-export const getPortfolio = (username: string) => request<PortfolioOut>(`/api/portfolio/${encodeURIComponent(username)}`, { auth: 'optional' })
+export const getPortfolio = (username: string) => request<PublicPortfolio>(`/api/portfolio/${encodeURIComponent(username)}`, { auth: 'optional' })
 export const getMyPortfolio = () => request<MyPortfolio>('/api/me/portfolio', { auth: true })
 export const saveMyPortfolio = (data: { bio: string | null; portfolio_public: boolean }) =>
   request<{ username: string; bio: string; portfolio_public: boolean }>('/api/me/portfolio', { method: 'PUT', body: data, auth: true })
@@ -671,3 +671,256 @@ export type AdminUsers = {
 }
 export const adminStats = () => request<AdminStats>('/api/admin/stats', admin)
 export const adminUsers = (q: string) => request<AdminUsers>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`, admin)
+
+/* ---------- Learn: the course video, chapters and certificate (Phase 15) ---------- */
+
+export type CourseChapter = { id: string; position: number; title: string; start_seconds: number; summary: string | null; done: boolean }
+export type CourseVideo = {
+  id: string
+  kind: 'main' | 'starter' | 'extra'
+  youtube_id: string
+  title: string
+  creator: string
+  embeddable: boolean
+  watch_url: string
+  chapters: CourseChapter[]
+}
+export type CourseProgress = {
+  done: number
+  total: number
+  percent: number
+  continue_from: { id: string; position: number; title: string; start_seconds: number } | null
+  complete: boolean
+}
+export type Course = {
+  track: { slug: string; title: string }
+  videos: CourseVideo[]
+  progress: CourseProgress | null
+  go_deeper: { label: string; url: string; note?: string }[]
+}
+export type CertificateData = {
+  code: string
+  full_name: string
+  track: string
+  track_slug: string
+  issued_at: string
+  status: 'issued' | 'revoked'
+  valid: boolean
+  issued_by: string
+  signed_by: string
+  signed_title: string
+}
+export type CertificateStatus = {
+  items: { key: string; label: string; met: boolean; detail: string }[]
+  eligible: boolean
+  certificate: CertificateData | null
+  profile_name: string
+}
+export const getCourse = (slug: string) => request<Course>(`/api/tracks/${encodeURIComponent(slug)}/course`, { auth: 'optional' })
+export const tickChapter = (chapterId: string, done: boolean) =>
+  request<CourseProgress>(`/api/chapters/${chapterId}/progress`, { method: 'PUT', body: { done }, auth: true })
+export const getCertificateStatus = (slug: string) => request<CertificateStatus>(`/api/tracks/${encodeURIComponent(slug)}/certificate`, { auth: true })
+export const issueCertificate = (slug: string, fullName: string, confirm: boolean) =>
+  request<CertificateData>(`/api/tracks/${encodeURIComponent(slug)}/certificate`, { method: 'POST', body: { full_name: fullName, confirm }, auth: true })
+export const getMyCertificates = () => request<CertificateData[]>('/api/me/certificates', { auth: true })
+export const verifyCertificate = (code: string) => request<CertificateData>(`/api/verify/${encodeURIComponent(code)}`)
+export const certificateQrUrl = (code: string) => `${API_URL}/api/verify/${encodeURIComponent(code)}/qr.svg`
+
+/* ---------- Build Portfolio (Phase 15) ---------- */
+
+export type Brief = {
+  id: string
+  role: string
+  level: 'beginner' | 'intermediate' | 'capstone'
+  level_label: string
+  title: string
+  client: string
+  est_hours: number | null
+  skills: string[]
+  tools: string[]
+  problem?: string
+  why_it_matters?: string
+  resources?: { label: string; url: string; note?: string }[]
+  deliverables?: string[]
+  acceptance?: string[]
+  practice_note?: string
+}
+export type Milestone = { key: string; title: string; done: boolean }
+export type PortfolioReview = {
+  criteria: { criterion: string; met: boolean; note: string }[]
+  met: number
+  of: number
+  strengths: string[]
+  fixes: string[]
+  summary: string
+  ready: boolean
+  needed: number
+  note: string
+}
+export type CaseStudy = { problem: string; tools: string; what_i_did: string; result: string }
+export type BuildProject = {
+  id: string
+  brief: Brief
+  status: 'in_progress' | 'needs_work' | 'ready' | 'approved'
+  milestones: Milestone[]
+  milestones_done: number
+  repo_url: string | null
+  live_url: string | null
+  description: string | null
+  screenshot_url: string | null
+  screenshot_path: string | null
+  review: PortfolioReview | null
+  admin_note: string | null
+  counts_for_portfolio: boolean
+  case_study: CaseStudy | null
+  case_study_draft: CaseStudy | null
+  case_study_approved: boolean
+  setup_guide_md?: string
+  coach_history?: ChatMessage[]
+}
+export type BuildRole = {
+  slug: string
+  title: string
+  track_slug: string
+  employers_look_for: string[]
+  items: {
+    level: 'beginner' | 'intermediate' | 'capstone'
+    level_label: string
+    brief: Brief | null
+    project: { id: string; status: BuildProject['status']; milestones_done: number } | null
+    counts: boolean
+  }[]
+  ready: number
+  total: number
+}
+export type BuildHub = {
+  roles: { slug: string; title: string; track_slug: string; employers_look_for: string[] }[]
+  target_role: string | null
+  suggested_role: string | null
+  role: BuildRole | null
+  milestones: { key: string; title: string; help: string }[]
+  setup_guide_md: string
+  guides: { github_profile: string; linkedin: string; interview: string }
+  profile: { headline: string; github_url: string; linkedin_url: string; skills: string[]; show_contact: boolean; bio: string; portfolio_public: boolean; username: string }
+  certificates?: string[]
+}
+export type PortfolioDetails = { headline: string; bio: string; github_url: string; linkedin_url: string; skills: string[]; show_contact: boolean; portfolio_public: boolean }
+export type CvEntry = { title: string; place: string; dates: string; details: string }
+export type CvDoc = {
+  name: string
+  email: string
+  phone: string
+  location: string
+  github: string
+  linkedin: string
+  summary: string
+  skills: string[]
+  projects: { id: string; title: string; bullets: string[]; include: boolean }[]
+  certificates: string[]
+  education: CvEntry[]
+  experience: CvEntry[]
+  volunteering: CvEntry[]
+}
+export const getBuildHub = (role?: string) => request<BuildHub>(`/api/build${role ? `?role=${encodeURIComponent(role)}` : ''}`, { auth: true })
+export const setTargetRole = (role: string) => request<{ target_role: string }>('/api/build/target-role', { method: 'PUT', body: { role }, auth: true })
+export const startProject = (briefId: string) => request<BuildProject>(`/api/build/briefs/${briefId}/start`, { method: 'POST', auth: true })
+export const getBuildProject = (id: string) => request<BuildProject>(`/api/build/projects/${id}`, { auth: true })
+export const tickMilestone = (id: string, key: string, done: boolean) =>
+  request<{ milestones: Milestone[]; milestones_done: number }>(`/api/build/projects/${id}/milestones/${key}`, { method: 'PUT', body: { done }, auth: true })
+export const submitBuildProject = (id: string, body: { repo_url: string | null; live_url: string | null; description: string; screenshot_path: string | null }) =>
+  request<BuildProject>(`/api/build/projects/${id}/submit`, { method: 'POST', body, auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const streamCoach = (projectId: string, message: string, onEvent: (event: ChatEvent) => void) =>
+  streamChat(`/api/build/projects/${projectId}/coach/stream`, { message }, onEvent)
+export const draftCaseStudy = (id: string) => request<{ draft: CaseStudy }>(`/api/build/projects/${id}/case-study/draft`, { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const saveCaseStudy = (id: string, body: CaseStudy & { approved: boolean }) =>
+  request<{ case_study: CaseStudy; case_study_approved: boolean }>(`/api/build/projects/${id}/case-study`, { method: 'PUT', body, auth: true })
+export const draftLinkedIn = () => request<{ headline: string; about: string }>('/api/build/linkedin-draft', { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const savePortfolioDetails = (body: PortfolioDetails) => request<{ saved: boolean; portfolio_public: boolean; username: string }>('/api/build/portfolio', { method: 'PUT', body, auth: true })
+export const getCv = () => request<{ cv: CvDoc; saved: boolean }>('/api/build/cv', { auth: true })
+export const saveCv = (cv: CvDoc) => request<{ saved: boolean }>('/api/build/cv', { method: 'PUT', body: cv, auth: true })
+export const draftCvSummary = () => request<{ summary: string }>('/api/build/cv/summary-draft', { method: 'POST', auth: true, timeoutMs: AI_TIMEOUT_MS })
+export const draftCvBullets = (projectId: string) =>
+  request<{ bullets: string[] }>('/api/build/cv/bullets-draft', { method: 'POST', body: { project_id: projectId }, auth: true, timeoutMs: AI_TIMEOUT_MS })
+
+/* ---------- Public portfolio (extended in Phase 15) ---------- */
+
+export type PublicPortfolio = {
+  name: string
+  username: string
+  bio: string | null
+  track: string | null
+  skills: { name: string; level: string; evidence: { project: string | null; score: number | null; link: string | null } | null }[]
+  projects: { project: string; score: number; link: string | null; summary: string | null; label: string }[]
+  lessons_completed: number
+  is_public: boolean
+  is_owner: boolean
+  headline: string | null
+  target_role: string | null
+  links: { github: string | null; linkedin: string | null }
+  self_skills: string[]
+  case_studies: {
+    title: string
+    level: string
+    client: string
+    case_study: CaseStudy | null
+    repo_url: string | null
+    live_url: string | null
+    screenshot_url: string | null
+    approved_by_team: boolean
+    tools: string[]
+  }[]
+  certificates: { code: string; track: string; issued_at: string }[]
+  contact: { email: string } | null
+}
+
+/* ---------- Admin: course videos, briefs, capstones, certificates (Phase 15) ---------- */
+
+export type AdminCourseTrack = { slug: string; title: string; videos: CourseVideo[] }
+export type AdminBrief = Brief & { is_verified: boolean; verified_at: string | null }
+export type AdminCapstone = {
+  id: string
+  learner: string
+  username: string
+  title: string
+  level: string
+  role: string
+  status: string
+  repo_url: string | null
+  live_url: string | null
+  description: string | null
+  screenshot_url: string | null
+  review: PortfolioReview | null
+  admin_note: string | null
+  acceptance: string[]
+}
+export type AdminCertificate = CertificateData & { id: string; username: string; revoked_reason: string | null }
+export type BriefForm = {
+  role: string
+  level: string
+  title: string
+  client: string
+  problem: string
+  why_it_matters: string
+  resources: { label: string; url: string; note: string }[]
+  deliverables: string[]
+  acceptance: string[]
+  tools: string[]
+  skills: string[]
+  est_hours: number | null
+  is_verified: boolean
+}
+export const adminCourse = () => request<AdminCourseTrack[]>('/api/admin/course', admin)
+export const adminParseChapters = (text: string) => request<{ title: string; start_seconds: number }[]>('/api/admin/course/parse-chapters', { method: 'POST', body: { text }, ...admin })
+export const adminSaveChapters = (videoId: string, chapters: { id?: string; title: string; start_seconds: number; summary: string | null }[]) =>
+  request<CourseVideo>(`/api/admin/videos/${videoId}/chapters`, { method: 'PUT', body: { chapters }, ...admin })
+export const adminPatchVideo = (videoId: string, body: { embeddable?: boolean }) => request<CourseVideo>(`/api/admin/videos/${videoId}`, { method: 'PATCH', body, ...admin })
+export const adminBriefs = () => request<AdminBrief[]>('/api/admin/briefs', admin)
+export const adminSaveBrief = (id: string | null, body: BriefForm) =>
+  request<AdminBrief>(id ? `/api/admin/briefs/${id}` : '/api/admin/briefs', { method: id ? 'PUT' : 'POST', body, ...admin })
+export const adminCapstones = () => request<AdminCapstone[]>('/api/admin/portfolio-projects', admin)
+export const adminDecide = (id: string, decision: 'approve' | 'needs_work', note: string) =>
+  request<{ status: string }>(`/api/admin/portfolio-projects/${id}/decision`, { method: 'POST', body: { decision, note }, ...admin })
+export const adminCertificates = () => request<AdminCertificate[]>('/api/admin/certificates', admin)
+export const adminFixCertificateName = (id: string, fullName: string) => request<CertificateData>(`/api/admin/certificates/${id}`, { method: 'PATCH', body: { full_name: fullName }, ...admin })
+export const adminRevokeCertificate = (id: string, reason: string) => request<CertificateData>(`/api/admin/certificates/${id}/revoke`, { method: 'POST', body: { reason }, ...admin })
+export const adminRestoreCertificate = (id: string) => request<CertificateData>(`/api/admin/certificates/${id}/restore`, { method: 'POST', ...admin })

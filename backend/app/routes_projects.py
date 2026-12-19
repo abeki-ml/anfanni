@@ -22,6 +22,7 @@ from app.auth import AuthUser, get_current_user, get_optional_user, has_profile
 from app.config import settings
 from app.database import get_db
 from app.models import Profile, Project, Submission, Track, UserSkill
+from app.routes_build import public_extras
 from app.routes_learning import completed_lesson_ids
 
 router = APIRouter(prefix="/api")
@@ -331,6 +332,7 @@ def get_portfolio(username: str, user: AuthUser | None = Depends(get_optional_us
         "lessons_completed": len(completed_lesson_ids(db, profile.id)),
         "is_public": bool(profile.portfolio_public),
         "is_owner": is_owner,
+        **public_extras(db, profile),  # Phase 15: headline, links, case studies, certificates, contact only if chosen
     }
 
 

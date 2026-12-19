@@ -4,6 +4,7 @@ What it loads (all safe to repeat; it updates rows instead of making duplicates)
   1. Learning tracks, modules, lessons, quizzes and capstone projects  (seed/tracks.json)
   2. The mentor card, using MENTOR_WHATSAPP_NUMBER from backend/.env   (never written into website code)
   3. The opportunities and events list, ALL marked is_verified = false  (seed/opportunities.json)
+  4. The course videos with one starter chapter each, and the 15 practice project briefs, unverified  (seed/course_videos.json, seed/project_briefs.json)
 
 Nothing here is ever shown publicly as "verified" until Faridat checks the official
 source and verifies it in the admin area (AGENT_BRIEF.md Section 17).
@@ -27,8 +28,11 @@ from app.models import (
     Module,
     Opportunity,
     Project,
+    ProjectBrief,
     QuizQuestion,
     Track,
+    TrackVideo,
+    VideoChapter,
 )
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "seed"
@@ -137,6 +141,56 @@ def seed_lesson(db: Session, module: Module, order: int, data: dict) -> Lesson:
     return lesson
 
 
+# ---------------------------------------------------------------- course videos and practice project briefs (Phase 15)
+
+KIND_ORDER = {"main": 0, "starter": 1, "extra": 2}
+
+
+def seed_course_videos(db: Session, data: dict | None = None) -> dict[str, int]:
+    """One full-course video per track (plus starter/extra videos), from seed/course_videos.json (the video ids are Faridat's choice).
+
+    Chapters: a main video that has NO chapters yet gets ONE chapter, "Full course video", starting at 0:00. That is honest (it is
+    just the whole video) and lets the tick, progress and certificate flow work today. Faridat replaces it with the real chapters
+    in Admin, Course videos (paste the list from the video's description). Existing chapters and edits are never overwritten."""
+    data = data or load_json("course_videos.json")
+    counts = {"videos": 0, "chapters": 0}
+    for number, item in enumerate(data["videos"]):
+        track = db.scalar(select(Track).where(Track.slug == item["track"]))
+        if track is None:
+            continue
+        video = db.scalar(select(TrackVideo).where(TrackVideo.track_id == track.id, TrackVideo.youtube_id == item["youtube_id"]))
+        if video is None:
+            video = TrackVideo(track_id=track.id, youtube_id=item["youtube_id"], title=item["title"], creator=item["creator"], embeddable=True)
+            counts["videos"] += 1
+        video.kind = item["kind"]
+        video.position = KIND_ORDER[item["kind"]] * 10 + number
+        db.add(video)
+        db.flush()
+        if item["kind"] == "main" and db.scalar(select(VideoChapter.id).where(VideoChapter.video_id == video.id)) is None:
+            db.add(VideoChapter(video_id=video.id, position=1, title="Full course video", start_seconds=0))
+            counts["chapters"] += 1
+    for slug, links in data.get("go_deeper", {}).items():
+        track = db.scalar(select(Track).where(Track.slug == slug))
+        if track is not None and not track.go_deeper:
+            track.go_deeper = links
+    db.commit()
+    return counts
+
+
+def seed_project_briefs(db: Session, data: dict | None = None) -> int:
+    """The 15 practice briefs (3 for each of 5 roles), ALL unverified. An admin opens every link, then verifies each brief.
+    Existing briefs are never overwritten."""
+    data = data or load_json("project_briefs.json")
+    added = 0
+    for item in data["briefs"]:
+        if db.scalar(select(ProjectBrief.id).where(ProjectBrief.role == item["role"], ProjectBrief.level == item["level"])):
+            continue
+        db.add(ProjectBrief(**item, is_verified=False))
+        added += 1
+    db.commit()
+    return added
+
+
 # ---------------------------------------------------------------- mentor
 
 
@@ -195,6 +249,8 @@ def main() -> int:
         with Session(engine) as db:
             counts = seed_content(db)
             print("Learning content:", ", ".join(f"{value} {name}" for name, value in counts.items()))
+            print("Course videos:", ", ".join(f"{v} {k}" for k, v in seed_course_videos(db).items()), "(new ones only)")
+            print(f"Practice project briefs added (all unverified until an admin checks the links): {seed_project_briefs(db)}")
             print("Mentor card:", seed_mentor(db))
             print(f"Opportunities and events added (all unverified): {seed_opportunities(db)}")
     except SQLAlchemyError as error:

@@ -15,6 +15,7 @@ EXPECTED_TABLES = {
     "profiles", "user_skills", "tracks", "modules", "lessons", "quiz_questions",
     "progress", "projects", "submissions", "opportunities", "matches", "notifications",
     "chat_messages", "mentors", "mentor_requests", "roadmaps", "ai_usage",
+    "track_videos", "video_chapters", "chapter_progress", "certificates", "project_briefs", "portfolio_projects", "portfolio_profiles",
 }  # fmt: skip
 
 

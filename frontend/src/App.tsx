@@ -18,6 +18,11 @@ const Guide = lazy(pages.guide)
 const Onboarding = lazy(pages.onboarding)
 const Portfolio = lazy(pages.portfolio)
 const Project = lazy(pages.project)
+const Build = lazy(pages.build)
+const BuildProject = lazy(pages.buildProject)
+const Cv = lazy(pages.cv)
+const CertificatePage = lazy(() => pages.certificate().then((m) => ({ default: m.CertificatePage })))
+const VerifyPage = lazy(() => pages.certificate().then((m) => ({ default: m.VerifyPage })))
 const RoadmapPage = lazy(pages.roadmap)
 const Lesson = lazy(pages.lesson)
 const TrackList = lazy(() => pages.tracks().then((m) => ({ default: m.TrackList })))
@@ -46,6 +51,8 @@ export default function App() {
           <Route path="/auth" element={<Auth />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/p/:username" element={<Portfolio />} />
+          <Route path="/verify/:code" element={<VerifyPage />} />
+          <Route path="/certificates/:code" element={<CertificatePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
@@ -66,6 +73,9 @@ export default function App() {
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/lessons/:id" element={<Lesson />} />
             <Route path="/projects/:id" element={<Project />} />
+            <Route path="/build" element={<Build />} />
+            <Route path="/build/projects/:id" element={<BuildProject />} />
+            <Route path="/build/cv" element={<Cv />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<Admin />} />
           </Route>

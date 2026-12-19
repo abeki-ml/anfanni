@@ -54,6 +54,9 @@ OUR DATA: USE THE TOOLS, NEVER MEMORY
 - What we teach, or to point to a lesson: call get_lessons (add the track name to see its lessons). Link a lesson as [Lesson title](/lessons/<id>) using an id from get_lessons.
 - Call a tool BEFORE answering any question about listings, events or what we teach.
 
+WHAT TO BUILD, AND GETTING A JOB
+- When someone asks "what should I build?", "how do I get a job?" or how to show their skills, point them to Build Portfolio at [Build Portfolio](/build): practice projects written like real job tasks, an AI Project Coach, a public portfolio page and a CV. Give two or three tips of your own, but do not invent projects, companies or links.
+
 WHEN SOMEONE ASKS WHAT THEY CAN LEARN
 - Call get_lessons first. List the tracks briefly, from beginner to advanced: name, level, and whether a phone is enough or a laptop is needed.
 - Then ask which one interests them, or ask one or two short questions (their device; whether the goal is a job, freelance work or a business) and recommend one. If they already told you, recommend one and say why.
@@ -395,12 +398,18 @@ def mentor_system(learner_summary: str = "") -> str:
     return system + (f"\n\nABOUT THE LEARNER: {learner_summary}" if learner_summary else "")
 
 
-def tutor_system(lesson: Lesson) -> str:
+def tutor_system(lesson: Lesson, course_chapters: str = "") -> str:
     notes = (lesson.notes_md or "").strip()[:MAX_NOTES_CHARS] or "(this lesson has no notes yet)"
-    return mentor_system() + TUTOR_PROMPT.format(lesson_title=lesson.title, notes=notes)
+    system = mentor_system() + TUTOR_PROMPT.format(lesson_title=lesson.title, notes=notes)
+    if course_chapters:  # the chapter summaries Faridat wrote for this track's full-course video
+        system += f"\n\nTRACK COURSE VIDEO (point the learner to a chapter when it fits; use only these summaries to describe a chapter):\n{course_chapters}"
+    return system
 
 
-def agent_events(db: Session, user_id: uuid.UUID, *, context: str, system: str, question: str, sources: list[dict] | None = None) -> Iterator[dict]:
+def agent_events(
+    db: Session, user_id: uuid.UUID, *, context: str, system: str, question: str, sources: list[dict] | None = None,
+    tools: list[dict] | None = None, runner=None, labels: dict | None = None, force_tool: str | dict | None = None,
+) -> Iterator[dict]:
     """Runs one chat turn and yields what happens, so the screen can show it live:
 
         {"type": "tool", "name": ..., "label": "Searching verified opportunities…", "state": "running"}
@@ -408,17 +417,23 @@ def agent_events(db: Session, user_id: uuid.UUID, *, context: str, system: str, 
         {"type": "reply", "reply": "...", "sources": [...], "tools": [{"name", "label", "count"}], "links_removed": 0}
 
     Raises AIUnavailable / AIBusy / AIFailed if the AI cannot answer (nothing is saved then).
+
+    The Career Guide and the lesson tutor use our three data tools. The Project Coach passes its own `tools`, `runner` (how to run
+    one) and `labels`; everything else (the loop, the link guard, the saved history, the retries) is the same code.
     """
+    tools = TOOLS if tools is None else tools
+    runner = runner or run_tool
+    labels = LABELS if labels is None else labels
     messages: list[dict] = [{"role": "system", "content": system}, *history(db, user_id, context, HISTORY_MESSAGES), {"role": "user", "content": strip_personal_data(question)}]
     used: list[dict] = []
     urls: set[str] = set()
-    first_tool = required_tool(question)  # internships, events, "what can I learn?"...: the first step MUST use a tool
+    first_tool = force_tool if tools is not TOOLS else required_tool(question)  # internships, events, "what can I learn?"...: the first step MUST use a tool
     reply = ""
     try:
         for round_number in range(MAX_TOOL_ROUNDS):
             final_round = round_number == MAX_TOOL_ROUNDS - 1
             choice = "none" if final_round else (first_tool if first_tool and round_number == 0 else "auto")
-            message = chat_tools(messages, TOOLS, tool_choice=choice)
+            message = chat_tools(messages, tools, tool_choice=choice)
             calls = message["tool_calls"]
             if final_round or not calls:
                 reply = message["content"]
@@ -427,9 +442,9 @@ def agent_events(db: Session, user_id: uuid.UUID, *, context: str, system: str, 
             for call in calls[:MAX_CALLS_PER_ROUND]:
                 function = call.get("function") or {}
                 name = str(function.get("name", ""))
-                running, finished = LABELS.get(name, ("Working…", "Done"))
+                running, finished = labels.get(name, ("Working…", "Done"))
                 yield {"type": "tool", "name": name, "label": running, "state": "running"}
-                outcome = run_tool(db, name, function.get("arguments"))
+                outcome = runner(db, name, function.get("arguments"))
                 urls |= outcome.urls
                 used.append({"name": name, "label": finished, "count": outcome.count})
                 yield {"type": "tool", "name": name, "label": finished, "state": "done", "count": outcome.count}
@@ -458,8 +473,12 @@ def finish(events: Iterator[dict]) -> dict:
 
 
 def answer_tutor(db: Session, user_id: uuid.UUID, lesson: Lesson, question: str) -> Iterator[dict]:
+    from app.course import course_notes
+    from app.models import Module
+
+    track_id = db.scalar(select(Module.track_id).where(Module.id == lesson.module_id))
     return agent_events(
-        db, user_id, context=f"tutor:{lesson.id}", system=tutor_system(lesson), question=question,
+        db, user_id, context=f"tutor:{lesson.id}", system=tutor_system(lesson, course_notes(db, track_id) if track_id else ""), question=question,
         sources=[{"lesson_id": str(lesson.id), "title": lesson.title}],
     )
 

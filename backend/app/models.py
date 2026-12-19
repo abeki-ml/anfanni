@@ -84,6 +84,8 @@ class Track(Timestamps, Base):
     skills_taught: Mapped[list[str]] = mapped_column(TextList, default=list)
     # "What you'll learn to use" (brief Section 18): [{"label": "Languages", "items": ["Python", ...]}]
     tools: Mapped[list[dict] | None] = mapped_column(JsonType)
+    # Free places to go deeper that are NOT embedded: [{"label": "...", "url": "https://...", "note": "..."}]
+    go_deeper: Mapped[list[dict] | None] = mapped_column(JsonType)
 
 
 class Module(Timestamps, Base):
@@ -376,6 +378,132 @@ class Notification(Timestamps, Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+# ---------------------------------------------------------------- course videos and certificates (Phase 15)
+
+
+class TrackVideo(Timestamps, Base):
+    """A free YouTube video shown on a track page. We embed YouTube's own player and credit the creator; we never copy the video."""
+
+    __tablename__ = "track_videos"
+    __table_args__ = (CheckConstraint(_in("kind", ["main", "starter", "extra"]), name="ck_track_videos_kind"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    track_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(10))  # main = the full course (has chapters), starter = start here, extra = optional
+    youtube_id: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(300))
+    creator: Mapped[str] = mapped_column(String(200))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    embeddable: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # admin can switch off: shows "Watch on YouTube"
+
+
+class VideoChapter(Timestamps, Base):
+    __tablename__ = "video_chapters"
+    __table_args__ = (UniqueConstraint("video_id", "position", name="uq_video_chapters_position"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    video_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("track_videos.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(300))
+    start_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    summary: Mapped[str | None] = mapped_column(Text)  # 2 to 3 lines, written by Faridat; the AI tutor reads it
+
+
+class ChapterProgress(Timestamps, Base):
+    __tablename__ = "chapter_progress"
+    __table_args__ = (UniqueConstraint("user_id", "chapter_id", name="uq_chapter_progress_user_chapter"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    chapter_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("video_chapters.id", ondelete="CASCADE"))
+
+
+class Certificate(Timestamps, Base):
+    """One certificate per learner per track. The name is typed by the learner once and then locked (only an admin can correct it)."""
+
+    __tablename__ = "certificates"
+    __table_args__ = (
+        UniqueConstraint("user_id", "track_id", name="uq_certificates_user_track"),
+        CheckConstraint(_in("status", ["issued", "revoked"]), name="ck_certificates_status"),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    code: Mapped[str] = mapped_column(String(20), unique=True)  # the public certificate ID, for example ANF-7K3Q-9XPD
+    user_id: Mapped[uuid.UUID] = user_fk()
+    track_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tracks.id", ondelete="CASCADE"))
+    full_name: Mapped[str] = mapped_column(String(120))
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    status: Mapped[str] = mapped_column(String(10), default="issued")
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_reason: Mapped[str | None] = mapped_column(String(300))
+
+
+# ---------------------------------------------------------------- Build Portfolio (Phase 15)
+
+
+class ProjectBrief(Timestamps, Base):
+    """An industry practice project written like a real job task. The client is a PRACTICE scenario, never a real company.
+    Learners and the AI see only briefs an admin has marked `is_verified` (the admin has opened every link)."""
+
+    __tablename__ = "project_briefs"
+    __table_args__ = (
+        UniqueConstraint("role", "level", name="uq_project_briefs_role_level"),
+        CheckConstraint(_in("level", ["beginner", "intermediate", "capstone"]), name="ck_project_briefs_level"),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    role: Mapped[str] = mapped_column(String(40))  # a role slug from app/roles.py
+    level: Mapped[str] = mapped_column(String(15))
+    title: Mapped[str] = mapped_column(String(200))
+    client: Mapped[str] = mapped_column(String(300))  # a practice scenario
+    problem: Mapped[str] = mapped_column(Text)
+    why_it_matters: Mapped[str] = mapped_column(Text)
+    resources: Mapped[list[dict]] = mapped_column(JsonType, default=list)  # [{label, url, note}] real, public, checked
+    deliverables: Mapped[list[str]] = mapped_column(TextList, default=list)
+    acceptance: Mapped[list[str]] = mapped_column(TextList, default=list)  # how "done" is judged
+    tools: Mapped[list[str]] = mapped_column(TextList, default=list)
+    skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+    est_hours: Mapped[int | None] = mapped_column(Integer)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PortfolioProject(Timestamps, Base):
+    """One learner's attempt at one brief."""
+
+    __tablename__ = "portfolio_projects"
+    __table_args__ = (
+        UniqueConstraint("user_id", "brief_id", name="uq_portfolio_projects_user_brief"),
+        CheckConstraint(_in("status", ["in_progress", "needs_work", "ready", "approved"]), name="ck_portfolio_projects_status"),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    brief_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("project_briefs.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(15), default="in_progress")
+    milestones_done: Mapped[list[str]] = mapped_column(TextList, default=list)  # keys from app/roles.py MILESTONES
+    repo_url: Mapped[str | None] = mapped_column(String(500))
+    live_url: Mapped[str | None] = mapped_column(String(500))
+    description: Mapped[str | None] = mapped_column(Text)
+    screenshot_path: Mapped[str | None] = mapped_column(String(300))  # inside the Supabase Storage bucket
+    ai_review: Mapped[dict | None] = mapped_column(JsonType)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    admin_note: Mapped[str | None] = mapped_column(Text)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    case_study: Mapped[dict | None] = mapped_column(JsonType)  # {problem, tools, what_i_did, result} as the learner approved it
+    case_study_draft: Mapped[dict | None] = mapped_column(JsonType)
+    case_study_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class PortfolioProfile(Timestamps, Base):
+    """The learner's portfolio and CV details that are not in `profiles`. One row per learner."""
+
+    __tablename__ = "portfolio_profiles"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("profiles.id", ondelete="CASCADE"), unique=True)
+    target_role: Mapped[str | None] = mapped_column(String(40))
+    headline: Mapped[str | None] = mapped_column(String(160))
+    github_url: Mapped[str | None] = mapped_column(String(300))
+    linkedin_url: Mapped[str | None] = mapped_column(String(300))
+    skills: Mapped[list[str]] = mapped_column(TextList, default=list)
+    show_contact: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # contact details on the PUBLIC page
+    cv: Mapped[dict | None] = mapped_column(JsonType)  # {summary, education[], experience[], volunteering[], projects{}, skills[]}
+
+
 # ---------------------------------------------------------------- indexes (speed)
 # An index is the index at the back of a book: instead of reading every page to find "photosynthesis", the database looks
 # it up and jumps to the right page. PostgreSQL makes one by itself for a primary key and for a UNIQUE rule, but NOT for a
@@ -395,3 +523,8 @@ Index("ix_notifications_status", Notification.status)
 Index("ix_matches_opportunity", Match.opportunity_id)
 Index("ix_opportunities_public", Opportunity.is_verified, Opportunity.status)  # what the public pages may show
 Index("ix_mentor_requests_user", MentorRequest.user_id)
+Index("ix_track_videos_track", TrackVideo.track_id, TrackVideo.position)
+Index("ix_video_chapters_video", VideoChapter.video_id, VideoChapter.position)
+Index("ix_chapter_progress_user", ChapterProgress.user_id)
+Index("ix_certificates_user", Certificate.user_id)
+Index("ix_portfolio_projects_user", PortfolioProject.user_id)
