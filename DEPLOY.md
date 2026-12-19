@@ -119,6 +119,8 @@ In the Meta developer dashboard set the webhook address to `https://<your-render
 | "This website was built without its server address" | `VITE_API_URL` is missing on Vercel. Add it and redeploy. |
 | `/demo` or a refreshed page shows Vercel's 404 | `frontend/vercel.json` is not in the deployed folder: Root Directory must be `frontend`. |
 | Login works but the API says "Please log in again" | `SUPABASE_URL` on Render is wrong, or does not match `VITE_SUPABASE_URL`. |
+| Sign-up or log-in "works" in Supabase (the user is listed, "Last sign in" is set) but the site shows "You are logged in, but we could not load your account" | The website cannot reach the backend, or the backend refuses its address. The message names the backend address it tried. Check `VITE_API_URL` (Vercel) and `FRONTEND_ORIGIN` / `EXTRA_FRONTEND_ORIGINS` (Render). |
+| The same thing on your own computer (`localhost:5173`) | `frontend/.env.local` has `VITE_API_URL` pointing at the live Render address, and Render only allows the Vercel address. Either set `VITE_API_URL=http://localhost:8000` (and run the local backend), or add `EXTRA_FRONTEND_ORIGINS=http://localhost:5173` on Render. Restart `npm run dev` after changing `.env.local`. |
 | First request takes 30 seconds | The free Render plan was asleep. |
 | "The database is not set up on the server yet" | `DATABASE_URL` is missing or wrong on Render. Use the Session pooler address. |
 | No flyers appear | `SUPABASE_SERVICE_ROLE_KEY` is missing on Render, or `python -m app.fetch_images` has not been run. |

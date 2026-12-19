@@ -9,6 +9,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button, Card, CheckboxField, Notice, PageHeader, Segmented, TextField } from '../components/ui'
 import { ProfileFields } from '../components/ProfileFields'
 import { saveMe } from '../lib/api'
+import { leaveDemoForRealLogin, signupFlow } from '../lib/demo'
 import { useAuth } from '../lib/authContext'
 import {
   emptyProfileForm,
@@ -47,7 +48,7 @@ export default function Auth() {
   useEffect(() => {
     if (isDemo) void signOut()
   }, [isDemo, signOut])
-  if (session && !isDemo && !submitting) return <Navigate to={next ?? '/dashboard'} replace />
+  if (session && !isDemo && !submitting && !signupFlow.inFlight) return <Navigate to={next ?? '/dashboard'} replace />
 
   function switchMode(newMode: Mode) {
     const updated = new URLSearchParams(params)
@@ -67,9 +68,17 @@ export default function Auth() {
     if (!supabase) return setFormError(SUPABASE_NOT_SET_UP)
 
     setSubmitting(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (error) {
-      setFormError(friendlyAuthError(error))
+    leaveDemoForRealLogin()
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) {
+        setFormError(friendlyAuthError(error))
+        setSubmitting(false)
+        return
+      }
+    } catch (problem) {
+      // For example the login library could not be downloaded: say so on the screen instead of doing nothing.
+      setFormError(friendlyAuthError({ message: problem instanceof Error ? problem.message : '' }))
       setSubmitting(false)
       return
     }
@@ -79,6 +88,10 @@ export default function Auth() {
 
   async function onSignup(event: FormEvent) {
     event.preventDefault()
+    const endSignup = () => {
+      signupFlow.inFlight = false
+      setSubmitting(false)
+    }
     const found: SignupErrors & { privacy_consent?: string } = {
       ...validateProfileForm(profile),
       email: validateEmail(email),
@@ -91,21 +104,27 @@ export default function Auth() {
     if (!supabase) return setFormError(SUPABASE_NOT_SET_UP)
 
     setSubmitting(true)
+    signupFlow.inFlight = true
+    leaveDemoForRealLogin()
     // Step 1: the login.
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { data: { full_name: profile.full_name.trim() } },
-    })
+    let signedUp: Awaited<ReturnType<typeof supabase.auth.signUp>>
+    try {
+      signedUp = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: profile.full_name.trim() } } })
+    } catch (problem) {
+      setFormError(friendlyAuthError({ message: problem instanceof Error ? problem.message : '' }))
+      endSignup()
+      return
+    }
+    const { data, error } = signedUp
     if (error) {
       setFormError(friendlyAuthError(error))
-      setSubmitting(false)
+      endSignup()
       return
     }
     if (!data.session) {
       // The project asks people to confirm their email first, so there is no login yet.
       setNotice('Almost done! We sent you an email. Open it to confirm your address, then log in.')
-      setSubmitting(false)
+      endSignup()
       return
     }
 
@@ -113,14 +132,14 @@ export default function Auth() {
     try {
       setProfile(await saveMe(toProfileInput(profile, true)))
       navigate(next ?? '/dashboard', { replace: true })
-    } catch {
-      // The account exists but the profile did not save. The profile page lets them finish.
+    } catch (problem) {
+      // The account exists but the profile did not save. The profile page lets them finish, and says why it failed.
       navigate('/profile', {
         replace: true,
-        state: { notice: 'Your account was created, but we could not save your details. Please save them here.' },
+        state: { notice: `Your account was created, but we could not save your details${problem instanceof Error ? ` (${problem.message})` : ''}. Please save them here.` },
       })
     }
-    setSubmitting(false)
+    endSignup()
   }
 
   return (

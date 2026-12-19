@@ -79,7 +79,8 @@ function SkipLink() {
 
 export function AppLayout() {
   const items = useNavItems()
-  const { session } = useAuth()
+  const { session, isDemo } = useAuth()
+  const pageKey = isDemo ? (session?.user.id ?? 'demo') : 'page'
   return (
     <div className="min-h-screen lg:pl-60 print:pl-0">
       <SkipLink />
@@ -142,8 +143,9 @@ export function AppLayout() {
 
       <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8 pb-28 lg:px-8 lg:pb-12">
         {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
-        {/* key = who is logged in: when the person changes (Restart demo gives a new copy), the page is rebuilt, never left showing the last person's numbers. */}
-        <Suspense key={session?.user.id ?? 'visitor'} fallback={<LoadingState label="Loading the page…" variant="list" />}>
+        {/* key: Restart demo gives a NEW demo copy, so the page is rebuilt and never left showing the old copy's numbers. (Real accounts must NOT
+            change the key: the sign-up page would be rebuilt in the middle of saving the profile.) */}
+        <Suspense key={pageKey} fallback={<LoadingState label="Loading the page…" variant="list" />}>
           <Outlet />
         </Suspense>
       </main>
@@ -176,7 +178,8 @@ export function AppLayout() {
 /* ---------- Public pages ---------- */
 
 export function PublicLayout() {
-  const { session } = useAuth()
+  const { session, isDemo } = useAuth()
+  const pageKey = isDemo ? (session?.user.id ?? 'demo') : 'page'
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
@@ -201,7 +204,7 @@ export function PublicLayout() {
 
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
         {/* The frame stays on screen while a page's code downloads; a grey skeleton shows in the slot meanwhile. */}
-        <Suspense key={session?.user.id ?? 'visitor'} fallback={<LoadingState label="Loading the page…" />}>
+        <Suspense key={pageKey} fallback={<LoadingState label="Loading the page…" />}>
           <Outlet />
         </Suspense>
       </main>

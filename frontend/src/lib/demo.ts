@@ -79,3 +79,15 @@ export async function finishDemo(): Promise<void> {
   forgetEverything()
   write(null)
 }
+
+// A real login or sign-up starts while this browser still holds a demo copy: the demo must end FIRST, or the app keeps showing "Aisha (Demo)"
+// and ignores the real login. The copy is removed from the server in the background (it would be deleted after 24 hours anyway).
+export function leaveDemoForRealLogin(): void {
+  if (!getDemoNote()) return
+  void endDemoSession().catch(() => undefined) // reads the demo secret now, before the note is forgotten below
+  write(null)
+}
+
+// True from the moment a sign-up starts until its profile is saved. The sign-up page watches it: the page can be rebuilt while it works
+// (for example when a leftover demo copy ends), and a rebuilt page must not rush on to the dashboard before the profile exists.
+export const signupFlow = { inFlight: false }

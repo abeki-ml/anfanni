@@ -44,11 +44,18 @@ function makeFrontDesk(address: string, anonKey: string) {
   // Downloads the library once. Everything the real client announces is passed on to the pages that are listening.
   const load = () => {
     if (!real) {
-      real = import('@supabase/supabase-js').then(({ createClient }) => {
-        const client = createClient(address, anonKey)
-        client.auth.onAuthStateChange((event, session) => listeners.forEach((listener) => listener(event, session)))
-        return client
-      })
+      real = import('@supabase/supabase-js')
+        .then(({ createClient }) => {
+          const client = createClient(address, anonKey)
+          client.auth.onAuthStateChange((event, session) => listeners.forEach((listener) => listener(event, session)))
+          return client
+        })
+        .catch((error: unknown) => {
+          // The download failed (offline, or the site was just updated and the old file is gone). Do not remember the failure for ever:
+          // the next attempt downloads again. The caller shows the message.
+          real = null
+          throw new Error(`Failed to load the login service (${error instanceof Error ? error.message : 'network'}). Check your connection and reload the page.`)
+        })
     }
     return real
   }

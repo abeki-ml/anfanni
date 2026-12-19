@@ -138,7 +138,7 @@ export function friendlyAuthError(error: { code?: string; message?: string; stat
   }
   if (error.message === 'Invalid login credentials') return 'Wrong email or password.'
   if (error.message === 'User already registered') return 'An account with this email already exists. Log in instead.'
-  if (/fetch|network/i.test(error.message ?? '')) return 'Could not reach the login service. Check your connection and try again.'
+  if (/fetch|network|import/i.test(error.message ?? '')) return 'Could not reach the login service. Check your connection, reload the page and try again.'
   return 'Something went wrong. Please try again.'
 }
 

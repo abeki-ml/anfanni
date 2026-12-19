@@ -1266,6 +1266,28 @@ Both show the placeholder: upload their flyers in Admin, Edit, Flyer if you want
 
 ---
 
+### Step 21.5 (bug: sign up and log in do not work, locally and on the live site)
+**Faridat reported:** Supabase shows the new account and "Last sign in", but the app does not stay logged in or reach the dashboard, on localhost and on https://anfanni.vercel.app.
+**How I reproduced it:** my own servers on spare ports (never `.env`), a real Supabase test account, Playwright. I also opened the live site as a visitor with a throwaway account (deleted afterwards).
+**Causes found (simple words):**
+1. **Your website on localhost talks to the LIVE Render backend**, not to the backend on your computer (the address in `frontend/.env.local`, seen only from the network traffic, never by opening the file). Render only allows the Vercel address, so the browser blocks every call from `localhost:5173`. Supabase accepted the login, but the app could not load your account, and it showed a spinner instead of saying so.
+2. **A leftover demo copy beat the real login.** If this browser had used the demo, the app ignored the real Supabase login (it only listened while no demo existed), and when the demo was ended, or its slow "still alive?" answer arrived later, it also **wiped the real login** and sent you back to the login page. That is the silent bounce.
+3. **A profile that never saved was a dead end.** If the server was asleep or unreachable during sign-up (it waited only 8 seconds, and a sleeping free Render server needs about 30), the account existed in Supabase with no profile row. Logging in then showed "Your profile is not saved yet / Try again" for ever.
+4. **Errors were hidden:** an unreachable or refusing server left a spinner or a vague message; if the login library could not be downloaded, pressing Log in did nothing, and the failed download was remembered until a reload.
+5. **A bug I introduced earlier in this phase:** keying the page area on the user made the sign-up page rebuild itself in the middle of saving, so it jumped to the dashboard before the profile existed. Fixed (the key now only changes for demo copies, plus a guard flag for sign-up).
+**Not the cause (checked and tested):** the backend token check (Supabase's new ES256, RS256 and EdDSA signing keys, the issuer and audience, a trailing slash in `SUPABASE_URL`), CORS for the `Authorization` header and `PUT`, and the new-user 404-then-save-then-200 sequence all work.
+**Fix:**
+- `AuthProvider.tsx`: always listens for a real login; ending a demo or a late demo answer never removes a real login; an older "who am I?" answer cannot overwrite a profile just saved; `RequireAuth` now shows "You are logged in, but we could not load your account" with the real reason, a Try again button and Log out, and sends a person without a saved profile to the profile page to finish it (never back to the login page).
+- `pages/Auth.tsx`: ends a leftover demo before logging in or signing up; catches failures of the login library and shows a message; the sign-up page cannot rush to the dashboard before the profile is saved; the profile-save failure message says why.
+- `lib/api.ts`: profile calls wait 45 seconds (a sleeping server); the unreachable-server message names the backend address and this website's address, which makes a wrong address or CORS problem obvious. `lib/supabase.ts`: a failed download is not remembered. `lib/demo.ts`, `Layout.tsx`, `forms.ts`, `authContext.ts`: supporting changes.
+- `DEPLOY.md`: two new rows in "If something goes wrong" (the localhost case and the live case).
+**Tests:** `frontend/src/LoginFlow.test.tsx` (8; four of them fail on the old code), `frontend/e2e/auth.spec.ts` (6 per screen: sign-up with a slow server, refresh, logout/login, wrong password, demo left in the browser, unreachable server, failed library download, all with a real Supabase test account), `backend/tests/test_auth_and_profile.py` (+9: ES256/RS256/EdDSA keys, wrong audience/project/expiry, trailing slash, first-login sequence, CORS preflight).
+**Clean-up:** 13 Supabase test accounts were deleted (a second run deletes none). My test runs also wrote 12 test profiles into the real database (the live-site try-out and the localhost runs share it); I deleted exactly those 12 (emails `anfanni.e2e.*@example.com`) and their rows. Nothing of yours was touched; 6 real profiles remain.
+**My own runs:** backend `pytest` 959 passed; frontend `npm test` 299 passed (one older test, "downloads as PDF", fails only when the machine is busy with a build at the same moment; it passed in four quiet runs); Playwright auth tests 12 passed (desktop + phone); `tsc`, lint, `npm run build` clean.
+**How Faridat checked it:** _(left empty for Faridat)_
+
+---
+
 ## Template (copy for each new entry)
 
 ### Step entry (written by the agent)

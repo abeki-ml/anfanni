@@ -14,6 +14,7 @@ export type AuthState = {
   session: Session | null
   profile: Profile | null
   profileStatus: ProfileStatus
+  profileError?: string | null // why the profile could not be loaded (only when profileStatus is 'error')
   setProfile: (profile: Profile) => void // used right after saving, so pages update at once
   reloadProfile: () => void
   signOut: () => Promise<void>

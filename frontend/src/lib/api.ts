@@ -76,6 +76,14 @@ export function messageFromDetail(detail: unknown): string | null {
   return null
 }
 
+function hostOf(address: string): string {
+  try {
+    return new URL(address).host
+  } catch {
+    return address
+  }
+}
+
 async function accessToken(): Promise<string | null> {
   const demo = getDemoToken() // a demo visitor shows the demo secret instead of a Supabase login (lib/demo.ts)
   if (demo) return demo
@@ -124,9 +132,10 @@ async function request<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError('The server took too long to answer.')
+      throw new ApiError('The server took too long to answer. It may be waking up: wait a few seconds and try again.')
     }
-    throw new ApiError('Could not reach the server. Is the backend running?')
+    // The address is not a secret (it is in every request the browser makes); naming it makes "wrong address" and "blocked by CORS" easy to spot.
+    throw new ApiError(`Could not reach the server (${hostOf(API_URL)}). It may be offline, or it does not allow this website's address (${window.location.origin}).`)
   } finally {
     clearTimeout(timer)
   }
@@ -140,13 +149,17 @@ export function getHealth(): Promise<HealthResponse> {
 }
 
 // My own profile. Throws ApiError with status 404 if I signed up but never saved one.
+// A cold backend (the free Render plan sleeps) needs about 30 seconds to wake up, so these two calls wait longer than the usual 8 seconds:
+// giving up early is what made a first login look like it had failed.
+const WAKE_UP_MS = 45000
+
 export function getMe(): Promise<Profile> {
-  return request<Profile>('/api/me', { auth: true })
+  return request<Profile>('/api/me', { auth: true, timeoutMs: WAKE_UP_MS })
 }
 
 // Creates or updates my profile, including the WhatsApp opt-in boxes.
 export function saveMe(data: ProfileInput): Promise<Profile> {
-  return request<Profile>('/api/me', { method: 'PUT', body: data, auth: true })
+  return request<Profile>('/api/me', { method: 'PUT', body: data, auth: true, timeoutMs: WAKE_UP_MS })
 }
 
 // Is the logged-in person an admin? The SERVER decides: 403 means no.

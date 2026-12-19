@@ -325,3 +325,46 @@ def test_database_not_configured_gives_503(monkeypatch):
     response = TestClient(app).get("/api/me", headers=bearer(make_token()))
     database.get_engine.cache_clear()
     assert response.status_code == 503
+
+
+# ------------------------------------------------------------------ the whole first login (Phase 21: "sign up and log in do not work")
+
+
+@pytest.mark.parametrize("make_key,alg", [
+    (lambda: ec.generate_private_key(ec.SECP256R1()), "ES256"),
+    (lambda: __import__("cryptography.hazmat.primitives.asymmetric.rsa", fromlist=["x"]).generate_private_key(public_exponent=65537, key_size=2048), "RS256"),
+    (lambda: __import__("cryptography.hazmat.primitives.asymmetric.ed25519", fromlist=["x"]).Ed25519PrivateKey.generate(), "EdDSA"),
+])
+def test_every_kind_of_new_supabase_signing_key_is_accepted(client, monkeypatch, make_key, alg):
+    key = make_key()
+    monkeypatch.setattr(auth, "_signing_key", lambda token: key.public_key())  # what the JWKS lookup returns
+    assert client.put("/api/me", json=VALID_PROFILE, headers=bearer(make_token(key=key, alg=alg))).status_code == 200
+
+
+@pytest.mark.parametrize("problem", [{"aud": "anon"}, {"iss": "https://other-project.supabase.co/auth/v1"}, {"exp": 1}, {"sub": None}])
+def test_a_token_for_the_wrong_audience_project_or_time_is_refused_with_a_reason_the_screen_can_show(client, problem):
+    response = client.get("/api/me", headers=bearer(make_token(**problem)))
+    assert response.status_code == 401 and response.json()["detail"] == "Please log in again."
+
+
+def test_a_trailing_slash_in_the_supabase_address_does_not_break_every_login(client, monkeypatch):
+    from app.config import Settings
+
+    assert Settings(_env_file=None, supabase_url=" https://test-project.supabase.co/ ").supabase_url == PROJECT_URL
+
+
+def test_the_first_login_sequence_new_account_404_then_save_then_200(client):
+    headers = bearer(make_token())
+    assert client.get("/api/me", headers=headers).status_code == 404  # the account exists, the profile does not yet: a normal answer
+    assert client.put("/api/me", json=VALID_PROFILE, headers=headers).status_code == 200
+    assert client.get("/api/me", headers=headers).json()["full_name"] == "Aisha Bello"
+    assert client.get("/api/dashboard", headers=headers).status_code == 200  # the dashboard works at once for a new learner
+
+
+def test_the_browser_may_send_the_login_header_and_use_put_from_the_configured_website(client):
+    origin = settings.frontend_origin
+    response = client.options("/api/me", headers={"Origin": origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "authorization,content-type"})
+    assert response.status_code == 200 and response.headers["access-control-allow-origin"] == origin
+    assert "authorization" in response.headers["access-control-allow-headers"].lower() and "PUT" in response.headers["access-control-allow-methods"]
+    other = client.options("/api/me", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "PUT"})
+    assert "access-control-allow-origin" not in other.headers
